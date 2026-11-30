@@ -36,6 +36,8 @@ Dla funkcji prowadzącej do SaaS sprawdź **Połączenie SaaS / LOCAL**. Gdy zob
 
 ## Uruchomienie misji
 
+Przypisanie ról do modeli, powiązanie drona z workerem, odczyt stosu zadań, odzyskiwanie po odmowie i wznowienie tej samej misji opisuje [Praca z agentami w Studio](AGENTY.md).
+
 1. Zaznacz artefakt na scenie. Wejdź w **Manual → Rozwój → Generacja**.
 2. W polu **Oczekiwany rezultat** opisz zmianę albo wynik, który można sprawdzić. Przykład dla projektu ćwiczeniowego: „Wskaż relacje wychodzące z zaznaczonego producenta i ich odbiorców”.
 3. Wybierz koordynatora. **Koordynator LOCAL** określa wykonawcę pierwszego kroku. Późniejsze role zależą od zatwierdzonego programu i dostępnych połączeń.

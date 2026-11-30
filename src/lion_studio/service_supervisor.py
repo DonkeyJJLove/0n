@@ -281,9 +281,7 @@ class ServiceSupervisor:
         if start.get("kind") == "external_python":
             from .runtime_bootstrap import verify_start
             verify_start(start)
-            from .browser_source_capsule import PYTHON_FLAGS
-            flags = PYTHON_FLAGS if start.get("browser_source_capsule") else ()
-            command, cwd = [start["interpreter"], *flags, start["script"], *start["arguments"]], start["cwd"]
+            command, cwd = [start["interpreter"], start["script"], *start["arguments"]], start["cwd"]
         elif start.get("kind") == "wsl_distro":
             from .runtime_bootstrap import wsl_command
             command, cwd = wsl_command(start["distribution"]), str(self.source_root)
@@ -295,8 +293,7 @@ class ServiceSupervisor:
             # venv redirector, gateway or Electron child. The guardian watches
             # EOF even when PyCharm kills Studio without running its finally.
             guardian = Path(__file__).with_name("owned_runtime.py")
-            guard_flags = ("-I", "-S", "-B") if start.get("browser_source_capsule") else ()
-            command = [sys.executable, *guard_flags, "-u", str(guardian), "--", *command]
+            command = [sys.executable, "-u", str(guardian), "--", *command]
             stdin = subprocess.PIPE
         with self._lease_lock:
             if self._closing.is_set():

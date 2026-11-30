@@ -64,6 +64,13 @@ class ArtifactAnalysisTests(TestCase):
             if run['state'] in {'RESULT_READY','DEFERRED','CANCELLED','TIMED_OUT','OUTCOME_UNKNOWN'}:break
         return run
 
+    def test_read_only_integrity_goal_and_operator_override(self):
+        for goal in ('Sprawdź integralność procesów', 'Zweryfikuj integralność procesów w run_demo.py.'):
+            self.assertEqual(resolve_mode('AUTO', goal)['mode'], 'ANALYSIS')
+        for goal in ('Sprawdź integralność procesów i napraw błędy.', 'Sprawdź integralność procesów i popraw błędy.'):
+            self.assertEqual(resolve_mode('AUTO', goal)['mode'], 'SOURCE_CHANGE')
+        self.assertEqual(resolve_mode('SOURCE_CHANGE', 'Sprawdź integralność procesów')['mode'], 'SOURCE_CHANGE')
+
     def test_goal_product_is_independent_of_file_kind_and_explicit_mode_wins(self):
         self.assertEqual(resolve_mode('AUTO','Stwórz ocenę pliku README.md, chcę wiedzieć jaką rolę pełni.')['mode'],'ANALYSIS')
         self.assertEqual(resolve_mode('AUTO','Wyjaśnij rolę parser.py; nie zmieniaj kodu.')['mode'],'ANALYSIS')

@@ -5,8 +5,8 @@
     "src/lion_polyhedral",
     "tools"
   ],
-  "count": 417,
-  "python": 280,
+  "count": 418,
+  "python": 281,
   "parse_errors": 0,
   "routes": 314,
   "verbs": {
@@ -29,7 +29,7 @@
     {
       "path": "pyproject.toml",
       "bytes": 1334,
-      "sha256": "383f72904af7ef18c69e0dbfc0e80873fca3df7d9a4879587f5167138783fe70"
+      "sha256": "fa9fc27fa8a5c91f209bc873553e6fbeeaa11e03ae14c84b25994ab0042e39d7"
     },
     {
       "path": "r24_conversations.py",
@@ -481,8 +481,8 @@
     },
     {
       "path": "src/lion_studio/canonical_runtime.py",
-      "bytes": 16380,
-      "sha256": "8c836ab6128d377fc6a67f7b49e97549be56dbdf739220a03366a882dc59b787",
+      "bytes": 16421,
+      "sha256": "60367d2be4b08378b987c64c073c7cca2eaf9f8d26dc3e960f4157ab8049aa56",
       "classes": [],
       "module_functions": [
         "canonical_autostart_requested",
@@ -1784,8 +1784,8 @@
     },
     {
       "path": "src/lion_studio/problem_delivery.py",
-      "bytes": 4269,
-      "sha256": "552c167d69441146a3ca324397945fe62a26a9110effbd468dbbddfed0dae3b9",
+      "bytes": 4672,
+      "sha256": "32a02dd6710b703604f932f2f0c530d3484cb563f776fa3e727cd76fca2f6260",
       "classes": [],
       "module_functions": [
         "view",
@@ -2685,8 +2685,8 @@
     },
     {
       "path": "src/lion_studio/routing_broker.py",
-      "bytes": 55758,
-      "sha256": "00b18e7fe7db0a73fe5fa3489b693b91355b077842a4f66feeb9324d2b258ac5",
+      "bytes": 55772,
+      "sha256": "35276fcbe822cea52bc3c52d9f723b0a8cd4e7886e96bded099bd6258a3d51aa",
       "classes": [
         "RoutingBroker",
         "RemoteRoutingBroker"
@@ -2698,8 +2698,8 @@
     },
     {
       "path": "src/lion_studio/runtime_bootstrap.py",
-      "bytes": 43125,
-      "sha256": "5ae2e806eac088df625a712ad1f94e4b32bb2b32cf72d5645dde0cd368da8e94",
+      "bytes": 42481,
+      "sha256": "bbcdc5e81125c6691bbe8c0e291a38d8ce8460be513a847d11e2a34baa0be61c",
       "classes": [
         "RuntimeProfileError",
         "RuntimeOwnerMismatch"
@@ -2773,8 +2773,8 @@
     },
     {
       "path": "src/lion_studio/server.py",
-      "bytes": 81429,
-      "sha256": "e16b405fef6bec966e267f3df2d577f169f7e474b09a771161867582d7be1241",
+      "bytes": 81433,
+      "sha256": "fff376d1abdbe8113191bfea0046b03b10bb8f8c457fcae3cc5fcd950bd00418",
       "classes": [
         "ValidationFailure",
         "StudioHTTPServer",
@@ -2791,8 +2791,8 @@
     },
     {
       "path": "src/lion_studio/service_supervisor.py",
-      "bytes": 26199,
-      "sha256": "b828640c5f8e7ee07ec2660368c686664a3e2882eaab7de51581637c8ab00583",
+      "bytes": 25944,
+      "sha256": "afa6f73f982f95612d5dc7b775f54ef767a74af8677fe53248a3fc5f1d550d55",
       "classes": [
         "ServiceSupervisor"
       ],
@@ -2924,6 +2924,23 @@
       ]
     },
     {
+      "path": "src/lion_studio/studio_runtime_owner.py",
+      "bytes": 10940,
+      "sha256": "420c742b1f181b15bc1d3163d312b056f6a46dcfdd65c063025422e423c1236c",
+      "classes": [
+        "StudioServiceSupervisor"
+      ],
+      "module_functions": [
+        "validate_profile",
+        "verify_start",
+        "load_runtime_profile",
+        "load_services",
+        "local_autostart_requested",
+        "configure_runtime",
+        "run_bootstrap"
+      ]
+    },
+    {
       "path": "src/lion_studio/temporal.py",
       "bytes": 18697,
       "sha256": "858a4cfcb7d06715709b456a740b7d7d7eff36e880335b647f804c78a5dc41b9",
@@ -3029,8 +3046,8 @@
     },
     {
       "path": "src/lion_studio/web/canonical-connection.js",
-      "bytes": 8535,
-      "sha256": "3c378e629f3c972ab45024cae49757f572fed9ae831aff019d6888a83f44cf33"
+      "bytes": 8686,
+      "sha256": "ed62ed024f08f859f33a627d2646bf9f82f4a65aa09e85466993c43709eb15d7"
     },
     {
       "path": "src/lion_studio/web/communication-devices.css",
@@ -3119,8 +3136,8 @@
     },
     {
       "path": "src/lion_studio/web/problem-solving.js",
-      "bytes": 78974,
-      "sha256": "1d4e5087b0c92e0323976f99c36828d66cdb9e1c3b4585de3944e7c82d643398"
+      "bytes": 82317,
+      "sha256": "4d66a7602e6d3995d2f4c3d8302bbdbfec24b0e7a7ca61a0648ef3c2a0f5750e"
     },
     {
       "path": "src/lion_studio/web/process-graph-view.js",

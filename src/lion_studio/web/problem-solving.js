@@ -45,6 +45,44 @@ function responsePauseText(wait={}) {
   return text+'Odczytaj to samo wywołanie lub zatrzymaj misję i uzgodnij oczekiwanie.';
 }
 
+function connectionRefusalText(run) {
+  const blocked=value=>value?.status==='PROVIDER_CONNECTION_BLOCKED'&&(!value.provider||value.provider==='SAAS');
+  const calls=Array.isArray(run.calls)?run.calls:[];
+  const missing=run.defer?.missing;
+  const bound=missing?.call_id||missing?.reason?.call_id;
+  const availability=run.provider_availability;
+  const failure=blocked(missing)?missing:
+    blocked(availability)&&(!bound||availability.call_id===bound)?availability:null;
+  const id=bound||failure?.call_id||failure?.reason?.call_id;
+  // A run can have several SaaS calls. Only an explicitly bound call or a
+  // unique, typed admission refusal can explain this stop.
+  const candidates=calls.filter(row=>row?.provider==='SAAS'&&blocked(row.admission_failure));
+  const call=id?calls.find(row=>row?.provider==='SAAS'&&row.id===id):candidates.length===1?candidates[0]:null;
+  const record=failure||call?.admission_failure;
+  const cause=record?.reason?.reason??record?.reason??(typeof missing==='string'?missing:null)??
+    (call?.outcome_summary?.status==='REJECTED'?call.outcome_summary.reason:null);
+  const code=typeof cause==='string'?cause:typeof cause?.code==='string'?cause.code:'';
+  const short=code.replace(/^CANONICAL_CONNECTION_BLOCKED:\s*/,'');
+  const labels={
+    CANONICAL_COMPONENTS_UNAVAILABLE:'Podczas wywołania co najmniej jedna z usług połączenia SaaS była niedostępna.',
+    CANONICAL_SCOPED_SAAS_TRANSPORT_UNAVAILABLE:'Przypisany transport SaaS był niedostępny.',
+    PROBLEM_SAAS_TRANSPORT_UNAVAILABLE_BEFORE_ADMISSION:'Transport SaaS był niedostępny przed przyjęciem wywołania.',
+    CANONICAL_NODE_TRANSPORT_NOT_READY:'Transport SaaS nie był gotowy.',
+    LOGIN_REQUIRED:'Sesja SaaS wymagała zalogowania.',
+    CANONICAL_SESSION_NOT_OBSERVED:'Studio nie potwierdziło sesji SaaS.',
+    EXACT_UNRESOLVED_SEND_REQUIRES_READBACK:'W chwili odmowy wcześniejsza wysyłka SaaS wymagała odczytu jej wyniku.'};
+  let text=Object.hasOwn(labels,short)?labels[short]:code.startsWith('CANONICAL_CONNECTION_TIMEOUT:')?
+    'Upłynął czas przygotowania połączenia SaaS.':'Połączenie SaaS zostało wstrzymane. Brak rozpoznanej przyczyny w zapisie misji.';
+  const receipt=record?.receipt,proof=receipt?.preparation_refusal,request=record?.call_id||call?.id;
+  if(typeof request==='string'&&request&&receipt?.request_id===request&&receipt.state==='FAILED'&&
+      receipt.canonical_status==='PREPARATION_BLOCKED'&&receipt.canonical_request_id===null&&receipt.send_count===0&&
+      proof?.schema==='lion.problem-saas-preparation-refusal/v1'&&proof.request_id===request&&
+      proof.broker_state==='NOT_FOUND'&&proof.execute_called===false&&proof.external_send_count===0&&proof.authority_effect==='NONE'&&
+      typeof call?.context_digest==='string'&&call.context_digest&&proof.invocation_context_digest===call.context_digest)
+    text+=' Potwierdzenie tego wywołania wskazuje zero wysyłek.';
+  return text;
+}
+
 export function problemExecution(run={}) {
   if(run.state==='WAITING_META_SBOM')return {
     stopped:true,contextBlocked:false,waiting:false,transportWaiting:false,
@@ -86,16 +124,16 @@ export function problemExecution(run={}) {
     NO_ADMISSIBLE_PROGRESS:'Nie udało się uzyskać poprawnego następnego działania.',
     PROVIDER_INPUT_BLOCKED:'Wiadomość przekracza limit transportu SaaS. Nie wysłano pytania i nie ponowiono nieskutecznej pracy LOCAL. Szczegóły zawierają rozmiar dokumentu i limit; potrzebny jest podział kontekstu.',
     PROVIDER_CONTEXT_BLOCKED:'Wejście nie mieści się w kontekście modelu nawet po redukcji powielonych metadanych. Nie wykonano inferencji; potrzebny jest większy kontekst modelu lub mniejszy zakres wejścia.',
-    PROVIDER_CONNECTION_BLOCKED:'Połączenie SaaS wymaga logowania lub odczytu poprzedniej wysyłki. Otwórz Połączenie SaaS / LOCAL. Nowego pytania nie wysłano; historia i kandydat pozostają zachowane.',
     PROVIDER_UNAVAILABLE:'Model LOCAL jest niedostępny. Nie wykonano inferencji; sprawdź usługę modelu w Panelu A.',
     DEFERRAL_REVIEW_UNAVAILABLE:'Druga ocena propozycji odroczenia jest niedostępna. Odroczenie nie zostało potwierdzone; szczegóły odmowy recenzenta są zachowane.',
     DEFERRAL_REVIEW_INPUT_BUDGET:'Wejście drugiej oceny przekracza limit recenzenta. Ocena nie została wysłana; propozycja odroczenia pozostaje niepotwierdzona.',
     DEFERRAL_REVIEW_INVALID:'Odpowiedź recenzenta odroczenia nie spełnia kontraktu. Nie wykonano proponowanego działania ani nie potwierdzono odroczenia.',
     STEP_BUDGET_EXHAUSTED:'Wyczerpano budżet działań.',MODEL_CALL_BUDGET_EXHAUSTED:'Wyczerpano budżet wywołań modeli.',
     PROBLEM_GLOBAL_TIME_BUDGET_EXHAUSTED:'Upłynął czas całej misji.'};
-  return {stopped,contextBlocked,waiting:!stopped&&Boolean(run.active_call)&&!transportWait,transportWaiting:Boolean(transportWait),
+  const connectionBlocked=run.state==='DEFERRED'&&reason==='PROVIDER_CONNECTION_BLOCKED';
+  return {stopped,contextBlocked,connectionBlocked,waiting:!stopped&&Boolean(run.active_call)&&!transportWait,transportWaiting:Boolean(transportWait),
     text:(contextBlocked?'Misja wstrzymana · konflikt kontekstu. Brak operacji w toku.':run.execution_status?.exact_readback_only?'Odczytywanie wyniku tej samej wysyłki':waitingText||captions[run.state]||run.state||'Program nie został przygotowany')+
-      (run.state==='DEFERRED'?` · krok ${run.step}. ${explanations[reason]||'Szczegóły przeszkody są zapisane poniżej.'} Brak wykonywanej operacji.`:''),
+      (run.state==='DEFERRED'?` ${Number.isSafeInteger(run.step)?'· krok '+run.step+'. ':''}${connectionBlocked?connectionRefusalText(run):explanations[reason]||'Szczegóły przeszkody są zapisane poniżej.'} Brak wykonywanej operacji.`:''),
     reason,obstacles:run.execution_status?.last_obstacles||[]};
 }
 
@@ -207,6 +245,7 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
   const say=(message,error=false)=>{status.textContent=message;status.classList.toggle('ps-error',error);onStatus?.(message,error);};
   const root=el('section',{class:'ps-workspace','aria-label':'Generacja rozwiązania dla wybranego artefaktu'});
   const status=el('p',{class:'ps-status',role:'status','aria-live':'polite'});
+  const showConnection=el('button',{type:'button',hidden:true,onclick:()=>connectionPanel?.open?.()},'Pokaż bieżący stan połączenia SaaS');
   const operationLabel=el('span',{}),operationStatus=el('div',{class:'ps-operation',id:'ps-operation',role:'status','aria-live':'polite','data-active':'false'},
     el('span',{class:'ps-loader','aria-hidden':'true'}),operationLabel);
   const goal=el('textarea',{id:'ps-goal',rows:2,maxLength:6000,value:state.goal,
@@ -374,9 +413,11 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
         el('label',{},'Maksymalna liczba działań',steps),el('label',{},'Maksymalna liczba wywołań',calls),el('label',{},'Budżet całej misji',seconds),el('label',{},'Budżet artefaktu (bajty)',artifactBytes),
         el('label',{},publish,'Zapis zmian źródeł po sprawdzeniach i odrębnej ocenie')),
       el('p',{class:'bd-note'},'Role LOCAL i SaaS są dobierane podczas pracy. Zakres obejmuje źródła bieżącego projektu, chronione przez istniejący backend. Każde wywołanie i jego wynik pozostają rozliczalne.')),
-    status,el('details',{class:'bd-details ps-reasoning'},el('summary',{},'Bieżące rozważanie · wykonanie teraz'),brief),el('div',{class:'ps-activity'},activity,stats),delivery,reviewDetails,result,jsonDetails,
+    status,showConnection,el('details',{class:'bd-details ps-reasoning'},el('summary',{},'Bieżące rozważanie · wykonanie teraz'),brief),el('div',{class:'ps-activity'},activity,stats),delivery,reviewDetails,result,jsonDetails,
     el('p',{},'Wykonania, porównania i wersje źródeł znajdziesz w zakładce Historia.'));
-  const connection=el('section',{class:'ps-connection-host'});tools.insertBefore(connection,status);mountConnection(connection);
+  const connection=el('section',{class:'ps-connection-host'});tools.insertBefore(connection,status);
+  const connectionPanel=mountConnection(connection);
+  if(connectionPanel?.id)showConnection.setAttribute('aria-controls',connectionPanel.id);
   const taskMode=el('p',{class:'ps-task-viewmode','aria-live':'polite'}),taskBudget=el('p',{class:'ps-task-budget'}),taskCurrent=el('section',{class:'ps-task-current','aria-label':'Wybrane działanie i aktywna rola'}),
     taskCalls=el('section',{class:'ps-task-calls','aria-label':'Ostatnie wywołania modeli'}),taskDetails=new Map();
   const gitStages=el('section',{class:'ps-task-current','aria-label':'Zakończenie misji i lokalna historia Git'});
@@ -607,12 +648,13 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
   }
   function render(){
     if(destroyed)return;const run=state.run;updateControls();if(replay)replay.setLive(run);renderIdentity();renderTaskStack(displayedRun(),displayBasis());
-    if(!run){status.textContent='Przygotuj program dla opisanego celu.';brief.replaceChildren();
+    if(!run){showConnection.hidden=true;status.textContent='Przygotuj program dla opisanego celu.';brief.replaceChildren();
       agendaStats.textContent='Plan realizacji';agendaSummary.textContent='Powstanie z opisu zadania i zostanie związany z jego źródłami.';
       obligationList.replaceChildren();obligationNodes.clear();legacyNodes.replaceChildren();agendaNext.textContent='';
       result.replaceChildren();delivery.replaceChildren();reviewDetails.hidden=true;drawScene();return;}
     const execution=problemExecution(run);
     status.textContent=execution.text;
+    showConnection.hidden=!(execution.connectionBlocked&&connectionPanel?.open);
     status.classList.toggle('ps-error',['DEFERRED','TIMED_OUT'].includes(run.state)||
       run.state==='OUTCOME_UNKNOWN'&&!run.execution_status?.exact_readback_only);
     if(lastRevision===run.revision)return;lastRevision=run.revision;
@@ -754,5 +796,5 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
   return Object.freeze({setGoal(value){if(busy||state.run&&!ended(state.run)){say('Zakończ bieżącą misję przed zmianą celu.',true);return false;}state.predecessorId=state.run?.id||state.predecessorId;state.run=null;state.requestId=null;goal.value=String(value);goal.dispatchEvent(new Event('input'));render();return true;},focus(){nativeScene?.refreshLayout?.();goal.focus({preventScroll:true});},attachTools(node){if(node)tools.append(node);},getState(){return structuredClone({...state,processPreview:replayView?{mode:replayView.mode,missionId:replayView.missionId,revision:replayView.selected?.revision,loading:replayView.loading}:null});},
     destroy(){state.uiView={toolsScroll:tools.scrollTop,jsonText:jsonDetails.open?json.textContent:undefined,details:Object.fromEntries([...root.querySelectorAll('details')]
       .map(detail=>[detail.id||detail.querySelector('summary')?.textContent,detail.open]))};
-      destroyed=true;controlSequence++;clearInterval(preparationTimer);productSequence++;if(productTimer!==null)clearTimeout(productTimer);analysisWidget?.destroy();resolveSequence++;stopReplay();replay?.destroy();clearInterval(timer);resize?.disconnect();nativeScene?.destroy();artifactBrowser?.destroy();}});
+      destroyed=true;connectionPanel?.destroy?.();controlSequence++;clearInterval(preparationTimer);productSequence++;if(productTimer!==null)clearTimeout(productTimer);analysisWidget?.destroy();resolveSequence++;stopReplay();replay?.destroy();clearInterval(timer);resize?.disconnect();nativeScene?.destroy();artifactBrowser?.destroy();}});
 }

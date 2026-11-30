@@ -15,6 +15,7 @@ import socket
 from threading import RLock
 
 from . import runtime_bootstrap
+from . import studio_runtime_owner
 from .deployment_bindings import binding
 
 SCHEMA = "lion.canonical-runtime-preparation/v1"
@@ -136,7 +137,7 @@ def prepare_existing_stack(workspace, source_root, *, apply=False):
             if not (workspace / runtime_bootstrap.PROFILE_NAME).is_file():
                 raise ValueError("RUNTIME_EXISTING_PROFILE_REQUIRED")
             stage = "runtime_configuration_plan"
-            runtime_plan = runtime_bootstrap.configure_runtime(profile, workspace, source_root,
+            runtime_plan = studio_runtime_owner.configure_runtime(profile, workspace, source_root,
                 upgrade_known=True, plan_only=True)
             result["steps"].append(_summary(stage, runtime_plan))
             stage = "browser_configuration_plan"
@@ -167,7 +168,7 @@ def prepare_existing_stack(workspace, source_root, *, apply=False):
             configured = configure(workspace, apply=True, upgrade_known=True)
             result["applied_steps"].append(_summary(stage, configured))
             stage = "runtime_configuration"
-            configured = runtime_bootstrap.configure_runtime(profile, workspace, source_root,
+            configured = studio_runtime_owner.configure_runtime(profile, workspace, source_root,
                 upgrade_known=True, plan_only=False)
             result["applied_steps"].append(_summary(stage, configured))
             result.update(status="PREPARED", ready_to_start=True)

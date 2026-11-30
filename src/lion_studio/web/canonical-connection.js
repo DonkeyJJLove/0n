@@ -2,7 +2,7 @@
  * service, submits a question, resumes a queue or changes a session binding. */
 const pins=['request_id','conversation_id','request_message_id','binding_epoch','lane_id','context_digest','shared_context_digest','projection_digest'];
 const subscribers=new Set(),reads=new Map();
-let observed=null,pending=null,timer=null,busy=false,lastAction='';
+let observed=null,pending=null,timer=null,busy=false,lastAction='',panelNumber=0;
 const element=(tag,text='',attrs={})=>{const n=document.createElement(tag);n.textContent=text;for(const [k,v]of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
 async function api(path,body){
  if(window.LionStudio?.apiWorkbench)return window.LionStudio.apiWorkbench(path,body);
@@ -52,6 +52,7 @@ async function recover(row,kind){
 }
 export function mountConnection(host){
  const shell=element('details','',{'class':'lion-connection'}),summary=element('summary','Połączenie SaaS / LOCAL'),body=element('div','',{'class':'lion-connection-body'}),status=element('p','',{'role':'status'});
+ const id='lion-connection-details-'+(++panelNumber);shell.id=id;
  shell.append(summary,body);host.append(shell);
  function button(label,fn,disabled=false){const n=element('button',label,{'type':'button'});n.disabled=busy||disabled;n.addEventListener('click',()=>action(fn));return n;}
  let rendered=null;
@@ -81,6 +82,7 @@ export function mountConnection(host){
  }
  const item={host,render};subscribers.add(item);render();readConnection().catch(error=>{lastAction=error.message;notify();});
  if(!timer)timer=setInterval(()=>{for(const item of [...subscribers])if(!item.host.isConnected)subscribers.delete(item);if([...subscribers].some(item=>visible(item.host)))readConnection().catch(()=>{});if(!subscribers.size){clearInterval(timer);timer=null;}},5000);
- return {destroy(){subscribers.delete(item);shell.remove();}};
+ return {id,open(){shell.open=true;summary.focus();return readConnection();},
+  destroy(){subscribers.delete(item);shell.remove();}};
 }
 globalThis.LionCanonicalConnection=Object.freeze({mount:mountConnection,read:readConnection});

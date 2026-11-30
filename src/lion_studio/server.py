@@ -25,7 +25,7 @@ from .catalog_store import CatalogStore
 from .workspace_db import WorkspaceMigrationError
 from .functional_operations import R15_OPERATIONS
 
-VERSION = "16.9.68-rc2"
+VERSION = "16.9.68-rc3"
 CANONICAL_STARTUP_WAIT_SECONDS = 300
 ROOT = Path(__file__).resolve().parents[2]
 from .workspace_contracts import static_web_directory
@@ -1257,7 +1257,7 @@ def main(argv=None):
         parser.exit(1, f"Nie można uruchomić Studio: {exc}. Wybierz wolny port, np. --port 18766.\n")
     url = f"http://127.0.0.1:{server.server_port}/"
     _safe_console(f"LION Polyhedral Studio {VERSION}\n{url}\nProjekty: {server.store.path}\nCtrl+C kończy serwer.\n")
-    from .runtime_bootstrap import run_bootstrap
+    from .studio_runtime_owner import run_bootstrap
     from .canonical_runtime import canonical_autostart_requested
     server.runtime_bootstrap_thread = None
     server.holomosaic_startup_thread = None
@@ -1283,7 +1283,7 @@ def main(argv=None):
         # LOCAL has its own lifecycle and readiness. SaaS session setup must
         # neither stand in for it nor depend on its model loading successfully.
         try:
-            from .local_model_service import local_autostart_requested
+            from .studio_runtime_owner import local_autostart_requested
             if local_autostart_requested(server.store.workspace, server.self_workspace.root):
                 def wake_local_model():
                     try: server.ensure_local_model()

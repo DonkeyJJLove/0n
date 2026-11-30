@@ -341,10 +341,10 @@ class RoutingBroker:
         return result
 
     def _services(self, operation, arguments):
-        from .service_supervisor import ServiceSupervisor
+        from .studio_runtime_owner import StudioServiceSupervisor
         with self.lock:
             if self._supervisor_owner is None:
-                self._supervisor_owner = ServiceSupervisor(self.workspace, self.source_root)
+                self._supervisor_owner = StudioServiceSupervisor(self.workspace, self.source_root)
             owner = self._supervisor_owner
         return owner.dispatch(operation, arguments)
 
