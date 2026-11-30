@@ -37,6 +37,43 @@ function change(id,value){const target=q(id);target.value=value;for(const fn of 
  change('cad-relation','loaded:ac');assert.equal(scene.viewMode,'relation');assert.equal(scene.isolatedRelationId,'loaded:ac');assert(scene.nodes.has('canonical:c'));assert.equal(active.selection.id,'loaded:ac');checks.push('loaded_relation_outside_scope_isolates_real_endpoints');
  active={...active,selection:{type:'artifact',id:'canonical:c'}};for(const fn of winEvents['lion:selfselection']||[])fn();assert.equal(q('cad-selection').textContent,'C');
  active={...active,transient:false};for(const fn of winEvents['lion:selfselection']||[])fn();assert(!q('cad-x').disabled);checks.push('self_selection_refreshes_numeric_identity_and_readonly_controls');
+ // Exercise the real enter/return handlers and the real Navigator click handler together.
+ const app=fs.readFileSync('src/lion_studio/web/app.js','utf8');
+ const historyCode=fs.readFileSync('src/lion_studio/web/source-view-history.js','utf8');
+ const {SourceViewHistory}=await import('data:text/javascript;base64,'+Buffer.from(historyCode).toString('base64'));
+ const sourceHistory=new SourceViewHistory();
+ const project={project_id:'draft',metadata:{},artifacts:[{id:'a'},{id:'b',parent_id:'a'},{id:'neighbor'}],relations:[]};
+ const live={project,scope:null,sceneTrail:[],expanded:new Set(),dirty:true,undo:['operator edit']};
+ let enteredCatalog=null;
+ const nav=vm.createContext({state:live,window,scene:{fit(){}},CustomEvent:class{constructor(type){this.type=type;}},
+  sourceViewHistory:sourceHistory,selfProjection:null,artifact:id=>live.project.artifacts.find(x=>x.id===id),
+  architectureView:()=>live.project.metadata.catalog_view,navigation:()=>live.project.metadata.navigation,
+  navigationTarget:a=>a?.id,render(){},clearObjectFilters(){},
+  navigateArchitecture:async(scope,options)=>{enteredCatalog={scope,options};live.scope=scope;live.project.metadata.navigation={node_id:scope,mode:'git',offset:options?.offset??0,limit:10,context_limit:3};return true;},
+  returnSelfProjection(){nav.selfProjection=null;return true;},
+  returnSourceView(){const prior=sourceHistory.back(live);if(!prior)return false;Object.assign(live,prior);return true;}
+ });
+ window.dispatchEvent=e=>{for(const fn of winEvents[e.type]||[])fn(e);};
+ vm.runInContext(app.slice(app.indexOf('function enterLocal('),app.indexOf('async function navigateArchitecture(')),nav);
+ vm.runInContext(app.slice(app.indexOf('async function enter(id)'),app.indexOf('async function hydrateNavigation(')),nav);
+ Object.defineProperty(studio,'sceneReturnLabel',{get:()=>nav.sceneReturnLabel()});
+ studio.goBackInScene=()=>nav.goBackInScene();
+ const control=q('cad-back'); async function clickBack(){assert.equal(control.disabled,false);for(const cb of panel.listeners.click)await cb({target:control});}
+ window.LionSceneControls.refresh();assert.equal(control.disabled,true);
+ await nav.enter('a');await nav.enter('b');await nav.enter('neighbor');
+ await clickBack();assert.equal(live.scope,'b','cross-branch entry returns to the previous scope');
+ await clickBack();assert.equal(live.scope,'a');await clickBack();assert.equal(live.scope,null);assert.equal(control.disabled,true);
+ assert.equal(live.dirty,true);assert.deepEqual(live.undo,['operator edit']);
+ const catalog={project_id:'catalog',metadata:{catalog_view:{revision:1,mode:'git'},navigation:{node_id:'page',mode:'git',offset:20,limit:10,context_limit:3}},artifacts:[{id:'page'},{id:'sub'}],relations:[]};
+ sourceHistory.enter(live,catalog);Object.assign(live,{project:catalog,scope:'page',sceneTrail:[]});
+ await nav.enter('sub');await clickBack();assert.equal(enteredCatalog.scope,'page');assert.equal(enteredCatalog.options.offset,20);
+ nav.selfProjection={project:{project_id:'help'}};window.LionSceneControls.refresh();await clickBack();
+ assert.equal(nav.selfProjection,null);assert.equal(live.project.project_id,'catalog');assert.equal(sourceHistory.depth,1);
+ await clickBack();assert.equal(live.project.project_id,'draft');assert.equal(sourceHistory.depth,0);assert.equal(control.disabled,true);
+ sourceHistory.enter(live,catalog);live.project={project_id:'another-project',metadata:{},artifacts:[]};
+ window.LionSceneControls.refresh();assert.equal(control.disabled,true);assert.equal(await nav.goBackInScene(),false);
+ assert.equal(sourceHistory.depth,1);assert.equal(sourceHistory.hasDirty,true);
+ checks.push('navigator_returns_nested_scopes_cross_branch_catalog_page_and_project_without_consuming_stale_history');
  console.log(JSON.stringify({status:'PASS',qualification:'PRODUCTION_EVENT_HANDLERS_WITH_DOM_SURROGATE',checks}));
 }
 verify().catch(error=>{console.error(error);process.exitCode=1;});

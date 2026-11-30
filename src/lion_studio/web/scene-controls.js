@@ -6,7 +6,7 @@ if(host){
   const panel=document.createElement('section');
   panel.id='scene-cad-panel';panel.className='cad-panel';panel.setAttribute('aria-label','Manipulator sceny i artefaktów 3D');
   panel.innerHTML=`
-    <div class="cad-heading"><span class="cad-drag-handle" tabindex="0" role="button" aria-label="Przesuń manipulator: przeciągnij lub użyj strzałek" title="Przeciągnij panel · strzałki przesuwają · Home przywraca pozycję">⠿ NAWIGATOR 3D</span><button type="button" data-cad="fit" title="Dopasuj zakres (Home)" aria-label="Dopasuj zakres">⊞</button><button type="button" data-cad="collapse" aria-expanded="true" aria-controls="cad-body" title="Zwiń panel" aria-label="Zwiń manipulator">−</button></div>
+    <div class="cad-heading"><span class="cad-drag-handle" tabindex="0" role="button" aria-label="Przesuń manipulator: przeciągnij lub użyj strzałek" title="Przeciągnij panel · strzałki przesuwają · Home przywraca pozycję">⠿ NAWIGATOR 3D</span><button type="button" id="cad-back" data-cad="back" title="Wróć do poprzedniego widoku" disabled>← Wróć</button><button type="button" data-cad="fit" title="Dopasuj zakres (Home)" aria-label="Dopasuj zakres">⊞</button><button type="button" data-cad="collapse" aria-expanded="true" aria-controls="cad-body" title="Zwiń panel" aria-label="Zwiń manipulator">−</button></div>
     <div class="cad-body" id="cad-body">
       <div class="cad-orientation" aria-label="Orientacja kamery: sześcian"><svg class="cad-polyhedron" viewBox="-48 -48 96 96" role="img" aria-label="Sześcian orientacji: 6 ścian, 8 wierzchołków, 12 krawędzi" data-geometry-profile="cube-6"></svg><div class="cad-view-presets"><button type="button" data-view="front" title="Widok z przodu">PRZÓD</button><button type="button" data-view="top" title="Widok z góry">GÓRA</button><button type="button" data-view="right" title="Widok z prawej">PRAWO</button></div><output id="cad-orientation-readout" aria-label="Obrót kamery"></output><div class="cad-axis-legend"><span>X</span><span>Y</span><span>Z</span></div></div>
       <label class="cad-sr" for="cad-preset">Widok kamery</label><select id="cad-preset"><option value="iso">Izometryczny</option><option value="front">Przód</option><option value="back">Tył</option><option value="left">Lewo</option><option value="right">Prawo</option><option value="top">Góra</option><option value="bottom">Dół</option></select>
@@ -99,6 +99,12 @@ if(host){
     $('[data-cad=apply]').disabled=!editable;
     panel.querySelectorAll('[data-mode=move],[data-mode=rotate],[data-mode=scale]').forEach(b=>b.disabled=!editable);
   }
+  function refreshReturn(){
+    const control=$('#cad-back'),label=api()?.sceneReturnLabel||'';
+    control.disabled=!label;
+    control.title=label||'Jesteś na poziomie głównym';
+    control.setAttribute('aria-label',control.title);
+  }
   function refreshView(){
     const s=scene();if(!s)return;
     panel.querySelectorAll('[data-mode]').forEach(b=>{const active=b.dataset.mode===s.mode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
@@ -109,7 +115,7 @@ if(host){
   }
   function refresh(){
     const s=scene(),state=api()?.state,active=context();if(!s||!active.project)return;
-    refreshView();
+    refreshView();refreshReturn();
     $('[data-cad=undo]').disabled=!state.undoCount;$('[data-cad=redo]').disabled=!state.redoCount;
     const relations=active.project.relations||[],selected=active.selection?.type==='relation'?active.selection.id:s.isolatedRelationId;
     const signature=JSON.stringify([active.project.project_id,s.scopeId,s.viewMode,relations.map(r=>[r.id,r.name,r.kind,r.source?.artifact_id,r.target?.artifact_id]),(active.project.artifacts||[]).map(a=>[a.id,a.name]),selected]);
@@ -142,6 +148,7 @@ if(host){
       if(b.dataset.view){s.preset(b.dataset.view);$('#cad-preset').value=b.dataset.view;status(b.title);return;}
       if(b.dataset.mode){s.setMode(b.dataset.mode);const property={move:'position',rotate:'rotation',scale:'size'}[b.dataset.mode];if(property){$('#cad-property').value=property;updateNumeric(true);}status({orbit:'Orbita kamery',pan:'Przesuwanie kamery',move:'Ruch · strzałki osi, środek = ekran',rotate:'Obrót · chwyć pierścień wybranej osi',scale:'Skala jednolita · chwyć kwadrat'}[b.dataset.mode]);refresh();return;}
       switch(b.dataset.cad){
+        case 'back':await api().goBackInScene();refreshReturn();break;
         case 'collapse':{const collapsed=panel.classList.toggle('collapsed');b.setAttribute('aria-expanded',String(!collapsed));b.title=collapsed?'Rozwiń manipulator':'Zwiń manipulator';b.setAttribute('aria-label',b.title);setWindowControl(b,collapsed?'expand':'collapse');viewportChanged();break;}
         case 'fit':s.fit();status('Dopasowano bieżący zakres');break;
         case 'focus':status(s.focusSelection()?'Zbliżono zaznaczenie':'Wybierz artefakt lub relację',!s.selection);break;
@@ -158,6 +165,7 @@ if(host){
   panel.addEventListener('change',event=>{try{const s=scene();if(!s)return;switch(event.target.id){case 'cad-preset':s.preset(event.target.value);break;case 'cad-axis':s.setTransformOptions({axis:event.target.value});break;case 'cad-snap':s.setTransformOptions({snap:event.target.checked});break;case 'cad-step':{const n=Number(event.target.value);if(!Number.isFinite(n)||n<=0||n>10000)throw Error('Krok musi być większy od zera, do 10000.');s.setTransformOptions({translationStep:n});break;}case 'cad-property':updateNumeric(true);break;case 'cad-relation':if(event.target.value)chooseRelation(event.target.value);break;case 'cad-grid':s.showGrid=event.target.checked;s.requestDraw();break;case 'cad-labels':s.showLabels=event.target.checked;s.requestDraw();break;case 'cad-view-mode':if(event.target.value==='relation')isolate();else s.setViewMode(event.target.value);break;}}catch(error){$('#cad-view-mode').value=scene()?.viewMode||'model';status(error.message,true);}});
   panel.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.matches('.cad-values input')){event.preventDefault();$('[data-cad=apply]').click();}if(event.key==='Escape'){document.getElementById('scene').focus();event.stopPropagation();}});
   panel.addEventListener('toggle',viewportChanged,true);
+  window.addEventListener('lion:selfprojection',refresh);window.addEventListener('lion:scenereturnchange',refreshReturn);
   window.addEventListener('lion:statechange',refresh);window.addEventListener('lion:selfselection',refresh);host.addEventListener('lion:sceneview',()=>{refreshView();updateNumeric(true);});host.addEventListener('lion:sceneerror',event=>status(event.detail.message,true));
   if(typeof ResizeObserver!=='undefined'){
     new ResizeObserver(entries=>{const short=entries[0]?.contentRect.height<260;host.classList.toggle('cad-short',short);if(dockPosition)positionDock(dockPosition.x,dockPosition.y);}).observe(host);

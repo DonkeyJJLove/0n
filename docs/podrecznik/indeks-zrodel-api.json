@@ -3018,8 +3018,8 @@
     },
     {
       "path": "src/lion_studio/web/app.js",
-      "bytes": 110504,
-      "sha256": "1a2fc5afced3cce5e8a5bf8f32293db730ee8d3356ceb8030b60502e7b0fc7fe"
+      "bytes": 112533,
+      "sha256": "cb40044891e5eb833ac69a54ee0369b6707fbebc0dd08031141b0903fc0f1256"
     },
     {
       "path": "src/lion_studio/web/artifact-analysis.css",
@@ -3208,13 +3208,13 @@
     },
     {
       "path": "src/lion_studio/web/scene-controls.css",
-      "bytes": 8459,
-      "sha256": "0cbf7740fe0fbef43e39d5c64fea1ec9f7a0d517650f0cdbe5ded4844b7b9b7e"
+      "bytes": 8559,
+      "sha256": "817c00b15805b3bb7452d8747ac6597bd41ae987fbb32ef67ef7eca55a85eeb4"
     },
     {
       "path": "src/lion_studio/web/scene-controls.js",
-      "bytes": 20883,
-      "sha256": "cd5cc62b354357a3d33c4b3546b11e69d009e69fd24a49eb894780fdefdddc5c"
+      "bytes": 21451,
+      "sha256": "a03a711b46048e79a4a5da51d8b900d64ba7cbe8b7176f00a9055dcb6d5da728"
     },
     {
       "path": "src/lion_studio/web/scene-floating-labels.js",
@@ -3258,8 +3258,8 @@
     },
     {
       "path": "src/lion_studio/web/source-view-history.js",
-      "bytes": 1989,
-      "sha256": "5a477ed49266ea2ab20d9c25800fadb19e90aa72e8592569a1002a7bd0504a97"
+      "bytes": 2186,
+      "sha256": "7c7fd59f52ebd113b66a609fe8c27d4caa179c5f2b5c0562bbe3c90ff57b7dee"
     },
     {
       "path": "src/lion_studio/web/structural-layout.js",

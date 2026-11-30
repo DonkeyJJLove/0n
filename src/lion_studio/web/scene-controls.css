@@ -30,3 +30,5 @@
 .cad-short .cad-panel,.cad-short .cad-panel:hover,.cad-short .cad-panel:focus-within{width:224px}
 @media(max-width:950px){.cad-panel{width:224px}.scene-title{max-width:calc(100% - 248px)}}
 @media(max-width:680px){.cad-panel{width:196px;right:6px}.cad-panel.collapsed{width:180px}.cad-orientation{height:122px}.scene-title{max-width:calc(100% - 214px)}}
+
+.cad-panel .cad-heading>#cad-back{width:auto;padding-inline:4px;font-size:11px;white-space:nowrap}

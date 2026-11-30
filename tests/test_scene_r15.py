@@ -24,4 +24,4 @@ class SceneR15Tests(unittest.TestCase):
         self._run("renderer_scene_r15.mjs", 8)
 
     def test_production_controls_selection_context_and_dropdown_change(self):
-        self._run("fixtures/scene_controls_r15.cjs", 4)
+        self._run("fixtures/scene_controls_r15.cjs", 5)

@@ -16,16 +16,18 @@ export class SourceViewHistory {
     return Object.values(pins).some(Boolean)?prefix+'|'+JSON.stringify(canonical(pins)):prefix;
   }
   enter(snapshot,targetProject){
-    this.stack.push(structuredClone(snapshot));
-    const cached=this.cache.get(this.key(targetProject));
+    const target=this.key(targetProject);
+    this.stack.push({snapshot:structuredClone(snapshot),target});
+    const cached=this.cache.get(target);
     return cached?structuredClone(cached):null;
   }
+  canReturnFrom(project){return Boolean(project && this.stack.length && this.stack.at(-1).target===this.key(project));}
   back(snapshot){
-    if(!this.stack.length)return null;
+    if(!this.canReturnFrom(snapshot.project))return null;
     this.cache.set(this.key(snapshot.project),structuredClone(snapshot));
-    return this.stack.pop();
+    return this.stack.pop().snapshot;
   }
   get depth(){return this.stack.length;}
-  get hasDirty(){return this.stack.some(snapshot=>snapshot.dirty)||[...this.cache.values()].some(snapshot=>snapshot.dirty);}
-  hasDirtyOutside(project){const current=this.key(project);return this.stack.some(snapshot=>snapshot.dirty)||[...this.cache].some(([key,snapshot])=>key!==current&&snapshot.dirty);}
+  get hasDirty(){return this.stack.some(frame=>frame.snapshot.dirty)||[...this.cache.values()].some(snapshot=>snapshot.dirty);}
+  hasDirtyOutside(project){const current=this.key(project);return this.stack.some(frame=>frame.snapshot.dirty)||[...this.cache].some(([key,snapshot])=>key!==current&&snapshot.dirty);}
 }
