@@ -3043,8 +3043,8 @@
     },
     {
       "path": "src/lion_studio/web/artifact-registry.js",
-      "bytes": 51741,
-      "sha256": "79cb944b61bcb0792b60ff32b4dc3bb7e5f6d735be16137ffc6492346c909458"
+      "bytes": 52105,
+      "sha256": "b1d1aebe165d7868da27ce23856809d77cb6ef30b261d4d4ccbe8cfc1b65d3f7"
     },
     {
       "path": "src/lion_studio/web/branch-development.css",
