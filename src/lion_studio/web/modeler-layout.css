@@ -1,0 +1,100 @@
+/* R63 · artifact reader / scene / project explorer. The scene keeps its owner. */
+.studio[data-modeler-layout=v1]{--artifact-width:clamp(326px,23vw,435px);--explorer-width:clamp(360px,27vw,540px);--panel-rail:38px;grid-template-columns:var(--artifact-width) minmax(0,1fr) var(--explorer-width);grid-template-areas:"top top top" "cmd cmd cmd" "artifact main explorer" "artifact log explorer" "status status status"}
+.studio[data-modeler-layout=v1].inspector-collapsed{--artifact-width:var(--panel-rail)}
+.studio[data-modeler-layout=v1].sidebar-collapsed{--explorer-width:var(--panel-rail)}
+.studio[data-modeler-layout=v1]:not(.scene-maximized):not(.console-collapsed):not(.time-analysis){grid-template-rows:auto auto minmax(180px,1fr) clamp(90px,17dvh,172px) 27px}
+.studio[data-modeler-layout=v1]>.inspector{grid-area:artifact;display:flex;flex-direction:column;overflow:hidden;border:0;border-right:1px solid var(--lion-line)}
+.studio[data-modeler-layout=v1]>.sidebar{grid-area:explorer;display:flex;flex-direction:column;overflow:hidden;border:0;border-left:1px solid var(--lion-line);min-width:0}
+.modeler-panel-heading{display:flex;align-items:center;flex:none;gap:8px;min-height:43px;padding:7px 13px;background:var(--lion-header-gradient);border-bottom:1px solid var(--lion-line)}
+.modeler-panel-heading h2{flex:1;font-size:11px;letter-spacing:.04em;font-weight:600;min-width:0}
+.modeler-panel-content{display:flex;flex:1;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+#inspector-body{overflow:auto;scrollbar-width:thin}
+#inspector-content{padding:17px 18px;min-width:0}
+#inspector-content>.inspect-head{padding:0 0 15px}
+.inspect-tabs{flex-wrap:wrap}
+.modeler-panel-rail{display:none;border:0;border-radius:0;width:100%;height:100%;min-height:0;padding:12px 4px;flex-direction:column;justify-content:flex-start;align-items:center;gap:14px;background:var(--lion-surface);color:var(--lion-muted)}
+.modeler-panel-rail>span:first-child{font-size:19px;line-height:1}
+.modeler-panel-rail>span:last-child{writing-mode:vertical-rl;font-size:10px;letter-spacing:.09em}
+.modeler-panel-collapsed>.modeler-panel-rail{display:flex}
+.modeler-panel-collapsed>.modeler-panel-heading,.modeler-panel-collapsed>.modeler-panel-content{display:none}
+.sidebar.se-files-mode>.modeler-panel-content>.se-structure-element{display:none!important}
+#sidebar-body>.se-sidebar-tabs{padding:6px 10px;gap:8px;min-height:41px}
+#sidebar-body>.se-sidebar-tabs button{font-size:11px;min-height:29px}
+.sidebar .tree{font-size:12px}
+.sidebar .tree-node{font-size:12px}
+#sidebar-body>.architecture-navigation{flex:none;padding:9px 12px;gap:8px;border-top:0;background:var(--lion-inset);max-height:min(240px,30dvh);overflow:auto}
+#sidebar-body>.architecture-navigation[hidden]{display:none}
+#sidebar-body .navigation-modes,#sidebar-body .navigation-page,#sidebar-body .navigation-relations{flex-wrap:wrap;min-width:0;gap:6px}
+#sidebar-body .navigation-coordinate{white-space:normal;overflow-wrap:anywhere;font-size:9px;line-height:1.5;max-height:42px;overflow:auto}
+#sidebar-body .navigation-status{margin-left:0;font-size:9px}
+#sidebar-body .navigation-page{font-size:9px;align-items:center}
+#sidebar-body .navigation-page>div{display:flex;gap:4px;flex-wrap:wrap}
+#sidebar-body .navigation-page button{font-size:9px;padding:3px 6px;min-height:25px}
+#sidebar-body .navigation-relations label{font-size:9px}
+#sidebar-body .navigation-relations select{max-width:155px;font-size:10px;min-height:27px}
+#sidebar-body .se-panel{flex:1;min-height:0}
+#sidebar-body .sidebar-filters{padding:10px 12px}
+#sidebar-body .se-file-name{font-size:12px;min-height:34px}
+#sidebar-body .se-source-heading{padding:10px 12px}
+/* Diagnostic labels are observations, not inferred readiness. */
+#modeler-service-status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 7px;padding:9px 12px;border-bottom:1px solid var(--lion-line);flex:none;background:var(--lion-inset)}
+#modeler-service-status button{display:grid;grid-template-columns:12px minmax(0,1fr);gap:0 4px;align-items:center;text-align:left;min-width:0;min-height:31px;padding:3px 4px;border-color:transparent;border-radius:4px;font-size:10px;white-space:normal;line-height:1.2}
+#modeler-service-status button i{grid-row:1/3;font-size:12px;font-style:normal;text-align:center;color:var(--lion-subtle)}
+#modeler-service-status button span{font-weight:550;overflow-wrap:anywhere}
+#modeler-service-status button small{font-size:8px;line-height:1.3;color:var(--lion-subtle)}
+#modeler-service-status [data-status=ok] i{color:var(--lion-success)}
+#modeler-service-status [data-status=error] i{color:var(--lion-danger)}
+#modeler-service-status [data-status=port] i{color:var(--lion-warning)}
+.studio[data-modeler-layout=v1] .workspace>.scene-top{height:auto;min-height:39px;padding:5px 10px;gap:8px}
+.studio[data-modeler-layout=v1] #breadcrumbs{flex:1;min-width:0;max-width:none;overflow:auto;flex-wrap:nowrap;white-space:nowrap;scrollbar-width:thin}
+#breadcrumbs button{max-width:210px;overflow:hidden;text-overflow:ellipsis;flex:none}
+#scene-maximize{flex:none}
+/* Focus view uses the same CanvasScene and the same mounted panels. */
+.studio[data-modeler-layout=v1].scene-maximized{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"main"}
+.studio.scene-maximized>.topbar,.studio.scene-maximized>.commandbar,.studio.scene-maximized>.statusbar{display:none}
+.studio.scene-maximized>.workspace{grid-area:main;height:100dvh;width:100%;min-height:0}
+.studio.scene-maximized>.workspace>.canvas-wrap{flex:1;min-height:0}
+.studio.scene-maximized>.inspector,.studio.scene-maximized>.sidebar{display:none}
+.studio.scene-maximized>.console{display:none}
+.studio.scene-maximized.focus-console-open>.console{display:flex;position:fixed;bottom:67px;left:12px;right:280px;height:min(290px,38dvh);grid-area:unset;z-index:5;border:1px solid var(--lion-line-strong);border-radius:9px;box-shadow:0 8px 26px #020b1380}
+#modeler-focus-tools{position:absolute;left:14px;bottom:12px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;max-width:calc(100% - 28px);padding:7px 9px;border:1px solid var(--lion-line-strong);border-radius:10px;background:color-mix(in srgb,var(--lion-surface) 95%,transparent);backdrop-filter:blur(12px);box-shadow:0 8px 28px #020b1370;z-index:6}
+#modeler-focus-tools[hidden]{display:none}
+#modeler-focus-tools>button{min-height:29px;padding:4px 8px;font-size:11px;border-color:transparent}
+#modeler-focus-tools>button:hover{border-color:var(--lion-line-strong)}
+#modeler-focus-tools>button[aria-pressed=true]{background:var(--lion-accent-soft);color:var(--lion-accent);border-color:var(--lion-accent-line)}
+#modeler-command-menu{position:absolute;bottom:calc(100% + 8px);left:0;display:grid;grid-template-columns:repeat(2,minmax(180px,1fr));gap:12px;max-height:65dvh;width:min(580px,calc(100vw - 50px));overflow:auto;padding:15px;border:1px solid var(--lion-line-strong);border-radius:10px;background:var(--lion-surface);box-shadow:0 12px 35px #020b1399;scrollbar-width:thin}
+#modeler-command-menu[hidden]{display:none}
+#modeler-command-menu section{min-width:0;display:flex;flex-direction:column;gap:4px}
+#modeler-command-menu h3{font-size:9px;letter-spacing:.09em;text-transform:uppercase;color:var(--lion-subtle);margin:3px 6px}
+#modeler-command-menu button{text-align:left;font-size:11px;min-height:30px;white-space:normal;border-color:transparent}
+.scene-maximized .legend{bottom:72px}
+/* The same left/right readers become temporary drawers on smaller windows. */
+@media(max-width:1279px){
+ .studio[data-modeler-layout=v1]{grid-template-columns:var(--panel-rail) minmax(0,1fr) var(--panel-rail)}
+ .studio[data-modeler-layout=v1]>.inspector,.studio[data-modeler-layout=v1]>.sidebar{position:static;display:flex;width:auto;height:auto;box-shadow:none}
+ .studio[data-modeler-layout=v1]>.inspector.open,.studio[data-modeler-layout=v1]>.sidebar.open{position:fixed;top:var(--studio-chrome-height,165px);bottom:27px;width:min(435px,calc(100vw - 58px));height:auto;z-index:7;box-shadow:0 8px 45px #020b1399}
+ .studio[data-modeler-layout=v1]>.inspector.open{left:0;right:auto}
+ .studio[data-modeler-layout=v1]>.sidebar.open{left:auto;right:0;width:min(500px,calc(100vw - 58px))}
+ .studio[data-modeler-layout=v1] .canvas-wrap{min-height:150px}
+ .studio[data-modeler-layout=v1]>.commandbar [data-action=toggle-tree],.studio[data-modeler-layout=v1]>.commandbar [data-action=toggle-inspector]{display:none}
+}
+.studio[data-modeler-layout=v1].scene-maximized>.inspector.open,.studio[data-modeler-layout=v1].scene-maximized>.sidebar.open{display:flex;position:fixed;top:49px;bottom:77px;width:min(435px,calc(100vw - 58px));height:auto;z-index:7;border:1px solid var(--lion-line-strong);border-radius:10px;box-shadow:0 8px 45px #020b1399;grid-area:unset}
+.studio.scene-maximized>.inspector.open{left:12px;right:auto}
+.studio.scene-maximized>.sidebar.open{left:auto;right:12px}
+@media(max-width:680px){
+ .studio[data-modeler-layout=v1]{--panel-rail:31px;grid-template-areas:"top top top" "cmd cmd cmd" "artifact main explorer" "artifact log explorer" "status status status"}
+ .studio[data-modeler-layout=v1] .workspace>.scene-top{min-height:37px;padding:4px 7px}
+ .modeler-panel-rail{padding:11px 3px}
+ #modeler-focus-tools{left:7px;bottom:7px;padding:6px;gap:3px;max-width:calc(100% - 14px)}
+ #modeler-focus-tools>button{font-size:10px;padding:3px 6px;min-height:29px}
+ #modeler-command-menu{grid-template-columns:minmax(0,1fr);width:calc(100vw - 28px);max-height:57dvh}
+ .studio.scene-maximized.focus-console-open>.console{left:7px;right:7px;bottom:105px;height:min(250px,36dvh)}
+ .studio[data-modeler-layout=v1].scene-maximized>.inspector.open,.studio[data-modeler-layout=v1].scene-maximized>.sidebar.open{bottom:114px}
+ .scene-maximized .legend{bottom:113px}
+}
+@media(pointer:coarse){.modeler-panel-rail{min-width:0}.modeler-panel-heading{min-height:51px}}
+@media(max-height:720px){
+ .studio[data-modeler-layout=v1] .scene-title{top:10px}
+ .studio[data-modeler-layout=v1] .scene-title h1{font-size:17px;margin-top:3px}
+ .studio[data-modeler-layout=v1] .scene-title p{display:none}
+}

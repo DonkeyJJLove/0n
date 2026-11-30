@@ -1,0 +1,32 @@
+{
+  "files": {
+    "CHECKPOINT.json": "575d00ab02805642e05613b543033c5bb2db811982c5e9ba4235da317b96b162",
+    "README.md": "9b74f0d7e32e4f490ece62cd3b7e663ac05d812b475cbecfe530e698607b5818",
+    "docs/R16_3_INSTALL_PL.md": "a79f09dbdc081af0fd94061289359063a1896e3b645dfabbad0b79893f0a41a5",
+    "pyproject.toml": "ce4e7cf2cac3677ef15838f7096a57ea5b04ed43e4fbb91468f0d435634bf1ed",
+    "reports/r16_3/affected_final/summary.json": "3c230ac91a6269eeb784aeaafd9b40752d5d99b7548816f804d9da8a26e4de80",
+    "reports/r16_3/affected_final/test_branch_canonical_r16_1.txt": "a928e7de60dbe83052eea97a28c412fc21916189ec92ee3a63a3085df131f661",
+    "reports/r16_3/affected_final/test_browser_snapshot_r16_3.txt": "095c1a643c13f2fda1de1cf31ef9c0068969cf986899427c196ba593fafe70e9",
+    "reports/r16_3/focused/summary.json": "d4259a020ed99baa5dd2763a14996e30039f135b611aaa0620f91eb3e3ed9fcc",
+    "reports/r16_3/focused/test_background_login_r16_2.txt": "c5b64bc1182bacd249ded6b4c95906856f2e0f7e3b7f338176a21fabc3f520ce",
+    "reports/r16_3/focused/test_branch_canonical_r16_1.txt": "5f554683fe44b81b58bca671f6528262d67b18d54116d690a26a5f7c00e9c567",
+    "reports/r16_3/focused/test_branch_catalog_r16_2.txt": "e500269678e2f5087b288da489e5da4a6a9614a5471f54bee24f2dd3d79778b5",
+    "reports/r16_3/focused/test_browser_snapshot_r16_3.txt": "c32339632403541dcdd1868bd04ea06fd5edb6b5d69e220b440ad619f4ae7661",
+    "reports/r16_3/focused/test_canonical_ui_r16_2.txt": "adaae5d4a999828b93d75f2d3e03fb2889577e575c758238a8d1ae0e5d185eab",
+    "reports/r16_3/focused/test_server_canonical_lifecycle_r16_1.txt": "3a4888cd006b09c8a4df8662f39fbfda305f06b09e42a4120796082fdcef51f2",
+    "reports/r16_3/host_manifest_binding.json": "e7ec989499cd87fa5233c9268b8b17ebdd1a5b9c816e6771fdc2e9fd3b14c0ad",
+    "reports/r16_3/live_observation.json": "a5252849c2dedb600a387b8eaca56fc931afe6a907f3c3150d91efeaec603312",
+    "reports/r16_3/validation.json": "062077b91a46240c1147b6bebd18450054176082e975eb279e1cb6afc99bebc4",
+    "src/lion_studio/branch_development.py": "ec74ab79f311041abf26187bb2fb4d09002cb79ecf7b58b1cdb3a672612b7c20",
+    "src/lion_studio/server.py": "6f4159b30490f397d119105511e4a2d9b86be83063452a68fd5707fb2f8ea6b4",
+    "tests/test_branch_canonical_r16_1.py": "fc048e9c74ffd115b80336113df28728ef6d6702ef88863a7a14fb49623bd2df",
+    "tests/test_browser_snapshot_r16_3.py": "a31a8403edc7c3f60bfeb8848e493570b48323ac3f81ee9e480a978df786f92c"
+  },
+  "installer_saas_sends": 0,
+  "predecessor_archive_sha256": "b04daf9fe17b80254fa98ae9c4297f59cc0c871353b7a7447441d2e68c0a8f4d",
+  "release": "R16.3",
+  "runtime_profile_migration": "NONE",
+  "schema": "lion.project-snapshot-fix-receipt/v1",
+  "version": "0.16.3rc1",
+  "workspace_migration": "NONE"
+}

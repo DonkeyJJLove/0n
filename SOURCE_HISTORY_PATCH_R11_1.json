@@ -1,0 +1,15 @@
+{
+  "schema": "lion.studio.partial-correction/v1",
+  "patch_id": "R11_SOURCE_HISTORY_FIX_1",
+  "scope": "Two source-history fixes applied to an existing R11 or R11.1 runtime",
+  "package_version_unchanged": true,
+  "base_release_manifest_unchanged": true,
+  "files": {
+    "src/lion_studio/source_workspace.py": "b526c04bf976329eb12a7c0c1dc10672874c3a04a5cb4e3d0b6fd4baf9f0a4ad",
+    "src/lion_studio/web/source-explorer.js": "c7b86f0a6b87b1e9d07e29ce1fe5a264192053728a88d5d68226a5dabae3dc4e"
+  },
+  "fixes": [
+    "plans/receipts accept path and filter before pagination",
+    "source history mounts real receipt and restore DOM nodes"
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "activation": "FRESH_EXPLICIT_OWNER_START;NO_OLD_MISSION_REPLAY",
+  "change_scope": [
+    "SHARED_ACTIVE_MODEL_INSTRUCTIONS",
+    "SOURCE_CHANGE_OUTLINE_MODE",
+    "ADVISORY_LOCAL_SEMANTIC_FINDINGS",
+    "EXACT_OUTLINE_REPAIR_DIAGNOSTIC",
+    "VISIBLE_OUTLINE_CAUSES"
+  ],
+  "compatible_source_baselines": [
+    "R16.9.5"
+  ],
+  "cookie_profile_change": "NONE",
+  "files": {
+    "CHECKPOINT.json": "99fb93204702bd5dc83862ac85bb8797a82d408b18e65e9d108113e43af619e9",
+    "README.md": "c85961eb5d759159b11471af9b8bb4e3d5371148ff9f455ebeb307580b966999",
+    "docs/R16_9_6_INSTALL_PL.md": "ba7e68acfe819eece1f13c39617ccc2c0c443457673d89ebcf7e3bde24a0a086",
+    "docs/R16_9_6_OUTLINE_PL.md": "69388a0595f6ef091123fa206e056a8a6b7f1f7f0f8a781e1c3a299b69f3dd44",
+    "pyproject.toml": "2c89b014e8ec728a5c89baa4fd0ee8a5659dd65d2b8add2198b75b8fd5281ab8",
+    "reports/r16_9_6/validation.json": "49ce7839dfb980d72a29df16d7ad9a6fbe2a75fd07a90aa122fe3195039f3d80",
+    "src/lion_studio/development_fleet.py": "fb0cda482185bfd9f69d8bc30308aa7601371700fe0e0f2a7f691e45b4e3d6ca",
+    "src/lion_studio/development_outline.py": "06b1fb11623ac39941705238f5bd2d09632db06c708e513a88804834b5385c07",
+    "src/lion_studio/development_outline_recovery.py": "4084b3453582829de85015a1616ffc33d7b319fe93328c8a01f4dfd064e264a8",
+    "src/lion_studio/server.py": "14c5797f19355b03568c340e23ff2f71bd208d34e9ad181f0bf63a889c7257ea",
+    "src/lion_studio/web/branch-development.js": "bd69a642d2199ad03c2aec9c0da1545420decc48c7eff0b52e078f7f7817b3f5",
+    "tests/fixtures/outline_cardinality_bound_r16_9_6.json": "cfc4a329c2e048cefa93b2aef7f866eb231a8d7cdaa53eb44c79ca48580ad762",
+    "tests/fixtures/outline_diagnostics_ui_r16_9_6.cjs": "c40851dcb961baea1a6c3c7996dfabd1187c1207605dc1d62be1bda835576e9d",
+    "tests/fixtures/outline_semantics_r16_9_6.json": "a52116a719c8944a6cdf11bd5a9280722f59d33a5090facc57a36e8b788df4cc",
+    "tests/fixtures/outline_verification_bound_r16_9_6.json": "efc70112a077f7469652bc08ddb8a134f1b263ec8f5aebb8f1baaf68d7ba2097",
+    "tests/test_outline_diagnostics_ui_r16_9_6.py": "dbce0db9da0af28033229d05ecc1e0bdfc873f632e59e76606ac0bafb2044af6",
+    "tests/test_outline_execution_r16_9_6.py": "4877997445921753a6fbfb9028c85cd2beaa6984c3c39c9ff8617589837af81d",
+    "tests/test_outline_semantics_r16_9_6.py": "1350adf3ba27a2fbce208833e4e58e4a466c3f506df5096fba00e466ac640027"
+  },
+  "installer_model_sends": 0,
+  "local_model_configuration_change": "NONE",
+  "new_live_saas_roundtrip": "NOT_PERFORMED",
+  "old_missions_deleted_or_replayed": false,
+  "qualification": "CAPTURED_FINAL_ANSWERS;POPULATED_PRODUCTION_OWNERS;CONTROLLED_SAAS_AND_WORKER_HTTP;SEPARATE_LIVE_LOCAL_PROBES;NOT_NEW_LIVE_SAAS",
+  "release": "R16.9.6",
+  "required_prior_source_release": "R16.9.5",
+  "runtime_profile_change_from_r16_9_5": "NONE",
+  "schema": "lion.outline-interpretation-release/v1",
+  "ui_version": "16.9.6-rc1",
+  "version": "0.16.9.post6"
+}

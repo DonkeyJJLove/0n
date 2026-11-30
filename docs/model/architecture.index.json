@@ -1,0 +1,26 @@
+{
+  "schema": "lion.documentation-index/v1",
+  "version": 1,
+  "purpose": "Wersjonowany punkt wejścia dokumentacji 0!n dla operatora, modelu AI i deterministycznego DocumentationModel.",
+  "epistemic_status": "DECLARED",
+  "links": [
+    {
+      "source_path": "src/lion_studio/documentation_model.py",
+      "doc_path": "docs/model/README.md",
+      "symbol": "DocumentationModel",
+      "artifact_id": "0n:system:documentation"
+    },
+    {
+      "source_path": "docs/model/examples/affine.py",
+      "doc_path": "docs/model/examples/affine.function.json",
+      "symbol": "affine",
+      "contract_refs": [
+        "lion.function-spec/v1"
+      ]
+    }
+  ],
+  "source_owner": "Git tracked docs/model; link observations in workspace/studio.sqlite3",
+  "knowledge_owner": "KnowledgeStore",
+  "execution_owner": "SourceWorkspace via independent routing broker",
+  "automatic_execution": false
+}

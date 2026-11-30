@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:lion:schema:file-interface:v1",
+  "title": "LION file interface v1",
+  "description": "Deklaratywny kontrakt metadata.file_interface: odczyt bajtów i statyczne kandydatury symboli/importów. Nie dowodzi commitu, runtime, publicznego API ani zgodności kontraktowej.",
+  "$comment": "Studio generuje ten format bez zależności od silnika JSON Schema. Oddzielny validate_file_interfaces(project) ze standardowej biblioteki sprawdza pola podstawowe i spójność referencji w danych projektu; nie jest uniwersalnym silnikiem JSON Schema. Sam schemat nie sprawdza istnienia symbol_ref w workspace ani relacji między zakresami linii. Żaden z tych mechanizmów nie odczytuje ponownie pliku, nie potwierdza hasha aktualnych bajtów ani prawdziwości źródła/runtime. Rozszerzenia są zachowywane.",
+  "type": "object",
+  "required": [
+    "schema", "path", "sha256", "bytes", "media_type", "encoding", "language",
+    "exports", "imports", "contract_refs", "effect", "resolution"
+  ],
+  "properties": {
+    "schema": {"const": "lion.file-interface/v1"},
+    "path": {"$ref": "#/$defs/relativePosixPath"},
+    "sha256": {"$ref": "#/$defs/sha256"},
+    "bytes": {"type": "integer", "minimum": 0},
+    "media_type": {"$ref": "#/$defs/nullableNonemptyText"},
+    "encoding": {"$ref": "#/$defs/nullableNonemptyText"},
+    "language": {"$ref": "#/$defs/nullableNonemptyText"},
+    "exports": {
+      "type": "array",
+      "maxItems": 64,
+      "description": "Statycznie znalezione deklaracje w granicach limitu skanera; nie interpretacja __all__ ani potwierdzonego publicznego API.",
+      "items": {"$ref": "#/$defs/exportDeclaration"}
+    },
+    "imports": {"type": "array", "items": {"$ref": "#/$defs/importReference"}},
+    "contract_refs": {"type": "array", "items": {"$ref": "#/$defs/nonemptyText"}},
+    "effect": {"const": "READ_ONLY_SOURCE"},
+    "resolution": {"const": "STATIC_CANDIDATE"},
+    "analysis": {"enum": ["BYTES_ONLY", "AST_PARSED_NOT_EXECUTED", "AST_PARSE_FAILED"]},
+    "symbol_count": {"type": "integer", "minimum": 0},
+    "gaps": {"type": "array", "items": {"$ref": "#/$defs/analysisGap"}},
+    "media_type_basis": {"const": "EXTENSION_CANDIDATE"},
+    "export_semantics": {"const": "STATIC_DECLARATIONS_NOT_PUBLIC_API"}
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "nonemptyText": {"type": "string", "minLength": 1},
+    "nullableNonemptyText": {"type": ["string", "null"], "minLength": 1},
+    "sourceText": {
+      "type": ["string", "null"],
+      "description": "Oryginalny fragment źródła z ast.get_source_segment, bez eval/import/wykonania; null oznacza brak lub nieodzyskany fragment według kontekstu pola."
+    },
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "minLength": 64, "maxLength": 64},
+    "relativePosixPath": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^/\\\\:\\u0000]+(?:/[^/\\\\:\\u0000]+)*$",
+      "not": {"pattern": "(^|/)\\.{1,2}(/|$)"},
+      "description": "Ścieżka względem korzenia skanu, z separatorem /. Bez segmentów . lub .., pustych segmentów, ścieżki bezwzględnej, backslash, dwukropka i NUL."
+    },
+    "parameter": {
+      "type": "object",
+      "required": ["name", "kind", "annotation", "default", "has_default"],
+      "properties": {
+        "name": {"$ref": "#/$defs/nonemptyText"},
+        "kind": {"enum": ["POSITIONAL_ONLY", "POSITIONAL_OR_KEYWORD", "VAR_POSITIONAL", "KEYWORD_ONLY", "VAR_KEYWORD"]},
+        "annotation": {"$ref": "#/$defs/sourceText"},
+        "default": {"$ref": "#/$defs/sourceText"},
+        "has_default": {"type": "boolean"}
+      },
+      "additionalProperties": true
+    },
+    "signature": {
+      "type": "object",
+      "required": ["async", "parameters", "return_annotation", "type_parameters", "decorators"],
+      "properties": {
+        "async": {"type": "boolean"},
+        "parameters": {"type": "array", "items": {"$ref": "#/$defs/parameter"}},
+        "return_annotation": {"$ref": "#/$defs/sourceText"},
+        "type_parameters": {"type": "array", "items": {"$ref": "#/$defs/sourceText"}},
+        "decorators": {"type": "array", "items": {"$ref": "#/$defs/sourceText"}}
+      },
+      "additionalProperties": true
+    },
+    "exportDeclaration": {
+      "type": "object",
+      "required": ["symbol_ref", "pointer", "name", "qualified_name", "kind", "line", "end_line", "scope", "signature", "bases", "classification"],
+      "properties": {
+        "symbol_ref": {
+          "$ref": "#/$defs/nonemptyText",
+          "description": "Lokalizator symbol-locator- wyprowadzony z path/sha256/pointer albo jawnie związany identyfikator kandydata symbolu w workspace. Nie ustanawia logicznej tożsamości ani stabilnego ID interfejsu po przeniesieniu pliku."
+        },
+        "pointer": {"$ref": "#/$defs/nonemptyText"},
+        "name": {"$ref": "#/$defs/nonemptyText"},
+        "qualified_name": {"$ref": "#/$defs/nonemptyText"},
+        "kind": {"enum": ["class", "function", "async_function"]},
+        "line": {"type": "integer", "minimum": 1},
+        "end_line": {"type": "integer", "minimum": 1},
+        "scope": {"type": "string"},
+        "signature": {"anyOf": [{"$ref": "#/$defs/signature"}, {"type": "null"}]},
+        "bases": {"type": "array", "items": {"$ref": "#/$defs/sourceText"}},
+        "classification": {"const": "DECLARATION_CANDIDATE"}
+      },
+      "additionalProperties": true
+    },
+    "importReference": {
+      "type": "object",
+      "required": ["module", "name", "alias", "level", "line", "kind", "resolution", "local_candidate_ids", "reason"],
+      "properties": {
+        "module": {"type": "string"},
+        "name": {"type": ["string", "null"]},
+        "alias": {"type": ["string", "null"]},
+        "level": {"type": "integer", "minimum": 0},
+        "line": {"type": "integer", "minimum": 1},
+        "kind": {"enum": ["import", "from"]},
+        "file": {"$ref": "#/$defs/relativePosixPath"},
+        "source_artifact_id": {"$ref": "#/$defs/nonemptyText"},
+        "source_sha256": {"$ref": "#/$defs/sha256"},
+        "source_module": {"type": "string"},
+        "source_is_package": {"type": "boolean"},
+        "resolution": {"const": "UNRESOLVED_RUNTIME"},
+        "local_candidate_ids": {"type": "array", "items": {"$ref": "#/$defs/nonemptyText"}},
+        "reason": {"enum": ["NOT_RESOLVED_BY_FILE_PARSER", "LOCAL_STATIC_CANDIDATE", "AMBIGUOUS_OR_OUTSIDE_SCANNED_SCOPE"]}
+      },
+      "additionalProperties": true
+    },
+    "analysisGap": {
+      "type": "object",
+      "required": ["code"],
+      "properties": {
+        "code": {"$ref": "#/$defs/nonemptyText"},
+        "line": {"type": ["integer", "null"], "minimum": 0, "description": "Lokalizacja diagnostyki parsera; 0 lub null oznacza brak ustalonego wiersza. To pole nie jest lokalizatorem eksportu/importu."},
+        "error_type": {"type": ["string", "null"]},
+        "omitted": {"type": "integer", "minimum": 0}
+      },
+      "additionalProperties": true
+    }
+  }
+}

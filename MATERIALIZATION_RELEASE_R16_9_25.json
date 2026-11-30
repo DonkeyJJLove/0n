@@ -1,0 +1,43 @@
+{
+  "activation": "EXPLICIT_BOUND_GOAL_PROGRAM_THEN_START;ADAPTIVE_AGENDA_WITHIN_FIXED_GLOBAL_BUDGET",
+  "changes": [
+    "LOSSLESS_GLOBAL_SEMANTIC_BUDGET",
+    "SHARED_NAVIGABLE_CONTEXT",
+    "SELECTED_SOURCE_INDEX_PRESERVED",
+    "ROLE_INDEPENDENT_SOURCE_WORKER_PORT",
+    "ATOMIC_OWNER_BOUND_PATCHES",
+    "STABLE_PROGRESS_IDENTITIES",
+    "KNOWN_INPUT_HANDOFF_BEFORE_TRANSPORT",
+    "VISIBLE_MATERIALIZATION_STAGES",
+    "BOUND_RESULT_PROTOCOL",
+    "TYPED_REVIEW_DISPOSITIONS",
+    "BOUNDED_REVIEW_CLARIFICATION"
+  ],
+  "main_sha256": "3fd0c7962632dbd81e44e754258d6982f53e4b7e77375d7ca78bf267f44e4c2d",
+  "model_configuration_changed": false,
+  "new_live_saas_roundtrip": "NOT_VERIFIED_IN_NEW_QUALIFICATION",
+  "old_missions_deleted_or_replayed": false,
+  "preserved_observed_launcher_sha256": "42a02ca3d15baba14485e54e769fe0ee41912cd942c569bb20a33feba42eb316",
+  "profile_digest": "4f52e20635343a0cfa79e968be2946cf1e153419c62c1372d8e2058a13f8e032",
+  "program_deadlines_extended": false,
+  "release": "R16.9.25",
+  "required_prior_source_release": "R16.9.24",
+  "schema": "lion.adaptive-problem-loop-upgrade/v1",
+  "source_changes": {
+    "src/lion_studio/problem_context.py": "7e6857fc68c2272cace75446adea548e41d5d3f0cd6f5fa05603339cd433d4f4",
+    "src/lion_studio/problem_kernel.py": "50393c6f9b3e201bccb92863ef5fc9f59b54e8397a590830f6af4381fc62e0fd",
+    "src/lion_studio/problem_review.py": "66c993a7ed82732b9c3918ddb2a09cbcef67d0a4452d70285e855f1d0ce826db",
+    "src/lion_studio/problem_solving.py": "e2a396df59ca4f494ed328a78aa513ba1fea02c65143ea8ffd9a2b49dac46c68",
+    "src/lion_studio/problem_tools.py": "46a718e4382bd4c58f00c2aed2f9473e8709878f301bff4862175fa1d9b06754",
+    "src/lion_studio/problem_worker.py": "5ebf655c5756b7b8f261c7594228e320154cc0116dbd9aca9ea9fd3dccc343fe",
+    "src/lion_studio/runtime_bridge.py": "22a68f71fd295539d6215014bd7687f3a41058850f828c52afbaa07ae2f14f5d",
+    "src/lion_studio/server.py": "d89ee3dae493c454fd24321eceeb71ac0a959fdcda35017c6183318d866ca43a",
+    "src/lion_studio/web/branch-development.css": "08305891697084f380951e076f829edfa764948a05cf9f483ebe1c00da25beb3",
+    "src/lion_studio/web/problem-solving.js": "37c1bbdc92d5a91550e8a43c7e7bf47448ff4e1f0550e2af6a1e2f2027624cca",
+    "tests/fixtures/problem_response_r16_9_25.json": "8785a1c5cb832c2457a0d699c45c174657b5bf4839306c16648c90f59df74626",
+    "tests/fixtures/problem_ui_r16_9_24.cjs": "144973f1fe089917521fde64d3cc8149b252cf866c00e4e0b25f2871f3564995",
+    "tests/test_problem_materialization_r16_9_25.py": "f3a7f31f4b339d78ed96e9a3de57ea98145f72d1d3ca6f7683e6fbabf484fa63",
+    "tests/test_problem_ui_r16_9_24.py": "5e32aa984d92f33540af4a7cee1bf74a130c3cef376f62fa003e14f87b2965d0"
+  },
+  "version": "0.16.9.post25"
+}

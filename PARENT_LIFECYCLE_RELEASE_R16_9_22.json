@@ -1,0 +1,29 @@
+{
+  "activation": "EXPLICIT_PREPARE_RENEWAL_THEN_SEPARATE_REVIEW_START",
+  "changes": [
+    "EXACT_SAVED_PARENT_HISTORY_READBACK",
+    "CLOCK_RETIREMENT_SEPARATE_FROM_EXECUTION_MATERIAL",
+    "CANONICAL_UNSENT_RECEIPT_RECHECK",
+    "EXPLICIT_NEW_REVIEW_PROGRAM_AFTER_UNSENT_EXPIRY",
+    "LAST_PROVIDER_FAILURE_IS_NOT_LIVE_STATUS",
+    "BLOCKED_START_HAS_NO_FALSE_RUNNING_NOTICE"
+  ],
+  "main_sha256": "3fd0c7962632dbd81e44e754258d6982f53e4b7e77375d7ca78bf267f44e4c2d",
+  "model_configuration_changed": false,
+  "new_live_saas_roundtrip": "NOT_VERIFIED",
+  "old_missions_deleted_or_replayed": false,
+  "preserved_observed_launcher_sha256": "42a02ca3d15baba14485e54e769fe0ee41912cd942c569bb20a33feba42eb316",
+  "profile_digest": "4f52e20635343a0cfa79e968be2946cf1e153419c62c1372d8e2058a13f8e032",
+  "program_deadlines_extended": false,
+  "release": "R16.9.22",
+  "required_prior_source_release": "R16.9.21",
+  "schema": "lion.parent-lifecycle-upgrade/v1",
+  "source_changes": {
+    "src/lion_studio/development_verification_continuation.py": "f69f9a32f8a91d77a386e600b64de02852d1b202424cba3c50d7f4d3e2714fa4",
+    "src/lion_studio/web/branch-development.js": "62eb7aee222f8beebc3a2274ec5fad1554a55840e715d4ba4e87039ace56c802",
+    "tests/fixtures/parent_lifecycle_ui_r16_9_22.cjs": "dfc3f0a5d7fa94ef434a5195428e1a6c6cba10e2691e0d6737d8dc638b14612f",
+    "tests/test_parent_lifecycle_r16_9_22.py": "c025861deb3b5ad23e62ac3cf7a630b9a416f3803bb2ae8bfc6f7ad8e83f6d7d",
+    "tests/test_parent_lifecycle_ui_r16_9_22.py": "84b53f48c17086c219456bea8d41cbdd9e1af9c1b3459f0539502bfc8f4dacee"
+  },
+  "version": "0.16.9.post22"
+}

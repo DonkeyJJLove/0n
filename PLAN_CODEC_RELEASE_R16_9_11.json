@@ -1,0 +1,65 @@
+{
+  "activation": "EXPLICIT_NEW_PROGRAM_ONLY;NO_AUTOMATIC_REPLAY_OR_SOURCE_SCOPE_CHANGE",
+  "change_scope": [
+    "FRESH_PROGRAM_PLAN_CODEC",
+    "LOSSLESS_SOURCE_REQUIREMENTS_LAYOUT",
+    "PIN_VERIFIED_ZERO_WIDTH_EOF_LINE",
+    "PRESERVED_RAW_AND_EFFECTIVE_PLAN_EVIDENCE",
+    "UNANIMOUS_PROFILE_LAYOUT",
+    "SCHEMA_DERIVED_FIELD_OWNERSHIP",
+    "DETERMINISTIC_TYPED_PORT_DIAGNOSTICS"
+  ],
+  "compatible_source_baselines": [
+    "R16.9.10"
+  ],
+  "cookie_profile_change": "NONE",
+  "files": {
+    "README.md": "cae74101ed1977456c640baf12777377af8bcf3e824f76e3e62ab15ae40308ec",
+    "docs/R16_9_11_INSTALL_PL.md": "7f06b887dc0ef44d3947e94c2fac3e57c654f4798be0007f5b0f5794fcaf77aa",
+    "docs/R16_9_11_PLAN_CONTRACT_PL.md": "f69f655ef4485eaf3ce1d947ca60d08a992292f122da938ecd393c4ebc4c17b1",
+    "pyproject.toml": "7d55a02161e917450a0548325c1013fa4ff140038d17663cb4a7e318da6c5cfc",
+    "reports/r16_9_11/validation.json": "f3c425ef980e7ea41dafe1fdbcea2941a655a86b63ff954760fa33481cbb1c0b",
+    "src/lion_studio/communication_contracts.py": "2573015d02f8452cab8300bcc4ef1576bd5805da172e3638569b0bf3a0f81177",
+    "src/lion_studio/development_fleet.py": "e0aa179d764c666753784f72412502852ab1be9cb34eb826ac9a735d5e1b6db1",
+    "src/lion_studio/development_observations.py": "9a8d897752ffd1478f44751926002d91b8b1f0dc2e6bfca416c6f72654c75dd2",
+    "src/lion_studio/development_plan_format.py": "bac541f45eef47c3e839a6b0e9aa3b0c3773ed30806b88deabe5f415d3d6d267",
+    "src/lion_studio/server.py": "7ad1a78e3d40be128bec6ca0799f88cd2a3a3dd2bb0428e989ab3d0337366442",
+    "src/lion_studio/web/branch-development.js": "c9eaec768552a600631a54cb3aacd18d4041d6fb61106fd65eed0d814de151d9",
+    "tests/fixtures/fleet_plan_incident_r16_9_11.json": "c0886e3bc15f68d47f226f396b4132e498fa9b786e67121247ee605a8e31cf22",
+    "tests/fixtures/outline_hypotheses_ui_r16_9_10.cjs": "bf80256224c5fa1376acd52ff86097751399fcf9b8f816529d3df69ad63347f6",
+    "tests/test_plan_execution_r16_9_10.py": "f122077ae9a76b802525404825e702c03a1d85ad6d9e7ff62db611bb540ce306",
+    "tests/test_plan_execution_r16_9_11.py": "bab30c3b5d9c197b896028c999bf1a2968672034c7bb2242a0818e13273bef44",
+    "tests/test_plan_profile_r16_9_11.py": "fb767f0e583d0d1ca60dd7c4df04d74b76584adc082e369c2237463bf2bbe927"
+  },
+  "installer_model_sends": 0,
+  "local_model_configuration_change": "NONE",
+  "new_live_saas_roundtrip": "NOT_PERFORMED",
+  "old_missions_deleted_or_replayed": false,
+  "plan_codec": {
+    "authority_effect": "NONE",
+    "bounds": {
+      "source_requirements_per_task": 24,
+      "worker_tasks": 8
+    },
+    "coordinates": "INCLUSIVE_PHYSICAL_CR_LF;PROVEN_ZERO_BYTE_TERMINAL_EDITOR_LINE_ONLY",
+    "external_send_count": 0,
+    "layout": "LIFT_ORDER_SOURCE_REQUIREMENTS_TO_TASK;IDENTICAL_DUPLICATE_ONLY;CONFLICT_REJECTED",
+    "policy": "LOSSLESS_PLAN_LAYOUT_AND_UNANIMOUS_PROFILE_V2",
+    "preservation": "RAW_PLAN_AND_EFFECTIVE_PLAN_DIGESTS;UNCHANGED_REQUIREMENT_BYTES",
+    "profile_binding": "OWNER_CATALOG_AND_TASK_SCOPE_VALIDATION_REQUIRED;NO_CAPABILITY_INFERRED",
+    "profile_layout": "TASK_TO_PLAN_ONLY_IF_ALL_TASKS_DECLARE_IDENTICAL_PROFILE;EXISTING_GLOBAL_MUST_MATCH;NO_DEFAULT_OR_CONFLICT_MERGE",
+    "schema": "lion.fleet-plan-codec-contract/v1",
+    "source_proof": "FULL_FILE_PROJECTION_AND_BASELINE_MATCH_PIN_SHA256_AND_BYTES",
+    "validation": "FULL_SCHEMA_AND_SEMANTIC_VALIDATION_REQUIRED",
+    "verification": "TEXT_AS_SINGLE_ARRAY_ITEM_ONLY"
+  },
+  "qualification": "ACTUAL_MISSION_READONLY;EXACT_PLAN_COUNTEREXAMPLE;CONTROLLED_HTTP_PROVIDERS_WITH_REAL_APPLICATION_OWNERS;NO_NEW_LIVE_SAAS",
+  "release": "R16.9.11",
+  "required_prior_source_release": "R16.9.10",
+  "runtime_profile_change_from_r16_9_10": "NONE",
+  "schema": "lion.plan-codec-release/v1",
+  "ui_version": "16.9.11-rc1",
+  "version": "0.16.9.post11",
+  "worker_continuation_policy": "SAVED_WORKER_CONTINUATION_V1",
+  "worker_output_policy": "FINITE_WORKER_FRAMES_V1"
+}

@@ -1,0 +1,38 @@
+{
+  "activation": "EXPLICIT_BOUND_GOAL_PROGRAM_THEN_START;GOAL_OBLIGATIONS_V1_WITHIN_FIXED_GLOBAL_BUDGET",
+  "changes": [
+    "Pinned owner-bound LOCAL model startup through existing service supervisor and lifetime guardian",
+    "Independent Studio startup and per-call readiness for LOCAL; dynamic exact-name GPU selection",
+    "Exact zero-inference unavailability stops once and is distinct from an invalid model proposal or unknown send",
+    "Actual rejection reason is visible in compact UI event log",
+    "Initial SaaS view removes duplicate registration metadata while preserving full goal and operator context"
+  ],
+  "main_sha256": "3fd0c7962632dbd81e44e754258d6982f53e4b7e77375d7ca78bf267f44e4c2d",
+  "model_configuration_changed": false,
+  "new_live_saas_roundtrip": "NOT_RUN_CURRENT_R46;PURE_COMPILED_INPUT_PASS",
+  "old_missions_deleted_or_replayed": false,
+  "preserved_observed_launcher_sha256": "42a02ca3d15baba14485e54e769fe0ee41912cd942c569bb20a33feba42eb316",
+  "profile_digest": "4f52e20635343a0cfa79e968be2946cf1e153419c62c1372d8e2058a13f8e032",
+  "program_deadlines_extended": false,
+  "release": "R16.9.46",
+  "required_prior_source_releases": [
+    "R16.9.45"
+  ],
+  "schema": "lion.adaptive-problem-loop-upgrade/v1",
+  "source_changes": {
+    "src/lion_studio/branch_development.py": "ed2c584ddf3d34d34785be517eddcbd09edc7f7085270c04b146cc458bb25b74",
+    "src/lion_studio/local_model_service.py": "1356ddb34e2840198ee6d734f52c010b69517fb81e64eead354afea96d7fb8e7",
+    "src/lion_studio/owned_local_model.py": "5a64b9b361880004847819e1224460a3fd098a3a33322b43adc49a687b8ab501",
+    "src/lion_studio/owned_runtime.py": "c9fc836bf7c1ceb03c66cdb92f1e8437da65a0c0b94775fcfadea3e295b87860",
+    "src/lion_studio/problem_provider_availability.py": "1c8f777a809c9a3d59c120c1fbc581fa7383e8fbc2facaa2af0242ca59ad3a35",
+    "src/lion_studio/problem_solving.py": "2dacc8fc22894292cdf81fbdb9f4f17e6d462ecdccdb8fd1e56a1b45d548323e",
+    "src/lion_studio/server.py": "329f193dfaef4bbcf16626f952081746edea07c52441da600cb5c3bc3b16ba4a",
+    "src/lion_studio/service_supervisor.py": "2da12424237d7ef5bf78eae988bbe61eb04b138a3489aee2a1397a62211e0ec5",
+    "src/lion_studio/web/problem-solving.js": "b27ade81c6d09f158af9c889c3a0922152c7693b96659efd5b365f4a1cba30cb",
+    "tests/fixtures/problem_initial_ui_context_r16_9_46.json": "f31910a051368b7e36c882a6a2bc428becaa596653703d37ccda2c45b201c7c9",
+    "tests/test_local_model_service_r16_9_46.py": "5144d92ce8a21f0f24e2450821bad471820503c11b16026a3a60517c9f4b7bf4",
+    "tests/test_problem_initial_ui_budget_r16_9_46.py": "9b15de5947a1d65221a3a227dae2892f876eb1fb23f1128e96240bbb026705c5",
+    "tests/test_problem_provider_availability_r16_9_46.py": "a039ce008a1ecb49a484028c66175afba3e85697df11b0912be6f457ff3e58af"
+  },
+  "version": "0.16.9.post46"
+}

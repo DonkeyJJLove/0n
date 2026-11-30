@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:lion:schema:navigation-draft:v1",
+  "title": "LION navigation draft v1",
+  "description": "Przenośna, niezapisana do katalogu nakładka pracy z wielu zakresów sceny 3D. catalog_id i revision przypinają dokładny katalog źródłowy. Nawigacja nie tworzy nowej rewizji katalogu.",
+  "$comment": "JSON Schema opisuje kształt. apply_draft i collect_draft sprawdzają zgodność tożsamości i rewizji, zachowanie źródłowych faktów, unikalność id, odwołania i acykliczność obu topologii. Schemat nie ustala, czy id już istnieje: dla istniejących rekordów wolno modyfikować wyłącznie design; pozostałe pola pełnego rekordu muszą być identyczne z przypiętym katalogiem. Nie są wspierane usunięcia.",
+  "type": "object",
+  "required": ["schema", "catalog_id", "revision", "nodes", "relations"],
+  "properties": {
+    "schema": {"const": "lion.navigation-draft/v1"},
+    "catalog_id": {"$ref": "#/$defs/id"},
+    "revision": {"type": "integer", "minimum": 0},
+    "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+    "relations": {"type": "array", "items": {"$ref": "#/$defs/relation"}}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "design": {
+      "type": "object",
+      "description": "Jawny opis projektowy. Nie przenosi ani nie zastępuje node.source, surowego parent_id, kwalifikacji i dowodów źródłowych.",
+      "properties": {
+        "name": {"type": "string"},
+        "description": {"type": "string"},
+        "kind": {"type": "string"},
+        "parent_id": {"type": ["string", "null"]},
+        "position": {
+          "type": "array", "minItems": 3, "maxItems": 3,
+          "items": {"type": "number"}
+        },
+        "size": {"type": "number"},
+        "parameters": {"type": "object"},
+        "tiles": {"type": "array"},
+        "metadata": {"type": "object"},
+        "owner_ref": {"type": "string"},
+        "axes": {"type": "object"},
+        "qualification": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "node": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "design": {"$ref": "#/$defs/design"},
+        "name": {"type": "string"},
+        "kind": {"$ref": "#/$defs/id"},
+        "parent_id": {"type": ["string", "null"]},
+        "layer_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "repository_id": {"type": ["string", "null"]},
+        "path": {"type": "string"},
+        "source": {"type": "object"},
+        "semantic": {"type": "object"},
+        "metadata": {"type": "object"}
+      },
+      "anyOf": [
+        {"required": ["design"]},
+        {"required": ["name", "kind"]}
+      ],
+      "additionalProperties": true
+    },
+    "relation": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "source": {"$ref": "#/$defs/id"},
+        "target": {"$ref": "#/$defs/id"},
+        "kind": {"$ref": "#/$defs/id"},
+        "qualification": {"type": "string"},
+        "evidence": {"type": "object"},
+        "metadata": {"type": "object"},
+        "design": {"type": "object"}
+      },
+      "anyOf": [
+        {"required": ["design"]},
+        {"required": ["source", "target", "kind"]}
+      ],
+      "additionalProperties": true
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "schema": "lion.studio-services/v1",
+  "services": [
+    {
+      "id": "routing_broker",
+      "name": "Niezależny broker deterministyczny Studio",
+      "health_url": "http://127.0.0.1:18866/health",
+      "health_equals": {"schema": "lion.routing-broker-status/v1"},
+      "token_file": "${workspace}/broker.token",
+      "token_header": "X-Lion-Broker-Token",
+      "dependencies": [],
+      "startup_timeout": 3,
+      "start": {"script": "run_broker.py", "cwd": "${source_root}", "arguments": ["--workspace", "${workspace}", "--port", "18866"]}
+    },
+    {"id": "mission_control", "name": "Mission Control LION — uzupełnij start lokalnego adaptera", "health_url": "http://127.0.0.1:8766/health", "dependencies": []},
+    {"id": "gateway", "name": "Gateway i LPCL LION — uzupełnij start lokalnego adaptera", "health_url": "http://127.0.0.1:8780/health", "dependencies": ["mission_control"]},
+    {"id": "local_model", "name": "Serwer modeli — zewnętrzny runtime obserwowany", "health_url": "http://127.0.0.1:8772/health", "dependencies": []}
+  ]
+}

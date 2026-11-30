@@ -1,0 +1,11 @@
+{
+  "component": "Acorn",
+  "version": "8.18.0",
+  "license": "MIT",
+  "upstream": "https://github.com/acornjs/acorn",
+  "license_blob": "9d71cc63a35e7d878787e5159b5b163739486220",
+  "build_origin": "Unmodified Acorn distribution bundled in the build Node.js executable",
+  "build_node": "v24.22.1",
+  "sha256": "fc3ed7b81e58464715d0291402892f22c3d86ea75302645a330390f85d8015c9",
+  "runtime": "Vendored module; production does not call process.binding or fetch dependencies"
+}

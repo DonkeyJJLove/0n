@@ -1,0 +1,44 @@
+{
+  "activation": "FRESH_EXPLICIT_OWNER_START;NO_OLD_MISSION_REPLAY",
+  "change_scope": [
+    "STAGED_ROUTE_BUNDLE",
+    "MODEL_SELECTED_REGISTERED_CHECKER",
+    "DURABLE_VERIFICATION_WAIT",
+    "PINNED_REVIEW_OBLIGATIONS"
+  ],
+  "compatible_source_baselines": [
+    "R16.9.4"
+  ],
+  "cookie_profile_change": "NONE",
+  "files": {
+    "CHECKPOINT.json": "31a5ea1dadc1668d329887d29f556628ec1f0320c838158453b2334b17c50db5",
+    "README.md": "6dfdbab3609a410da4cbdbac36c2cce7fae8ea8711e7ae9246bad6eedb1b66a8",
+    "docs/R16_9_5_INSTALL_PL.md": "6196e91ab9d906932060e331b0b17ac53ea5694d592a4690ec0ad8f3df932625",
+    "docs/R16_9_5_ROUTE_LIFECYCLE.md": "9863dbd00c4ecee5965c77f0776ed321d856479dac07008f1c105ac21fe8cef1",
+    "pyproject.toml": "a9e3f5ef84dd4a5fcb30a19439efe9ed3ecff0b402558b9bfb8a5616aa26b8a3",
+    "reports/r16_9_5/validation.json": "dc439886b37ec8d96cc5ea2468cf81982abb48979ae0f660e043fccd37e6a34a",
+    "src/lion_studio/branch_development.py": "8ffe01f1f86c837d6eaac141f6641c11304a249cc06c1a9c240a2893a80b705d",
+    "src/lion_studio/canonical_saas.py": "81a5d8447dc047730ca76b8087022e96ac8abe8f9680b64e3306f46454b16d08",
+    "src/lion_studio/data/fleet_plan_schema_v1_r16_9_3.json": "16a2ea733d14ae38468d0ab1bed72952b4a0c9cf27ed26d81ebc62c5acf6f4b6",
+    "src/lion_studio/data/fleet_plan_schema_v2_r16_9_3.json": "1447cebe846b41f8520f4eddd1cacb8d35650b3f438b2919b9c40a7ca4558d1e",
+    "src/lion_studio/data/fleet_plan_schema_v2_r16_9_4.json": "46faa4a57abf1a6a06745148e4d689a4dac4d6ce0d1493e3532789e319284334",
+    "src/lion_studio/development_fleet.py": "a76f6c77906a8a053fe12ef1459e6ee78f19c4c29d8b20ac4cba707d4e9c39c5",
+    "src/lion_studio/development_fleet_routes.py": "578760d5bb425473988dea2ae52bb6b4b9f81c41f112429a16f9ffb6c13b39a7",
+    "src/lion_studio/server.py": "80c7bd915510f02024703629a9d637b8ce06bfabad70b7a6d5dcd0bf916a677f",
+    "tests/fixtures/fleet_route_state_r16_9_5.json": "21e244949574672333d8184a3e0a0cba5ce367eeb0635f811caaa63dbca0e829",
+    "tests/test_fleet_route_execution_r16_9_5.py": "0482b39a2ce93f6d807737cd05904bb659b7b43110290f23babd99efe56124ae",
+    "tests/test_fleet_route_upgrade_r16_9_5.py": "afc30b3b54518c5e7671b0f26369056bec7d3b8dfd00e57bcd184b3f0b9b4667",
+    "tests/test_fleet_schema_transport_r16_9_5.py": "421f6e9c3d4d8cb6ae86b7e117255b1946557cdef93c32663dac0121bf219f13"
+  },
+  "installer_model_sends": 0,
+  "local_model_configuration_change": "NONE",
+  "new_live_saas_roundtrip": "NOT_PERFORMED",
+  "old_missions_deleted_or_replayed": false,
+  "qualification": "POPULATED_PRODUCTION_SQLITE_OWNERS;CAPTURED_CONFIGURATION;CONTROLLED_MODEL_REPLIES;NOT_NEW_LIVE_SAAS_INFERENCE",
+  "release": "R16.9.5",
+  "required_prior_source_release": "R16.9.4",
+  "runtime_profile_change_from_r16_9_4": "NONE",
+  "schema": "lion.route-bundle-release/v1",
+  "ui_version": "16.9.5-rc1",
+  "version": "0.16.9.post5"
+}

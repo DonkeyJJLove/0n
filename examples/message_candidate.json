@@ -1,0 +1,17 @@
+{
+  "schema": "lion.polyhedral.message.candidate.v1",
+  "message_id": "msg-001",
+  "operation": "propose_delta",
+  "artifact_id": "assumption",
+  "base_revision": "r1",
+  "next_revision": "r2",
+  "context": {
+    "ref": "context:demo:r1",
+    "shared_context_digest": "a97cc769a7c4eaff85eb7322caf37f0f0189a24580a80295154d05242027916c",
+    "projection_digest": "1337be3fcffc15b2c5e5f54d797d11fb0045736b1a3dd95b2762d224a4ea9313"
+  },
+  "changes": {
+    "contract_ref": "contract:base:v2"
+  },
+  "payload_bytes_sha256": "2e2efb1a5edb0361e256ad92b073b327d82e67bc7865adbcd928af2b5d639886"
+}

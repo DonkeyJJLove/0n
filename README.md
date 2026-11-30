@@ -1,2 +1,32 @@
-# 0n
-0!n — LION Polyhedral Studio. Lokalne środowisko modelowania architektury i pracy agentowej.
+# 0!n · LION Polyhedral Studio
+
+0!n pozwala modelować projekt na scenie 3D, badać relacje między artefaktami i przygotowywać zadania dla agentów. Na scenie wybierasz obiekt, a w jego widoku możesz odczytać źródła, historię i wyniki operacji. Broker służy do rozmów z modelami. Program rozwojowy określa, co agent ma zrobić z wybranym artefaktem i po czym operator pozna wynik.
+
+![Scena Studio z przykładowym projektem](docs/podrecznik/obrazy/scena.png)
+
+## Pierwsze uruchomienie
+
+Wymagany jest Python 3.11 lub nowszy. Poniższe polecenia dla PowerShella uruchamiają edytor z katalogiem danych `workspace` w sklonowanym projekcie. Ten wariant działa lokalnie i nadaje się do obejrzenia sceny przed skonfigurowaniem modeli.
+
+```powershell
+git clone https://github.com/DonkeyJJLove/0n.git
+Set-Location -LiteralPath '0n'
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe .\run_studio.py --no-runtime --no-native-browser
+```
+
+Domyślny adres to `http://127.0.0.1:18765/`. Na skonfigurowanym stanowisku uruchom `run_studio.py` bez parametrów z katalogu projektu lub z PyCharma. Przy ponownym starcie program sprawdza tożsamość działającego Studio i otwiera jego interfejs. Komunikacja z modelami i wykonywanie misji wymagają odpowiednich usług oraz profilu stanowiska.
+
+## Dokumentacja
+
+| Chcę… | Gdzie zacząć |
+| --- | --- |
+| Zainstalować Studio, otworzyć scenę lub dobrać parametry startu | [Uruchomienie](docs/podrecznik/START.md) |
+| Dodać artefakt, wykonać symulację, rozmawiać z modelem lub uruchomić misję | [Podręcznik operatora](docs/podrecznik/OBSLUGA.md) |
+| Rozpoznać stan usług, zbadać nieudaną operację albo wykonać kopię danych | [Utrzymanie i diagnostyka](docs/podrecznik/UTRZYMANIE.md) |
+| Zrozumieć podział odpowiedzialności i zależności wykonawcze | [Architektura](docs/podrecznik/architektura.md) |
+| Prześledzić żądanie HTTP, zapis SQLite lub znaleźć kod operacji | [API i dane](docs/podrecznik/api-i-dane.md) · [Indeks źródeł i tras](docs/podrecznik/indeks-zrodel-api.json) |
+| Zmienić kod, wykonać testy lub zbudować paczkę Pythona | [Rozwój i testy](docs/podrecznik/ROZWOJ-I-TESTY.md) |
+| Sprawdzić pochodzenie komponentów, licencje i zakres migracji | [Pochodzenie i granice systemu](docs/podrecznik/POCHODZENIE-I-GRANICE.md) |
+
+Lokalny moduł rozmów R24 zachowuje wiadomości, powiązania i historię zdarzeń w SQLite. Operator może osobno sprawdzić dostarczenie odpowiedzi od modelu. Pełna migracja wykonawców z `ai_platform` oraz wdrożenie META-SBOM pozostają otwartymi etapami projektu.

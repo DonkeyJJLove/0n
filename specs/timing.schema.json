@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:lion:schema:timing:v1",
+  "title": "LION declared task and dependency timing v1",
+  "description": "Optional metadata.timing. Select task or relation definition according to the owning record; absence/null does not create a task or dependency.",
+  "$comment": "JSON numbers exclude NaN/Infinity. The Python validator additionally checks finite conversion to seconds, endpoint existence and bounded collection sizes. The analyzer checks pinned revisions and gates, and diagnoses arithmetic overflow. The schema is not a resource scheduler or a cyclic constraint solver.",
+  "anyOf": [
+    {"$ref": "#/$defs/task"},
+    {"$ref": "#/$defs/relation"},
+    {"type": "null"}
+  ],
+  "$defs": {
+    "unit": {"enum": ["ms", "s", "min", "h"]},
+    "nonnegativeTime": {"type": ["number", "null"], "minimum": 0},
+    "task": {
+      "type": "object",
+      "required": ["unit"],
+      "description": "Common scenario zero, not wall time. Absent duration/null is UNKNOWN; absent release is zero, explicit null release is UNKNOWN; absent/null deadline has no constraint. Source is a declaration premise, not verification of a measurement.",
+      "properties": {
+        "duration": {"$ref": "#/$defs/nonnegativeTime"},
+        "unit": {"$ref": "#/$defs/unit"},
+        "release": {"$ref": "#/$defs/nonnegativeTime", "default": 0},
+        "deadline": {"$ref": "#/$defs/nonnegativeTime"},
+        "source_ref": {"type": "string"},
+        "description": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "relation": {
+      "type": "object",
+      "required": ["kind", "unit"],
+      "description": "FS: startB >= finishA + lag. SS: startB >= startA + lag. FF: finishB >= finishA + lag. SF: finishB >= startA + lag. Negative lag is explicit lead; null lag is UNKNOWN. Semantic relation kind and dataflow remain independent.",
+      "properties": {
+        "kind": {"enum": ["FS", "SS", "FF", "SF"]},
+        "lag": {"type": ["number", "null"], "default": 0},
+        "unit": {"$ref": "#/$defs/unit"},
+        "source_ref": {"type": "string"},
+        "description": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "scenario": {
+      "type": "object",
+      "properties": {
+        "duration_overrides": {
+          "type": "object",
+          "maxProperties": 500,
+          "description": "Keys must identify existing explicit tasks. Values affect only this analysis, never the saved project or its artifact revisions.",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["value", "unit"],
+            "properties": {
+              "value": {"$ref": "#/$defs/nonnegativeTime"},
+              "unit": {"$ref": "#/$defs/unit"}
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

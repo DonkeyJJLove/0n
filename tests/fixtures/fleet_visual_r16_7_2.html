@@ -1,0 +1,25 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><title>R16.7 visual qualification</title>
+<style>html{color-scheme:dark;background:#071722;color:#dce9ef;font:13px system-ui}body{margin:0;padding:14px}button,select,textarea{font:inherit}#host{max-width:900px;margin:auto}</style>
+<link rel="stylesheet" href="../../src/lion_studio/web/branch-development.css"><div id="host"></div>
+<script type="module">
+import {mountBranchDevelopment} from '../../src/lion_studio/web/branch-development.js';
+const context={project_id:'fixture',project_revision:1,object_id:'core.py',artifact_id:'core.py',selection_type:'artifact',label:'Podsumowanie aplikacji',digest:'fixture-source',subject:{ref:{kind:'SOURCE_FILE',id:'core.py'},context:{}},project:{artifacts:[{id:'core.py',name:'Uruchomienie aplikacji',parent_id:null}],relations:[]}};
+let current;
+const fleet=[{id:'drone:coordinator',name:'Koordynator',role:'COORDINATOR',provider:'SAAS',state:'RESPONDED'},{id:'drone:architect',name:'Architekt',role:'AUTHOR',provider:'SAAS',state:'RESPONDED'},{id:'drone:reviewer',name:'Recenzent',role:'REVIEWER',provider:'SAAS',state:'BOUND'},...[1,2,3,4].map(i=>({id:'drone:builder-0'+i,name:'Konstruktor '+i,role:'BUILDER',provider:'LOCAL',state:i<3?'INFERENCE':i===3?'ASSIGNED':'UNUSED'}))];
+const client={async list(){return {items:[]}},async prepare(args){return {id:args.id,digest:'fixture-program',description:args.description,state:'PREPARED',revision:1,execution_mode:'IMPLEMENT',branch:{name:'Podsumowanie',nodes:context.project.artifacts,relations:[]},subject_ref:context.subject.ref}},async start(run){current={...run,state:'WORKER_RUNNING',source_pins:[{path:'core.py',sha256:'a'.repeat(64)},{path:'view.py',sha256:'b'.repeat(64)}],logical_fleet:fleet,budget_observation:{remaining_seconds:3194,tasks_proposed:0,task_limit:4,stage:'LOCAL_WORKER',packet_index:4,packet_count:4,calls_admitted:4,worker_parallel_limit:2},tasks:{model:{spec:{drone_id:'drone:builder-01',order:{source_refs:['core.py']},depends_on:[]},state:'RUNNING'},view:{spec:{drone_id:'drone:builder-02',order:{source_refs:['view.py']},depends_on:[]},state:'RUNNING'},integracja:{spec:{drone_id:'drone:builder-03',depends_on:['model','view']},state:'QUEUED'}},result:{title:'Pełny plan implementacji',summary:'Dwa niezależne zadania, integracja i ocena wspólnego wyniku.',steps:[{id:'plan',title:'Implementacja i zgodność',description:'Przygotuj dane i prezentację, następnie scal wynik.',source_refs:['core.py'],target_refs:['core.py'],depends_on:[],verification:['Składnia, warunki kontraktu i odczyt zmiany.']}],unknowns:['Testy zachowania nie zostały wykonane.'],changes:[]}};return current},async observe(){return current}};
+const originalStart=client.start;
+client.start=async run=>{
+ const mission=await originalStart(run);
+ mission.observations={schema:'lion.development-observation/v1',event_count:24,
+  events:Array.from({length:24},(_,i)=>({seq:i+1,at:new Date(Date.UTC(2026,9,20,15,16,i*10)).toISOString(),stage:i<18?'SAAS_PLAN':'LOCAL_WORKER',level:i===20?'WARN':'INFO',message:i<18?'Odebrano pakiet kontekstu '+(i+1):i===20?'Bieżące zadanie przekroczyło wstępną średnią':'Zadanie konstruktora '+((i%3)+1)+' rozpoczęte',data:i<18?{duration_seconds:14+i}: {}})),
+  counts:{delivered:4,proposed:0,errors:0},
+  references:[{stage:'SAAS_PLAN',label:'Plan SaaS',closed_count:3,mean_seconds:241.7,median_seconds:240,p90_seconds:260,sample_count:3,excluded_count:0}],
+  active:[{stage:'LOCAL_WORKER',status:'RUNNING',elapsed_seconds:42,mean_seconds:68,sample_count:6,estimated_remaining_seconds:31,past_observed_range:false}]};
+ return mission;
+};
+window.fixtureController=mountBranchDevelopment({host:document.querySelector('#host'),context,client});
+const goal=document.querySelector('#bd-goal');goal.value='Dodaj podsumowanie wykonania aplikacji po jej zakończeniu.';goal.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#bd-start').click();
+for(let i=0;i<50&&!document.querySelector('.bd-fleet');i++)await new Promise(r=>setTimeout(r,20));
+window.fixtureTick=async()=>{current.budget_observation.remaining_seconds--;current.observations.active[0].elapsed_seconds++;await window.fixtureController.refresh();};
+window.fixtureReady=Boolean(document.querySelector('.bd-fleet'));
+</script></html>

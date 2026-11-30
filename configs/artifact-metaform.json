@@ -1,0 +1,229 @@
+{
+  "schema": "lion.studio-foundations/v1",
+  "version": "7.0",
+  "qualification": "VERSIONED_DECLARATIONS_WITH_SOURCE_REFERENCES",
+  "records": [
+    {
+      "identity_ref": "0n:application:studio",
+      "name": "0!n · Polyhedral Studio",
+      "kind": "application",
+      "description": "Aplikacja modelująca własną konstrukcję i rozwój innych aplikacji.",
+      "payload": {
+        "composition_root": "run_studio.py -> lion_studio.server.main",
+        "live_self_modification": false
+      },
+      "path": "configs/self-model.json"
+    },
+    {
+      "identity_ref": "0n:metaform:artifact",
+      "name": "Metaforma artefaktu",
+      "kind": "metaform",
+      "description": "Wspólna gramatyka obiektów, wersji, pochodzenia i powierzchni współpracy.",
+      "payload": {
+        "geometry": "truncated-octahedron-14",
+        "faces": [
+          "identity",
+          "contract",
+          "boundary",
+          "provenance",
+          "lifecycle",
+          "observability",
+          "input",
+          "output",
+          "context",
+          "knowledge",
+          "cognition",
+          "composition",
+          "routing",
+          "evolution"
+        ],
+        "identity_is_not_digest": true,
+        "artifact_is_not_runtime_instance": true,
+        "fields": [
+          "identity_ref",
+          "revision",
+          "kind",
+          "scope",
+          "stability",
+          "modality",
+          "payload",
+          "sources",
+          "qualifications",
+          "relations"
+        ]
+      },
+      "path": "configs/artifact-metaform.json"
+    },
+    {
+      "identity_ref": "0n:profile:communication",
+      "name": "Profil komunikacji i kontraktów",
+      "kind": "communication_profile",
+      "description": "Czternaście adresów ról oraz osobna projekcja semantyczna9D; wykonanie wymaga providera.",
+      "payload": {
+        "faces": [
+          "identity",
+          "contract",
+          "boundary",
+          "provenance",
+          "lifecycle",
+          "observability",
+          "input",
+          "output",
+          "context",
+          "knowledge",
+          "cognition",
+          "composition",
+          "routing",
+          "evolution"
+        ],
+        "semantic_axes": [
+          "T",
+          "S",
+          "R",
+          "E",
+          "I",
+          "F",
+          "A",
+          "P",
+          "D"
+        ],
+        "A": "ABSTRACTION",
+        "runtime_binding": "EXPLICIT_PROVIDER_REQUIRED",
+        "protocol": "VERSIONED_CONTRACT_REFERENCES"
+      },
+      "path": "src/lion_studio/core_api.py"
+    },
+    {
+      "identity_ref": "0n:profile:explicit-json",
+      "name": "Profil jawnego odczytu JSON",
+      "kind": "reading_profile",
+      "description": "Odczyt skończonych wartości według wersjonowanego profilu i wskaźników.",
+      "payload": {
+        "profile_schema": "lion.reading-profile/v1",
+        "reader_kinds": [
+          "json_value",
+          "document",
+          "catalog_node"
+        ],
+        "source_execution": "NONE"
+      },
+      "path": "src/lion_studio/artifact_core/profiles.py"
+    },
+    {
+      "identity_ref": "0n:system:artifact-memory",
+      "name": "Jedna pamięć artefaktów",
+      "kind": "database",
+      "description": "Projekty, katalogi, odczyty, opisy, programy, broker i rejestr korzystają ze wspólnej bazy.",
+      "payload": {
+        "path": "workspace/studio.sqlite3",
+        "active_database_count": 1,
+        "legacy_policy": "PRESERVED_NOT_ACTIVE",
+        "version_organization": "ARTIFACT_REVISIONS_SEPARATE_FROM_GIT_COMMITS"
+      },
+      "path": "src/lion_studio/workspace_db.py"
+    },
+    {
+      "identity_ref": "0n:rule:registry-analysis",
+      "name": "Reguły analizy struktury i zależności",
+      "kind": "analysis_rule",
+      "description": "Analizy deterministyczne z przypiętymi wejściami i jawnym unieważnieniem.",
+      "payload": {
+        "kinds": [
+          "structure",
+          "impact",
+          "provenance"
+        ],
+        "semantic_verification": false,
+        "runtime_causality_proven": false
+      },
+      "path": "src/lion_studio/artifact_registry.py"
+    },
+    {
+      "identity_ref": "0n:descriptor:studio",
+      "name": "Deskryptor własnego systemu",
+      "kind": "system_descriptor",
+      "description": "System wskazuje swoje źródła, warstwy, wejścia i deklaracje adapterów.",
+      "payload": {
+        "system_id": "lion.polyhedral.studio",
+        "descriptor": "configs/self-model.json",
+        "reader": "lion_studio.self_reading.read_self_model"
+      },
+      "path": "configs/self-model.json"
+    },
+    {
+      "identity_ref": "0n:process:self-evolution",
+      "name": "Spawn i skończony rozwój własnej aplikacji",
+      "kind": "process",
+      "description": "Odczyt -> potrzeba -> kandydat -> test -> plan -> ograniczony efekt -> readback; dalszy rozwój wymaga dowodu.",
+      "scope": "CANDIDATE",
+      "payload": {
+        "steps": [
+          "observe",
+          "identify_gap",
+          "reuse_or_design",
+          "prepare_candidate",
+          "test",
+          "propose_exact_plan",
+          "apply_in_owned_scope",
+          "readback"
+        ],
+        "generation_limit": 16,
+        "automatic_live_replacement": false,
+        "selection_criteria_may_self_weaken": false
+      },
+      "path": "docs/ARTIFACT_META_FORM_R7_PL.md"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0n:metaform:artifact",
+      "target": "0n:application:studio",
+      "kind": "defines"
+    },
+    {
+      "source": "0n:metaform:artifact",
+      "target": "0n:metaform:artifact",
+      "kind": "defines"
+    },
+    {
+      "source": "0n:metaform:artifact",
+      "target": "0n:profile:communication",
+      "kind": "defines"
+    },
+    {
+      "source": "0n:metaform:artifact",
+      "target": "0n:profile:explicit-json",
+      "kind": "defines"
+    },
+    {
+      "source": "0n:metaform:artifact",
+      "target": "0n:system:artifact-memory",
+      "kind": "defines"
+    },
+    {
+      "source": "0n:metaform:artifact",
+      "target": "0n:rule:registry-analysis",
+      "kind": "defines"
+    },
+    {
+      "source": "0n:metaform:artifact",
+      "target": "0n:descriptor:studio",
+      "kind": "defines"
+    },
+    {
+      "source": "0n:metaform:artifact",
+      "target": "0n:process:self-evolution",
+      "kind": "defines"
+    },
+    {
+      "source": "0n:descriptor:studio",
+      "target": "0n:application:studio",
+      "kind": "describes"
+    },
+    {
+      "source": "0n:process:self-evolution",
+      "target": "0n:application:studio",
+      "kind": "proposes_evolution_of"
+    }
+  ]
+}

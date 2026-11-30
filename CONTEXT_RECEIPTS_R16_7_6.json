@@ -1,0 +1,22 @@
+{
+  "files": {
+    "README.md": "33de0f79da0e0e93dfe1aefeb67a50c1a65c8e9b623e148c53f8b21bb95f3096",
+    "docs/R16_7_6_INSTALL_PL.md": "f133deb0605571c1ba31be2877753614100c5b799128159c27f2f627bba38052",
+    "pyproject.toml": "31e1a1c25a8f6f2905b50196af4236f515d309a8d4752e4cc4c26b6a001ef391",
+    "reports/r16_7_6/validation.json": "d494d68939001cbd22bbd8c4e7859b3087e8529ac2c2ce8a364703e94f7de62c",
+    "src/lion_studio/canonical_saas.py": "2c49a1aadfb0786b3b45d86443c50a3004aae0609143be8aa7c46e760b3bd67c",
+    "src/lion_studio/development_context_receipts.py": "c0cc6e2decf0c06d885048b78fa9441dbe74feea05c9679f8123b5ac00942059",
+    "src/lion_studio/development_fleet.py": "4b6ff6da518f30f384cf6d598bd43a85f8e91225c847658193873fbdb74a03c3",
+    "src/lion_studio/server.py": "373790273b00f7fecd32c35168b05a1ba071a5ea9f43a5d44103bb2918c14a8e",
+    "src/lion_studio/web/branch-development.js": "2fe321d3a100445f73e8e6b7db2aeee2e6fb0fef90ba053599ffbcdcb5b59959",
+    "tests/fixtures/context_receipt_live_r16_7_6.json": "52779430f5ed6abc05e57266cc56b6bcde974f56c81fb4f56948409245a14d78",
+    "tests/test_context_receipts_r16_7_6.py": "90a6141433213ed2348c82615b27060ce95c2bbd5f56c0ae8899f76d99c21a37",
+    "tests/test_context_wire_r16_7_6.py": "fe07f3ccf237ff96d9f0d60fde6b12937f3afd3d650d8b19edce6b3eff7b4522"
+  },
+  "incident_response_digest": "5743cf4395cf338fa3393dfde80ca62c2ad0cf72cf0650d143df2ba15ccd7aa5",
+  "installer_model_sends": 0,
+  "new_live_saas_roundtrip": "NOT_VERIFIED",
+  "old_missions_deleted_or_replayed": false,
+  "release": "R16.7.6",
+  "schema": "lion.context-receipt-release/v1"
+}

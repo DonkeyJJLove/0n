@@ -1,0 +1,25 @@
+{
+  "accepted_cases": [],
+  "compatible_manifest_variants": 8,
+  "compatible_predecessors": [
+    "R16.9.47"
+  ],
+  "current_validation": "reports/r16_9_48/validation.json",
+  "incomplete_or_failed_cases": [
+    "production-manipulator",
+    "new-python-module"
+  ],
+  "new_live_saas_roundtrip": "SCOPED_DELIVERY_VERIFIED",
+  "old_missions_deleted_or_replayed": false,
+  "preserved_launcher_sha256": "42a02ca3d15baba14485e54e769fe0ee41912cd942c569bb20a33feba42eb316",
+  "previous_checkpoint_history": "docs/R16_9_47_CHECKPOINT_HISTORY.json",
+  "release": "R16.9.48",
+  "schema": "lion.studio-checkpoint/v1",
+  "scope": "CURRENT_FROZEN_REGRESSION_AND_EXPLICIT_REAL_MODEL_CASES",
+  "source_root_deployed": false,
+  "status": "TEST_READY_WITH_FAILED_AUTONOMOUS_ACCEPTANCE",
+  "validation_path": "reports/r16_9_48/validation.json",
+  "validation_sha256": "33bc627ccbc9dd958fd458bbfdc8da71ea034ff51f6f32b1c8171eba474d8dd1",
+  "version": "0.16.9.post48",
+  "whole_application_status": "NOT_CLAIMED"
+}

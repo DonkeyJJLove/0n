@@ -1,0 +1,42 @@
+{
+  "activation": "NEW_CONTRACT_IN_EXPLICITLY_STARTED_PROGRAM_ONLY",
+  "capability_phase_policy": "PHASED_CAPABILITY_REQUIREMENTS_V1",
+  "changes": [
+    "EXISTING_TRANSPORT_CEILING_FOR_NEW_WORKER_INPUTS",
+    "EXACT_RUNTIME_TOKEN_ADMISSION_UNCHANGED",
+    "ONE_DELIVERED_PLAN_INPUT_CORRECTION_WITHOUT_SOURCE_REPLAY",
+    "ALL_TASK_MEASUREMENTS_AND_PRESERVED_VERIFICATION_OBLIGATIONS",
+    "DISTINCT_DURABLE_CORRECTION_REQUEST_AND_RESTART_READBACK",
+    "EXPLICIT_SUCCESSOR_OF_R18_INPUT_BUDGET_STOP"
+  ],
+  "initial_worker_prompt_characters": 12000,
+  "input_negotiation_policy": "MEASURED_WORKER_INPUT_NEGOTIATION_V1",
+  "model_configuration_changed": false,
+  "new_live_saas_roundtrip": "NOT_VERIFIED",
+  "old_missions_deleted_or_replayed": false,
+  "outline_characters_new_programs": 30000,
+  "preserved_observed_launcher_sha256": "42a02ca3d15baba14485e54e769fe0ee41912cd942c569bb20a33feba42eb316",
+  "release": "R16.9.19",
+  "required_prior_source_release": "R16.9.18",
+  "run_generated_tests_enabled": false,
+  "saas_compiled_prompt_characters": 7000,
+  "schema": "lion.input-negotiation-upgrade/v1",
+  "source_changes": {
+    "src/lion_studio/development_capability_phases.py": "6eb5c4a7537f3c2639d88ea67b7ff5b3ce085670e8e79fccd5e85a4fc49b8b59",
+    "src/lion_studio/development_fleet.py": "2c54534082a32f618b4ee5f8b6ab84e671487791dbe69d6d7ccadea96713512c",
+    "src/lion_studio/development_input_negotiation.py": "f38400a735ec7d4c305e6a7feab389ccd5084f0525b7408bdba02e3d19a4df4e",
+    "src/lion_studio/development_verification_continuation.py": "4e7c3230b754f9541c37d063a0db6cdd00be2663687c346c1d7894506107f0a9",
+    "src/lion_studio/development_worker.py": "3c6d136664c16680ac17bbd2b38d571a824331cc61b1c1ca0b7d3adeb4094d6e",
+    "src/lion_studio/development_worker_continuation.py": "8c2a968a28c785a272bfef57dcc4f809559149378743d45d3f92b8c71aaa6c44",
+    "src/lion_studio/server.py": "fbf5c4e0af05ae234c80fb8915d1364f6b7910c25d4e9d8eaf3c4e86f409205b",
+    "src/lion_studio/web/branch-development.js": "34ae9381c60bee1a95eb69122b28112afa32ba4f863fdeceaaeac8df257720d7",
+    "tests/fixtures/input_budget_incident_r16_9_19.json": "426ec492653ed3ffa79c25f320299263dcf62dad9acd97e9a01ff710c077b7a8",
+    "tests/fixtures/input_negotiation_ui_r16_9_19.cjs": "94d9e02478e70c54160d1569f7f21bbb24dc7361bc100e2895480bd0d5287da9",
+    "tests/test_input_negotiation_flow_r16_9_19.py": "07395ede58c97630416f56a35a28048229f55830eb098f72e27e72ec44af72b1",
+    "tests/test_input_negotiation_r16_9_19.py": "837ebf501e847294171ebdaf7bae62e0fb1251f6e9bc338edf33cc955e92dbb2",
+    "tests/test_input_negotiation_ui_r16_9_19.py": "8311ce106d9abb18d600fb479453cf879acb05e885e7434c0f4d4582ec727401"
+  },
+  "transport_limit_increased": false,
+  "version": "0.16.9.post19",
+  "worker_token_limits_changed": false
+}

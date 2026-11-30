@@ -1,0 +1,42 @@
+{
+  "activation": "NEW_CONTRACT_IN_EXPLICITLY_STARTED_PROGRAM_ONLY",
+  "changes": [
+    "FROZEN_OWNER_SUBJECT_SEMANTICS_FOR_LOCAL_SAAS_AND_WORKER",
+    "EXPLICIT_CONSTRAINT_PRIORITY_AND_BOUNDED_DESIGN_DISCRETION",
+    "STRICT_OUTLINE_CORE_WITH_RETAINED_ADVISORY_ANNOTATIONS",
+    "EXACT_RESULT_READBACK_AND_CONTEXT_BINDING",
+    "EXPLICIT_SUCCESSOR_FOR_OLD_FORMAT_OR_DESIGN_QUESTION"
+  ],
+  "interpretation_policy": "CONTEXTUAL_TASK_DESIGN_DISCRETION_V1",
+  "model_configuration_changed": false,
+  "new_live_saas_roundtrip": "NOT_VERIFIED",
+  "old_missions_deleted_or_replayed": false,
+  "outline_characters_new_programs": 30000,
+  "preserved_observed_launcher_sha256": "42a02ca3d15baba14485e54e769fe0ee41912cd942c569bb20a33feba42eb316",
+  "release": "R16.9.17",
+  "required_prior_source_release": "R16.9.16",
+  "schema": "lion.task-interpretation-upgrade/v1",
+  "source_changes": {
+    "src/lion_studio/development_coordination.py": "c90864bca87fc2467dcc4535e2f39f8ae57078f7f04c8ecc9aac60105eff7385",
+    "src/lion_studio/development_fleet.py": "2c9235ae81fcf669f3b98ee3a0b25dd64e143ce2eceff98293d1ba1221238db8",
+    "src/lion_studio/development_outline.py": "010e448d653ef76bd3dea897314d52abfb35800fa87e94d2e3bd509fa73d08b6",
+    "src/lion_studio/development_outline_recovery.py": "77c3ab5f0752889330efa64dfa1db512ab86e470ebd8c53f7c29aa01ce85bbe3",
+    "src/lion_studio/development_task_interpretation.py": "9d8fa7e4ce0b8bf449c8568cc6b73365b4885b4226fe1552594e606d5efb7627",
+    "src/lion_studio/development_verification_continuation.py": "6882f5f14e864e2162b5b59d5b90917b263c80d4b231c6a03579d8dad4610e9d",
+    "src/lion_studio/development_worker.py": "ec95fd03ac19c6c095b8d0fd925e925bcfcd759b0332e7b98789a9effdbdc9c2",
+    "src/lion_studio/development_worker_continuation.py": "f1047068614cc22035422ba94b63ad41323a3f2f35f39627153c4c3f7b9d3f6f",
+    "src/lion_studio/server.py": "cf01447799ff08ebd3656812fb0918ffc2a99dd9c1310dd0f8d6af0ec48fbc4c",
+    "src/lion_studio/web/branch-development.js": "4f4c5b6960179c0d105a08a90669df9713798d5e1452d368261fb7143bba556d",
+    "tests/fixtures/task_interpretation_incidents_r16_9_17.json": "3a81a19353685c0dac99c9d3fb232e830151041ae3f35daa5be04c5f24ce3237",
+    "tests/fixtures/task_interpretation_ui_r16_9_17.cjs": "0f10efc2eef426f666fc0b674aaae2f35a22162d6457b498130f89c63e91cfb6",
+    "tests/legacy_outline_fixture_r16_9.py": "ddab3b4578b19bc2d3374aa92bddc7885986ef478b576fc1dcb77360f7a615a5",
+    "tests/test_outline_format_flow_r16_9_16.py": "dcff74b4cca1cc2c38c962267e28fa84d1bacd58525f90d5b67932acc47785a8",
+    "tests/test_outline_semantics_r16_9_6.py": "e6574d079f886b8e4926feaf8ef2c492c4915f89843ef8cf9261dafb1d183b28",
+    "tests/test_task_interpretation_flow_r16_9_17.py": "0490278ae1b6b6d0ac4847cdf091399e16fd85518d2c2d04570aab60d455329b",
+    "tests/test_task_interpretation_r16_9_17.py": "2eb42f2db4ed9ecf6439448dbe56368d86a401158328ba6e13659f287833d031",
+    "tests/test_task_interpretation_ui_r16_9_17.py": "5e692bc10180e9fc6c34214584e9b88217eb4dc9e25adcbb939a56beea4d4054",
+    "tests/test_worker_continuation_r16_9_8.py": "4d311e1926d6ebe8d723fa44a7ee7e20f2fadd8ef8ce902d3efc184bee4f54b2"
+  },
+  "version": "0.16.9.post17",
+  "worker_token_limits_changed": false
+}

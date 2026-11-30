@@ -1,0 +1,38 @@
+{
+  "activation": "NEW_CONTRACT_IN_EXPLICITLY_STARTED_PROGRAM_ONLY",
+  "changes": [
+    "LOSSLESS_SINGLE_REASON_UNKNOWN_TEXT",
+    "EXACT_RAW_AND_EFFECTIVE_RESPONSE_EVIDENCE",
+    "COMPLETE_SCHEMA_DERIVED_OUTLINE_PORT_AND_EXAMPLE",
+    "ALL_PORT_FAILURES_IN_ONE_CORRECTION",
+    "EXPLICIT_NEW_FORMAT_PROGRAM_FROM_LEGACY_REJECTION"
+  ],
+  "model_configuration_changed": false,
+  "new_live_saas_roundtrip": "NOT_VERIFIED",
+  "old_missions_deleted_or_replayed": false,
+  "outline_characters_new_programs": 30000,
+  "outline_format_policy": "LOSSLESS_ADVISORY_OUTLINE_NOTATION_V1",
+  "preserved_observed_launcher_sha256": "42a02ca3d15baba14485e54e769fe0ee41912cd942c569bb20a33feba42eb316",
+  "release": "R16.9.16",
+  "required_prior_source_release": "R16.9.15",
+  "schema": "lion.outline-format-upgrade/v1",
+  "source_changes": {
+    "src/lion_studio/development_coordination.py": "cad2e45a1d0c842ebc3893bc472df0cdeed1f365618406ef00bfc120caf7d4bc",
+    "src/lion_studio/development_fleet.py": "886b368dd1d7198603329b2a861a326e2b889c3d8f9f8f68ce3532d3b0b4ff93",
+    "src/lion_studio/development_outline.py": "c1e11a020d167c94a1feb33bff440131901cd929df28f9d566f7c1b921e7c72a",
+    "src/lion_studio/development_outline_format.py": "04b6a7807ae91c173edeb36a67d7957c507c50c292d31788f74ea2adbf5de198",
+    "src/lion_studio/development_outline_recovery.py": "2b06a0f5d14c628103c419afd3b0f4ec345d9344be2ae84550dce013a31f868b",
+    "src/lion_studio/development_plan_contract.py": "712467151feaf7d69c035817a4cf4949f0cc556abf76a927db0e760ec2908af2",
+    "src/lion_studio/server.py": "92272de80d1a2f368f2bf5726a2336b18982a50eab4aba407cf1dc97672f47bd",
+    "src/lion_studio/web/branch-development.js": "4f0784bb3d0f0460e68d0df720a0ff9c262853980df1b6d9c13ab23ce1c2de8f",
+    "tests/fixtures/outline_format_incident_r16_9_16.json": "29b2b07866ac9bf2507c45255f442dd651c8baee02859e485e77ea8a75543d00",
+    "tests/fixtures/outline_format_ui_r16_9_16.cjs": "c528e330078bc83673c7ad5c1955082d790ee6e2cbf362a44da76a8e60ac593e",
+    "tests/legacy_outline_fixture_r16_9.py": "f9537d57f3f91768e1761741a0bdf304cf303ff2acecd92c7c00436890f31af2",
+    "tests/test_outline_format_flow_r16_9_16.py": "b7dedffbed9ffe0693a0fa6ba4d23603b6c32cd959251ee3c170e2f8e4142dfb",
+    "tests/test_outline_format_r16_9_16.py": "ce1ccdfab2d8770b09d8af567a419e792af8036ec58f98463ec905a6cd9459fa",
+    "tests/test_outline_format_ui_r16_9_16.py": "fa638eb3d3232a17c7053e0af2dd89d91f0152e4bff1d9eeaaa76dfd82380a4e",
+    "tests/test_outline_semantics_r16_9_6.py": "cd210bc106e4b2bbfbe564ad5469e9588e37d2e831549341fe1e10f1d9f9b39f"
+  },
+  "version": "0.16.9.post16",
+  "worker_token_limits_changed": false
+}

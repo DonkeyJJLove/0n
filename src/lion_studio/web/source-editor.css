@@ -1,0 +1,29 @@
+/* Isolated editor metrics: no global pre or textarea rules own these rows. */
+.sec-editor{display:flex;flex-direction:column;min-width:0;min-height:0;gap:8px;width:100%}
+.sec-tools{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.sec-editor button{font-size:11px;min-height:29px;padding:5px 9px}
+.sec-editor .sec-description{font-size:10px;line-height:1.5;color:var(--lion-muted);margin:0}
+.sec-editor .sec-shell{--sec-digits:3;display:grid;grid-template-columns:calc((var(--sec-digits) + 2.5)*1ch) minmax(0,1fr);width:100%;height:clamp(290px,49dvh,800px);min-height:180px;max-height:75dvh;resize:vertical;overflow:hidden;border:1px solid var(--lion-line-strong);border-radius:7px;background:var(--lion-canvas);font:13px/21px "Cascadia Code",Consolas,ui-monospace,monospace;tab-size:4;box-sizing:border-box}
+.sec-editor .sec-gutter{position:relative;min-height:0;overflow:hidden;pointer-events:none;user-select:none;background:var(--lion-surface);border-right:1px solid var(--lion-line);color:var(--lion-muted)}
+.sec-editor .sec-number-lines{display:block;position:absolute;left:0;right:0;height:auto;max-height:none;min-height:0;overflow:visible;margin:0;padding:0 9px 0 3px;border:0;text-align:right;font:inherit;line-height:inherit;white-space:pre;word-break:normal;overflow-wrap:normal;box-sizing:border-box;direction:ltr;text-indent:0;transform:none;text-transform:none;writing-mode:horizontal-tb}
+.sec-editor textarea.sec-code{display:block;box-sizing:border-box;width:100%;height:100%;min-height:0;max-height:none;margin:0;padding:12px;border:0;border-radius:0;resize:none;overflow:auto;font:inherit;line-height:inherit;letter-spacing:normal;color:var(--lion-text);background:var(--lion-canvas);white-space:pre;word-break:normal;overflow-wrap:normal;tab-size:4;outline-offset:-2px;text-transform:none}
+.sec-editor textarea.sec-code[readonly]{background:var(--lion-canvas);color:var(--lion-text)}
+.sec-editor textarea.sec-code:focus{outline:1px solid var(--lion-accent)}
+.sec-editor .sec-navigation{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:10px;margin:0}
+.sec-navigation #se-position{color:var(--lion-text);margin-right:auto}
+.sec-navigation .sec-viewport{color:var(--lion-accent);font-variant-numeric:tabular-nums}
+.sec-editor .sec-navigation label{margin:0;font-size:10px}
+.sec-editor .sec-navigation input{width:75px;min-width:0;padding:5px;font:inherit;margin:0}
+.sec-editor .sec-navigation button{min-height:26px;padding:4px 7px;font-size:10px}
+.sec-editor .sec-search{display:grid;grid-template-columns:minmax(130px,1fr) auto auto auto auto auto;align-items:center;gap:6px;padding:8px;border:1px solid var(--lion-line);background:var(--lion-surface);border-radius:6px}
+.sec-editor .sec-search[hidden]{display:none}
+.sec-search input{min-width:0;padding:6px 8px;font-size:11px;margin:0}
+.sec-search .sec-case{display:flex;align-items:center;gap:3px;margin:0;font-size:11px}
+.sec-search .sec-case input{width:auto;accent-color:var(--lion-accent)}
+.sec-search #se-find-status{font:10px ui-monospace,Consolas,monospace;white-space:nowrap;color:var(--lion-muted)}
+.sec-search #se-replacement{grid-column:1/4}
+.sec-search #se-replace-all{grid-column:5/7}
+.sec-search:not(.sec-replacing)>#se-replacement,.sec-search:not(.sec-replacing)>#se-replace-one,.sec-search:not(.sec-replacing)>#se-replace-all{display:none}
+.sec-editor .sec-message{color:var(--lion-warning);font-size:10px;line-height:1.5;min-height:0}
+.sec-message:empty{display:none}
+@media(max-width:760px){.sec-editor .sec-shell{height:42dvh;font-size:12px;line-height:20px}.sec-navigation .sec-viewport{margin-left:auto}.sec-navigation #se-position{flex-basis:100%}.sec-editor .sec-search{grid-template-columns:minmax(90px,1fr) auto auto auto}.sec-search #se-find-status{grid-column:1/4}.sec-search #se-replacement{grid-column:1/5}.sec-search #se-replace-one{grid-column:1/3}.sec-search #se-replace-all{grid-column:3/5}.sec-editor .sec-description{font-size:9px}}

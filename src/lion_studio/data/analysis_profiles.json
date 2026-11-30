@@ -1,0 +1,19 @@
+{
+  "schema": "lion.artifact-analysis-profiles/v1",
+  "revision": 1,
+  "owner": "ARTIFACT_ANALYSIS_COMPOSITION",
+  "base": {
+    "perspectives": ["HUMAN", "AGENT", "CODE", "ARCHITECTURE", "TEMPORAL"],
+    "facets": ["content", "structure", "relations", "consumers", "documentation", "history", "future"],
+    "limits": {"max_files": 4096, "max_bytes": 33554432, "max_file_bytes": 1048576, "max_entries": 30000, "max_evidence": 160, "max_seconds": 30},
+    "effect_ceiling": "SOURCE_READ_ONLY",
+    "evidence": "PINNED_SOURCE_OR_REGISTERED_RECORD;STATIC_FACTS_ARE_NOT_RUNTIME_EXECUTION"
+  },
+  "profiles": [
+    {"id": "role", "label": "Rola i kontekst artefaktu", "extends": "base", "question": "Rola, odbiorcy, kod, źródła, architektura, przeszłość i przyszłość."},
+    {"id": "dependencies", "label": "Relacje i wpływ zmian", "extends": "base", "question": "Powiązania wewnętrzne i zewnętrzne, konsumenci oraz granice wpływu."},
+    {"id": "documentation", "label": "Dokumentacja dla ludzi i agentów", "extends": "base", "question": "Cel dokumentacyjny, nawigacja, użycie przez kod i agentów, luki i aktualność."},
+    {"id": "structure", "label": "Struktura i kontrakty", "extends": "base", "question": "Budowa, wejścia, wyjścia, kontrakty i obserwowalne zależności."}
+  ],
+  "owners": {"identity": "SelfModel/ArtifactRegistry", "source": "SourceWorkspace", "authored_model": "FunctionalCatalog", "descriptions": "KnowledgeStore", "documentation_links": "DocumentationModel", "reports": "ArtifactRegistry", "readings": "ReadingStore", "mission": "ProblemSolving"}
+}

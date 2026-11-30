@@ -1,0 +1,47 @@
+{
+  "activation": "FRESH_EXPLICIT_OWNER_START;BOUND_CANDIDATE_CONTINUATION;NO_WORKER_OR_PLAN_REPLAY",
+  "change_scope": [
+    "EXPLICIT_VERIFICATION_CAPABILITY_BINDINGS",
+    "REGISTERED_STATIC_AND_BEHAVIORAL_PROVIDERS",
+    "EXACT_PRESERVED_CANDIDATE_CONTINUATION",
+    "FRESH_EVIDENCE_REVIEW",
+    "VISIBLE_VERIFICATION_REQUIREMENTS"
+  ],
+  "compatible_source_baselines": [
+    "R16.9.6"
+  ],
+  "cookie_profile_change": "NONE",
+  "files": {
+    "CHECKPOINT.json": "fe06801415a3d7a08fcd2647c9ad152fab0104a62f370979fa8dccc7b947352a",
+    "README.md": "88f73f0de5a7548234e48536df0b652e29b8b835ddf10a32fa45975a0a8df2e8",
+    "docs/R16_9_7_INSTALL_PL.md": "28f923eb7178b5d4bc805d6d555682b2cad4d86ebb3a658111f06c421bdaa97d",
+    "docs/R16_9_7_VERIFICATION_PL.md": "47e840d3b95935f5b5efc551f52956a692389475015b5cb74e2db1e7e62aef4c",
+    "pyproject.toml": "b7dcaa11429e3b580a0ac44225b65483ed8e95a0683b1a988e60b5375ea29c11",
+    "reports/r16_9_7/validation.json": "e252e15ae090cc556329cff193903c751343a791dd3cac2992a1c0e7ed92a0e2",
+    "src/lion_studio/branch_development.py": "fd1b02531f1cdbbf2f42315b555c979706d827897b011474ece552797c7daa95",
+    "src/lion_studio/development_fleet.py": "a64583ca2f3f4b572dd1dec3d78e50fcdb6359c6334424fe6c754531f261509b",
+    "src/lion_studio/development_plan_requirements.py": "5175da9acf25f3f659ef6d6609598d58960ecf031794a0e3edef651daaae46cc",
+    "src/lion_studio/development_verification.py": "4898ad8ed020c5e7ede62399a7ce8c303bc42e66be88e744772b4ac66785bd83",
+    "src/lion_studio/development_verification_continuation.py": "cc5e8ae027a382a3a99e5d09727597c473d3930942fc977a5b0a062ca66b90b3",
+    "src/lion_studio/server.py": "53d6aaeac4cf996ed8dbd687f96bf529f61319edd8de796d984ca051781b122d",
+    "src/lion_studio/web/branch-development.js": "5a2b014cbe06456f0b947e4f7e3a4f61a4219d7fac06ff3600dfaa821d879f0d",
+    "tests/fixtures/saved_candidate_verification_ui_r16_9_7.cjs": "582b3e1410b5d04e0eff91075a09d45ed25f8a0a19fa2c373f2a47f4d85f7157",
+    "tests/fixtures/verification_wait_r16_9_7.json": "dd388e9eae7ab2add6062a788a22c40cbde2f4c11dec7cbd423a7b06a38f3b59",
+    "tests/test_outline_execution_r16_9_6.py": "32b6a17b43b9c8c55de8a9a8b9e425793553c38418c766babcb152a902c5fe0e",
+    "tests/test_saved_candidate_verification_ui_r16_9_7.py": "44fa83b73b4c2e6b032ebbded68ec6400249f4ce4fcd5bf0cf6ee3a09ef215ac",
+    "tests/test_verification_bindings_r16_9_7.py": "6892c6d732f7c50350a31a633d7c47d2d5264f93670f264c8715153263ec36bc",
+    "tests/test_verification_continuation_r16_9_7.py": "01ba92c2a178bfc0301c5a48f5fb9705949b1a0d8cc3b0fba81c13d7c0c54a50",
+    "tests/test_verification_execution_r16_9_7.py": "b9f7025e12a877e155370b7708f37493092b6c91ba12094068f9694ee90228a1"
+  },
+  "installer_model_sends": 0,
+  "local_model_configuration_change": "NONE",
+  "new_live_saas_roundtrip": "NOT_PERFORMED",
+  "old_missions_deleted_or_replayed": false,
+  "qualification": "CAPTURED_REAL_CANDIDATE;PRODUCTION_OWNERS;CONTROLLED_HTTP_PROVIDERS;ISOLATED_SOURCE_WRITES;NOT_NEW_LIVE_SAAS",
+  "release": "R16.9.7",
+  "required_prior_source_release": "R16.9.6",
+  "runtime_profile_change_from_r16_9_6": "NONE",
+  "schema": "lion.verification-continuation-release/v1",
+  "ui_version": "16.9.7-rc1",
+  "version": "0.16.9.post7"
+}

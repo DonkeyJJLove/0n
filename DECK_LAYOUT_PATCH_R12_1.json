@@ -1,0 +1,12 @@
+{
+  "files": {
+    "src/lion_studio/web/communication-devices.css": "b36048cb5965f14bdafb9d1f2bef293b61ccef7f9c38a4459cb079f630ad10d9",
+    "src/lion_studio/web/control-deck.css": "a21eb45f4127cf2c0002699d752cae518af07236a5b135e75fa42e87fa59c17e",
+    "src/lion_studio/web/control-deck.js": "3b4bbee7b0cdc59c6e29ac98fb39d8453b2641b76d360e435adefb03c7aab648"
+  },
+  "patch_id": "DECK_LAYOUT_R12_1",
+  "private_state_migration": "NONE",
+  "saas_messages_sent_by_installer": 0,
+  "schema": "lion.deck-layout-correction/v1",
+  "scope": "Three deck/communication UI layout files; application version and backend behavior unchanged"
+}

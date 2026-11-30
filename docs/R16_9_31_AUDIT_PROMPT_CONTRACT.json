@@ -1,0 +1,17 @@
+{
+  "language": "LPCL/1.2",
+  "source_digest": "9867c8e6a31936f34457c697f89201523902e6ccae61af1d5a7ca9f933290d27",
+  "process_ir_digest": "19ba9a7edb69a38a2d7a451a854f60eff7890f0b9296e3bc428133e4cea7a1d3",
+  "data_digest": "7f98364f73a56a16bd484e07c99207153ed25bdc4227718abdcd723d2d900c6f",
+  "binding_digest": "6e270245e2685496398ec936d8765ee4d9388c5e4e97b133bacf2ca8918a4dde",
+  "provider": "SAAS",
+  "recipient_kind": "LOGICAL_DRONE",
+  "recipient_id": "auditor:0n",
+  "authority_effect": "NONE",
+  "activation": "NOT_ACTIVATED",
+  "operator_goal_digest": "7666d73d333b5b90fb7cbf3f2a741b25db2026b3d17ffe7a917b896c410ebd02",
+  "instruction_digest": "9bc9316dae3282ace5d9d6b5d397d59ec3252cb0d2d764c02b3c4c0ceb5073f6",
+  "phase_contract_digests": [
+    "8ad92d8e164e95716d9ac5ae48165b3f50f28efdc8ceb35facab8a9823f6b12b"
+  ]
+}

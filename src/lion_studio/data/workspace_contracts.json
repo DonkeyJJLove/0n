@@ -1,0 +1,482 @@
+{
+  "schema": "lion.workspace-contracts/v1",
+  "revision": 11,
+  "owner": "STUDIO_WORKSPACE",
+  "budgets": {
+    "bounds": {
+      "max_steps": [
+        2,
+        4096
+      ],
+      "max_model_calls": [
+        2,
+        8192
+      ],
+      "max_seconds": [
+        60,
+        604800
+      ],
+      "max_stalls": [
+        2,
+        64
+      ],
+      "max_artifact_bytes": [
+        1024,
+        2000000
+      ]
+    },
+    "profiles": [
+      {
+        "id": "STANDARD",
+        "label": "Standardowy",
+        "max_steps": 256,
+        "max_model_calls": 512,
+        "max_seconds": 14400,
+        "max_artifact_bytes": 384000
+      },
+      {
+        "id": "EXTENDED",
+        "label": "Rozszerzony",
+        "max_steps": 1024,
+        "max_model_calls": 2048,
+        "max_seconds": 86400,
+        "max_artifact_bytes": 1000000
+      },
+      {
+        "id": "LONG",
+        "label": "Długotrwały",
+        "max_steps": 4096,
+        "max_model_calls": 8192,
+        "max_seconds": 604800,
+        "max_artifact_bytes": 2000000
+      }
+    ]
+  },
+  "delivery_modes": [
+    {
+      "id": "SOURCE_CHANGE",
+      "label": "Zmiana oprogramowania",
+      "requires": "SOURCE_CHANGES_WITH_FILE_PATHS_AND_OBSERVED_CHECKS"
+    },
+    {
+      "id": "DESIGN",
+      "label": "Projekt rozwiązania",
+      "requires": "RETAINED_DESIGN;NO_SOURCE_EFFECT_ASSUMED"
+    },
+    {
+      "id": "DATA",
+      "label": "Wynik danych",
+      "requires": "OBSERVED_DATA_RESULT"
+    }
+  ],
+  "panels": [
+    {
+      "id": "communication-devices",
+      "title": "Manual",
+      "group": "Praca operatorska"
+    },
+    {
+      "id": "architecture-workbench",
+      "title": "Architektura i ewolucja",
+      "group": "Modelowanie"
+    },
+    {
+      "id": "functional-spaces",
+      "title": "Architektura i funkcjonalności",
+      "group": "Modelowanie"
+    },
+    {
+      "id": "self-help-dialog",
+      "title": "Analiza artefaktu",
+      "group": "Modelowanie"
+    },
+    {
+      "id": "artifact-registry",
+      "title": "Baza artefaktów",
+      "group": "Wiedza"
+    },
+    {
+      "id": "source-file-dialog",
+      "title": "Źródło",
+      "group": "Wiedza"
+    },
+    {
+      "id": "documentation-model",
+      "title": "Dokumentacja modelu",
+      "group": "Wiedza"
+    },
+    {
+      "id": "control-deck",
+      "title": "Autonomy",
+      "group": "Automatyzacja i środowisko"
+    },
+    {
+      "id": "studio-diagnostics",
+      "title": "Diagnostyka i śledzenie zapytań",
+      "group": "System"
+    },
+    {
+      "id": "structural-layout-panel",
+      "title": "Geometria struktury",
+      "group": "Modelowanie"
+    },
+    {
+      "id": "modal",
+      "title": "Operacja na modelu",
+      "group": "Modelowanie"
+    },
+    {
+      "id": "ma-projects",
+      "title": "Projekty i archiwum",
+      "group": "Projekt"
+    },
+    {
+      "id": "cm-artifact-picker",
+      "title": "Wybierz artefakt do pracy",
+      "group": "Rozwój"
+    }
+  ],
+  "main_navigation": [
+    {
+      "id": "FUNCTION",
+      "label": "Rozwój",
+      "group": "Praca"
+    },
+    {
+      "id": "BINDING",
+      "label": "Powiązania",
+      "group": "Konfiguracja"
+    },
+    {
+      "id": "CONTRACT",
+      "label": "Kontrakty",
+      "group": "Konfiguracja"
+    },
+    {
+      "id": "VARIABLE",
+      "label": "Zmienne",
+      "group": "Konfiguracja"
+    },
+    {
+      "id": "DEVICE",
+      "label": "Urządzenia",
+      "group": "Konfiguracja"
+    },
+    {
+      "id": "HISTORY",
+      "label": "Rozmowy",
+      "group": "Narzędzia"
+    },
+    {
+      "id": "API",
+      "label": "API",
+      "group": "Narzędzia"
+    }
+  ],
+  "scene": {
+    "owner": "CanvasScene",
+    "geometry": "truncated-octahedron-14",
+    "controls": [
+      "orbit",
+      "pan",
+      "zoom",
+      "fit",
+      "reset",
+      "presets"
+    ],
+    "options": [
+      "grid",
+      "labels",
+      "relations"
+    ],
+    "history_effect": "READ_ONLY_PINNED_REVISION",
+    "views": [
+      "3D",
+      "2D",
+      "SPLIT"
+    ]
+  },
+  "rules": [
+    "Header, context, navigation, workspace and status have separate stable identities.",
+    "A navigation operation changes a view; it does not activate a mission or authorize a source write.",
+    "Live and historical scenes use the same renderer and controls; historical views retain exact revision provenance.",
+    "An implementation request requires source changes and checks; an authored plan does not implement software.",
+    "Budgets are frozen at explicit launch; increasing available limits does not reactivate an old program.",
+    "Persisted history belongs to ArtifactRegistry; UI projections create no alternate truth store.",
+    "Selection metadata is an address, never a stand-in artifact. Preview, 2D, 3D, cognition and result share the same bound subject digest.",
+    "Historical artifact versions never fall through to current files or the outer panel selection.",
+    "Rewinding Generation changes the observed revision, never the active mission or its control target.",
+    "A recorded waiting status is historical evidence of a wait, not an active operation or progress proof.",
+    "Work product is selected from the goal, independently of the selected artifact kind. AUTO is a visible versioned recommendation; explicit operator mode wins.",
+    "An analysis mission is source read-only. Its source observations, authored architectural declarations and model interpretation remain separately qualified.",
+    "Analysis reports and evidence are retained by ArtifactRegistry with the bound subject, source vector, method profile, mission lineage and measured coverage. Recalled reports are pinned history, never current-source authority.",
+    "Preserve domain colors, labels and evidence qualifications. Color is never permission or proof.",
+    "All module headers use the shared envelope; content owners retain layout and event handlers.",
+    "Navigation groups reconcile late controls without cloning nodes or losing help actions.",
+    "Wide modeler uses structure/scene/inspector; at narrower widths keep controls reachable and resize the renderer.",
+    "manual and autonomy are independent modal workspaces; closing a view does not stop a mission.",
+    "UI inspection is opt-in. Its element locator is client evidence scoped to a component revision, never an independent execution authority."
+  ],
+  "application_navigation": [
+    {
+      "container": ".top-actions",
+      "groups": [
+        {
+          "id": "project",
+          "label": "Projekt",
+          "selectors": [
+            "[data-action=\"new-project\"]",
+            "#modeling-projects-button",
+            "#save-btn"
+          ]
+        },
+        {
+          "id": "work",
+          "label": "Praca",
+          "selectors": [
+            "#communication-devices-button",
+            "#control-deck-button"
+          ]
+        },
+        {
+          "id": "assistant",
+          "label": "Współpraca",
+          "selectors": [
+            "[data-action=\"assistant\"]"
+          ]
+        }
+      ]
+    },
+    {
+      "container": ".commandbar",
+      "groups": [
+        {
+          "id": "modeling",
+          "label": "Modelowanie",
+          "selectors": [
+            "[data-action=\"add-artifact\"]",
+            "[data-action=\"add-relation\"]",
+            "[data-action=\"undo\"]",
+            "[data-action=\"redo\"]",
+            "[data-action=\"validate\"]"
+          ]
+        },
+        {
+          "id": "architecture",
+          "label": "Architektura",
+          "selectors": [
+            "#architecture-workbench-button",
+            "#functional-spaces-button",
+            "#structural-layout-button"
+          ]
+        },
+        {
+          "id": "analysis",
+          "label": "Analiza",
+          "selectors": [
+            "[data-action=\"simulate\"]",
+            "[data-action=\"schedule\"]"
+          ]
+        },
+        {
+          "id": "knowledge",
+          "label": "Wiedza",
+          "selectors": [
+            "#source-editor-button",
+            "#artifact-registry-button",
+            "#documentation-model-button"
+          ]
+        },
+        {
+          "id": "data",
+          "label": "Dane",
+          "selectors": [
+            "[data-action=\"advanced\"]",
+            "[data-action=\"import\"]",
+            "[data-action=\"export\"]"
+          ]
+        },
+        {
+          "id": "system",
+          "label": "System",
+          "selectors": [
+            "#self-model-inventory-button",
+            "#diagnostics-button"
+          ]
+        },
+        {
+          "id": "view",
+          "label": "Widok",
+          "selectors": [
+            "[data-action=\"toggle-tree\"]",
+            "[data-action=\"toggle-inspector\"]",
+            "[data-action=\"help\"]"
+          ]
+        }
+      ]
+    }
+  ],
+  "reusable_modules": {
+    "scene": "src/lion_studio/web/renderer.js:CanvasScene",
+    "process_scene": "src/lion_studio/web/process-scene.js:mountProcessScene",
+    "artifact_browser": "src/lion_studio/web/artifact-browser.js:mountArtifactBrowser",
+    "module_shell": "src/lion_studio/web/workspace-shell.js",
+    "presentation": "src/lion_studio/web/workspace-shell.css",
+    "process_graph": "src/lion_studio/web/process-graph.js:bindSubjectGraph",
+    "process_graph_view": "src/lion_studio/web/process-graph-view.js",
+    "process_replay": "src/lion_studio/web/process-replay.js",
+    "artifact_analysis": "src/lion_studio/artifact_analysis.py:ArtifactAnalysis",
+    "artifact_analysis_view": "src/lion_studio/web/artifact-analysis.js:mountArtifactAnalysis",
+    "analysis_profiles": "src/lion_studio/data/analysis_profiles.json",
+    "design_tokens": "src/lion_studio/web/studio-theme.css",
+    "ui_inspection": "src/lion_studio/web/ui-inspector.js"
+  },
+  "selection": {
+    "policy": "BOUND_ARTIFACT_V1",
+    "owner": "SelfModel",
+    "origins": [
+      "SCENE",
+      "PANEL",
+      "CONFIGURATION",
+      "HISTORY"
+    ],
+    "binding": "EXACT_REF_MATERIALIZATION_AND_SOURCE_PINS",
+    "during_mission": "FROZEN_SUBJECT;EXPLICIT_NEW_SELECTION_OPENS_SEPARATE_CONTEXT",
+    "missing": "NO_FALLBACK;LAUNCH_BLOCKED",
+    "history": "EXACT_RETAINED_SUBJECT;READ_ONLY"
+  },
+  "process_view": {
+    "columns": [
+      "ARTIFACT_AND_PROCESS_GRAPH",
+      "MISSION_CONTROLS",
+      "TASK_STACK"
+    ],
+    "live_state_owner": "ProblemSolving",
+    "history_owner": "ArtifactRegistry",
+    "replay": "READ_ONLY_EXACT_PERSISTED_REVISION",
+    "cursor": "FROZEN_UNTIL_EXPLICIT_LIVE_RETURN",
+    "animations": "ACTIVE_CALL_OR_OPERATION_ONLY;HISTORICAL_AND_REDUCED_MOTION_STATIC",
+    "selection_effect": "INSPECTION_ONLY;DOES_NOT_RETARGET_MISSION"
+  },
+  "analysis": {
+    "policy": "ARTIFACT_ANALYSIS_V1",
+    "product_policy": "WORK_PRODUCT_V1",
+    "modes": [
+      "AUTO",
+      "ANALYSIS",
+      "SOURCE_CHANGE",
+      "DESIGN",
+      "DATA"
+    ],
+    "default_mode": "AUTO",
+    "profiles_endpoint": "/api/development/analysis/profiles",
+    "report_owner": "ArtifactRegistry",
+    "source_effect": "NONE",
+    "workflow": [
+      "artifact.analyze",
+      "ANALYSIS_REPORT",
+      "analysis.validate",
+      "evidence.check",
+      "problem.finish",
+      "REVIEW",
+      "PUBLISH_RESULT"
+    ],
+    "semantic_quality": "MODEL_INFERENCE;NOT_DETERMINISTIC_TRUTH"
+  },
+  "design_system": {
+    "id": "LION_STUDIO_DNA_V1",
+    "revision": 1,
+    "reference": "MAIN_PANEL_GENERATION_AND_HISTORY_R58",
+    "palette_owner": "src/lion_studio/web/studio-theme.css",
+    "envelope_owner": "src/lion_studio/web/workspace-shell.js",
+    "density": "COMPACT_READABLE_DESKTOP",
+    "layers": [
+      "IDENTITY",
+      "NAVIGATION",
+      "BOUND_CONTEXT",
+      "WORKSPACE",
+      "STATUS"
+    ],
+    "surface_roles": [
+      "CANVAS",
+      "SURFACE",
+      "RAISED",
+      "INSET"
+    ],
+    "status_roles": [
+      "INFORMATION",
+      "WAITING",
+      "SUCCESS",
+      "WARNING",
+      "FAILURE",
+      "HISTORICAL"
+    ],
+    "rules": [
+      "Preserve domain colors, labels and evidence qualifications. Color is never permission or proof.",
+      "All module headers use the shared envelope; content owners retain layout and event handlers.",
+      "Navigation groups reconcile late controls without cloning nodes or losing help actions.",
+      "Wide modeler uses structure/scene/inspector; at narrower widths keep controls reachable and resize the renderer."
+    ]
+  },
+  "ui_inspection": {
+    "owner": "SelfModel",
+    "layer": "OPT_IN_CTRL_U",
+    "default": "OFF",
+    "selection": "SOURCE_DECLARED_COMPONENT_AND_CLIENT_REPORTED_ELEMENT",
+    "form_values": "NEVER_CAPTURED",
+    "action": "EXPLICIT_ONLY",
+    "escape": "EXIT_INSPECTION_THEN_CLOSE_TOP_DIALOG",
+    "persistent_inline_links": false
+  },
+  "window_controls": {
+    "close": "SVG_CROSS",
+    "refresh": "SVG_CIRCULAR_ARROW",
+    "labels": "FULL_ACCESSIBLE_NAME_AND_TOOLTIP",
+    "owner_button_and_action": "PRESERVED",
+    "duplicate_information_footer_close": "USE_EXISTING_HEADER_CONTROL",
+    "command_declaration": "OWNER_DATA_WINDOW_CONTROL_OUTSIDE_TITLE_BARS",
+    "collapse": "SVG_MINIMIZE",
+    "expand": "SVG_CHEVRON",
+    "maximize": "SVG_CORNER_FRAME",
+    "restore": "SVG_OVERLAPPING_FRAMES"
+  },
+  "modeler_layout": {
+    "owner": "STUDIO_WORKSPACE",
+    "revision": 1,
+    "left": "CURRENT_ARTIFACT_INSPECTOR",
+    "right": "PROJECT_STRUCTURE_AND_SOURCE_FILES",
+    "panels": "PRESERVE_MOUNTED_OWNER_AND_DRAFT;COLLAPSE_OR_DRAWER",
+    "focus": "SAME_CANVAS_AND_SELECTION;EXPLICIT_DRAWERS_AND_OWNER_COMMANDS",
+    "diagnostics": "HTTP_HEALTH_NOT_INFERENCE;PORT_NOT_PROTOCOL;COMPOSER_NOT_SAAS_ROUNDTRIP",
+    "source": "src/lion_studio/web/modeler-layout.js"
+  },
+  "scene_clarity": {
+    "revision": 2,
+    "owner": "STUDIO_WORKSPACE",
+    "annotation_schema": "lion.scene-annotations/v2",
+    "annotation_relation": "VIEW_ANNOTATION_REFERENCE_NE_ARTIFACT_RELATION",
+    "identity": "EXACT_PROJECT_ARTIFACT_ID_AND_REVISION",
+    "representations": [
+      "SPATIAL",
+      "STRUCTURE",
+      "RELATIONS",
+      "BOARD"
+    ],
+    "position_policy": "NON_SPATIAL_LAYOUT_IS_EPHEMERAL;NO_MODEL_COORDINATE_WRITE",
+    "compass": "EXISTING_SCOPE_SOURCE_AND_ENTRY_OWNERS",
+    "overflow": "EXPLICIT_UNPLACED_IDS_AND_COMPLETE_SCOPE_CATALOG;NO_PAGE_CAP",
+    "evaluation": "OCCLUSION_BOUNDS_IDENTITY_COST;NOT_HUMAN_READING_SPEED",
+    "placement": "FREE_PROJECTED_SPACE;UPRIGHT_NAMES;TEMPORAL_COHERENCE",
+    "manipulators": "INDEPENDENT_AND_SIMULTANEOUS;REAL_BOUNDS_ARE_OBSTACLES",
+    "context": "SEPARATE_STRIP_OUTSIDE_CANVAS;EXACT_SELECTED_AND_HOVERED_REFERENCES",
+    "leader_routing": "GLYPH_OUTLINE_TO_LABEL;SOFT_CROSSING_COST;RESIDUAL_CROSSINGS_REPORTED"
+  },
+  "source_navigation": {
+    "web_assets": {
+      "route_prefix": "/",
+      "source_prefix": "src/lion_studio/web",
+      "module_directory": "web",
+      "owner": "src/lion_studio/server.py:WEB"
+    }
+  }
+}

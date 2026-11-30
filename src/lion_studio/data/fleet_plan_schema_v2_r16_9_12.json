@@ -1,0 +1,373 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "changes": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 100000,
+            "type": "string"
+          },
+          "expected_sha256": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "expected_sha256",
+          "content"
+        ],
+        "type": "object"
+      },
+      "maxItems": 16,
+      "type": "array"
+    },
+    "needs": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "capability": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "destination": {
+            "enum": [
+              "FILE",
+              "STDOUT",
+              "STDERR",
+              "UI",
+              "UNSPECIFIED"
+            ],
+            "type": "string"
+          },
+          "end_line": {
+            "maximum": 10000000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "INPUT_FILE",
+              "READ_RANGE",
+              "CAPABILITY",
+              "VERIFICATION",
+              "OUTPUT_ARTIFACT",
+              "INTENT_AMBIGUITY",
+              "UNCLASSIFIED"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "predicate": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sha256": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          },
+          "start_line": {
+            "maximum": 10000000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "symbol": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "maxItems": 32,
+      "type": "array"
+    },
+    "schema": {
+      "enum": [
+        "lion.fleet-implementation-plan/v2",
+        "lion.fleet-implementation-plan/v1"
+      ],
+      "type": "string"
+    },
+    "steps": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "depends_on": {
+            "items": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "description": {
+            "maxLength": 12000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "source_refs": {
+            "items": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "target_refs": {
+            "items": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          },
+          "verification": {
+            "items": {
+              "maxLength": 12000,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "target_refs",
+          "source_refs",
+          "depends_on",
+          "verification"
+        ],
+        "type": "object"
+      },
+      "maxItems": 32,
+      "type": "array"
+    },
+    "summary": {
+      "maxLength": 12000,
+      "minLength": 1,
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 250,
+      "minLength": 1,
+      "type": "string"
+    },
+    "unknowns": {
+      "items": {
+        "maxLength": 12000,
+        "type": "string"
+      },
+      "maxItems": 32,
+      "type": "array"
+    },
+    "verification_profile": {
+      "description": "Exact policy from DATA.available_behavior_contracts; omit if none matches the intended behavior.",
+      "maxLength": 100,
+      "minLength": 1,
+      "type": "string"
+    },
+    "worker_tasks": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "depends_on": {
+            "items": {
+              "maxLength": 40,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "drone_id": {
+            "enum": [
+              "drone:builder-01",
+              "drone:builder-02",
+              "drone:builder-03",
+              "drone:builder-04",
+              "drone:builder-05",
+              "drone:builder-06",
+              "drone:builder-07",
+              "drone:builder-08"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "order": {
+            "additionalProperties": false,
+            "properties": {
+              "instruction": {
+                "maxLength": 1200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "intent_digest": {
+                "maxLength": 64,
+                "minLength": 64,
+                "type": "string"
+              },
+              "request_id": {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              "schema": {
+                "enum": [
+                  "lion.source-worker-order/v1"
+                ],
+                "type": "string"
+              },
+              "source_refs": {
+                "items": {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                "maxItems": 4,
+                "type": "array"
+              },
+              "verification": {
+                "items": {
+                  "maxLength": 300,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              "worker_ref": {
+                "enum": [
+                  "worker.source.local"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "schema",
+              "request_id",
+              "intent_digest",
+              "worker_ref",
+              "instruction",
+              "source_refs",
+              "verification"
+            ],
+            "type": "object"
+          },
+          "source_requirements": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "end_line": {
+                  "maximum": 10000000,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "kind": {
+                  "enum": [
+                    "READ_RANGE"
+                  ],
+                  "type": "string"
+                },
+                "path": {
+                  "maxLength": 1000,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "reason": {
+                  "maxLength": 1200,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "sha256": {
+                  "description": "Optional lowercase SHA-256 of the complete original source_pins file; must match exactly, including when symbol is present. Not a fragment digest.",
+                  "maxLength": 64,
+                  "minLength": 64,
+                  "type": "string"
+                },
+                "start_line": {
+                  "maximum": 10000000,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "symbol": {
+                  "maxLength": 1200,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "path",
+                "reason"
+              ],
+              "type": "object"
+            },
+            "maxItems": 24,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "drone_id",
+          "depends_on",
+          "order"
+        ],
+        "type": "object"
+      },
+      "maxItems": 8,
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema",
+    "title",
+    "summary",
+    "steps",
+    "unknowns",
+    "changes",
+    "worker_tasks"
+  ],
+  "type": "object"
+}

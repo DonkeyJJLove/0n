@@ -1,0 +1,34 @@
+{
+  "schema": "lion.problem-semantics-vendor-origin/v1",
+  "owner": "DonkeyJJLove/ai_platform",
+  "head": "d367e47cf4f72e450cc212908b2cdfed14ceb805",
+  "license": "Apache-2.0",
+  "license_file": "LPCL_VENDOR_LICENSE.txt",
+  "modifications": "NONE;GIT_BLOB_AND_SHA256_VERIFIED",
+  "files": [
+    {
+      "name": "mission_intent.py",
+      "git_blob": "1ebeeb419582b45c2b42b9b3ce9f6dc9b2e52817",
+      "sha256": "1cca9c43a4f8705eedaad2e31cdc93ce0d6ecc605860a206665c3fc95076e6c5",
+      "source": "https://github.com/DonkeyJJLove/ai_platform/blob/d367e47cf4f72e450cc212908b2cdfed14ceb805/cyber_lion/contracts/mission_intent.py"
+    },
+    {
+      "name": "query_plan.py",
+      "git_blob": "6168090c5e323ce512487258a134d579edb7d3f1",
+      "sha256": "21f3afd63516c8d50dadde295a806e7b822bb07ead22602b3cd01d2b19c5967d",
+      "source": "https://github.com/DonkeyJJLove/ai_platform/blob/d367e47cf4f72e450cc212908b2cdfed14ceb805/cyber_lion/contracts/query_plan.py"
+    },
+    {
+      "name": "rag_context_envelope.py",
+      "git_blob": "951a3baf76784c4628d97f6e9c82b2229e045b34",
+      "sha256": "91d4e0567752bc73eb440eb8352911fdf581cb349d85d41e865fa6038daaa8fc",
+      "source": "https://github.com/DonkeyJJLove/ai_platform/blob/d367e47cf4f72e450cc212908b2cdfed14ceb805/cyber_lion/contracts/rag_context_envelope.py"
+    },
+    {
+      "name": "semantic_scaffold.py",
+      "git_blob": "e6f03ed969653f18c26967f59000b0062f8bcbd9",
+      "sha256": "cc7b8a107bc6eb712e9da2e416285675bc16aa93d4a0fec41ee8e7c4ac207862",
+      "source": "https://github.com/DonkeyJJLove/ai_platform/blob/d367e47cf4f72e450cc212908b2cdfed14ceb805/cyber_lion/contracts/semantic_scaffold.py"
+    }
+  ]
+}

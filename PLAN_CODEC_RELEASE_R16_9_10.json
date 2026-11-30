@@ -1,0 +1,66 @@
+{
+  "activation": "EXPLICIT_NEW_PROGRAM_ONLY;NO_AUTOMATIC_REPLAY_OR_SOURCE_SCOPE_CHANGE",
+  "change_scope": [
+    "FRESH_PROGRAM_PLAN_CODEC",
+    "LOSSLESS_SOURCE_REQUIREMENTS_LAYOUT",
+    "PIN_VERIFIED_ZERO_WIDTH_EOF_LINE",
+    "PRESERVED_RAW_AND_EFFECTIVE_PLAN_EVIDENCE",
+    "LOCAL_HYPOTHESIS_UI_SCOPE"
+  ],
+  "compatible_source_baselines": [
+    "R16.9.9"
+  ],
+  "cookie_profile_change": "NONE",
+  "files": {
+    "CHECKPOINT.json": "f155be44a18fcbd5c7c92cdf0c786369113aff399612a527ce6391deedb90114",
+    "README.md": "75ee497a56e004fc8ea6ca498b2548b50fafe6ff8943bf82fc3005dd57b60bf0",
+    "docs/R16_9_10_INSTALL_PL.md": "6a67682f49c32aca2224c36eb034a7e569fd73cc4c4eb3ae5fe1bda5297772d9",
+    "docs/R16_9_10_PLAN_CODEC_PL.md": "3af390bafae1c46aa6e9e1ffcbbe501b7799d485d37ee63b08695add2ea2751a",
+    "pyproject.toml": "1e2f2705981d15d90823c73c42d6cec8a8af288fdbb32bb3e569a7827d03e038",
+    "reports/r16_9_10/validation.json": "65fec67d05bdfa1b3b494b379caaa0306f22504504fe06457b59ae40a232ec2a",
+    "src/lion_studio/branch_development.py": "9e6548cd3f755ba041028e929a79ee9da2b694135b346da94fd53ad2dc7fc5e5",
+    "src/lion_studio/development_fleet.py": "cdda429cbaed17997aec8d7e9c8b51cb6c2caa4383564dff391c7ed3a2533a8b",
+    "src/lion_studio/development_plan_format.py": "68f2a53409ddbee458e43143f1d817b6bbf5622769bae99ff00068b269210456",
+    "src/lion_studio/server.py": "e5834dbd2720ba809553997daf7f54e34c91921f49120e614aff45836528d38e",
+    "src/lion_studio/web/branch-development.js": "eca5513654b546fae25cea9bb9ba4813d05ca4c277fe85f5e8680d3206856653",
+    "tests/fixtures/fleet_plan_incident_r16_9_10.json": "39230d9333125a2612f0970f109119fa35e6e544c7a5b47158e2cc711828365e",
+    "tests/fixtures/outline_hypotheses_ui_r16_9_10.cjs": "b901831b4b9186e7d0bf7337776058ad7da06bd4215e1c91223c9e4ec6369fac",
+    "tests/test_outline_semantics_r16_9_6.py": "0ecadbecc84ec8b07ce24a1595109996ac308c070994a7618d10c7298c063ef9",
+    "tests/test_plan_binding_r16_9_10.py": "f8c8ec8690b477fd85e84d9818e6d8ddf4acb431e1809e5e87cd6289d5d9eb77",
+    "tests/test_plan_codec_r16_9_10.py": "58ee3ad587c56af78fd04d6830ea8551486cbdf02154d0903de64e3caa63ac0d",
+    "tests/test_plan_execution_r16_9_10.py": "2ddf66cdc5a999edf9c2cf7baefb8f378f6aa9f95ed692cc91c160f0969a7399",
+    "tests/test_plan_hypotheses_ui_r16_9_10.py": "c39fda8b0d2ccba1c4100a1a173ed20a185256029fea87ef1146c02746fe77ab",
+    "tests/test_verification_continuation_r16_9_7.py": "4fcdae2114fbe145376067821ce2ca92d9ff177fe93a83496211504b9d316ebb",
+    "tests/test_worker_continuation_r16_9_8.py": "9ed46d145bd6a88092b8dbdca32855f4af0c70541caf583a298d124d66b4e23e",
+    "tests/test_worker_preflight_continuation_r16_9_9.py": "96f5360ad67d48ee82ddf3d17af25bad8e9d33063b4293959cf67514871d84fc"
+  },
+  "installer_model_sends": 0,
+  "local_model_configuration_change": "NONE",
+  "new_live_saas_roundtrip": "NOT_PERFORMED",
+  "old_missions_deleted_or_replayed": false,
+  "plan_codec": {
+    "authority_effect": "NONE",
+    "bounds": {
+      "source_requirements_per_task": 24,
+      "worker_tasks": 8
+    },
+    "coordinates": "INCLUSIVE_PHYSICAL_CR_LF;PROVEN_ZERO_BYTE_TERMINAL_EDITOR_LINE_ONLY",
+    "external_send_count": 0,
+    "layout": "LIFT_ORDER_SOURCE_REQUIREMENTS_TO_TASK;IDENTICAL_DUPLICATE_ONLY;CONFLICT_REJECTED",
+    "policy": "LOSSLESS_PLAN_LAYOUT_AND_ZERO_WIDTH_EOF_V1",
+    "preservation": "RAW_PLAN_AND_EFFECTIVE_PLAN_DIGESTS;UNCHANGED_REQUIREMENT_BYTES",
+    "schema": "lion.fleet-plan-codec-contract/v1",
+    "source_proof": "FULL_FILE_PROJECTION_AND_BASELINE_MATCH_PIN_SHA256_AND_BYTES",
+    "validation": "FULL_SCHEMA_AND_SEMANTIC_VALIDATION_REQUIRED",
+    "verification": "TEXT_AS_SINGLE_ARRAY_ITEM_ONLY"
+  },
+  "qualification": "ACTUAL_MISSION_READONLY;CAPTURED_PLAN_COUNTEREXAMPLE;CONTROLLED_PROVIDER_CHAIN;NO_NEW_LIVE_SAAS",
+  "release": "R16.9.10",
+  "required_prior_source_release": "R16.9.9",
+  "runtime_profile_change_from_r16_9_9": "NONE",
+  "schema": "lion.plan-codec-release/v1",
+  "ui_version": "16.9.10-rc1",
+  "version": "0.16.9.post10",
+  "worker_continuation_policy": "SAVED_WORKER_CONTINUATION_V1",
+  "worker_output_policy": "FINITE_WORKER_FRAMES_V1"
+}

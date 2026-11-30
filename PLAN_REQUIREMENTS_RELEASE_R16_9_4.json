@@ -1,0 +1,43 @@
+{
+  "activation": "FRESH_EXPLICIT_OWNER_START;NO_OLD_MISSION_REPLAY",
+  "change_scope": [
+    "STAGED_PLAN_REQUIREMENTS",
+    "MODEL_SELECTED_REGISTERED_CHECKER",
+    "DURABLE_VERIFICATION_WAIT",
+    "PINNED_REVIEW_OBLIGATIONS"
+  ],
+  "compatible_source_baselines": [
+    "R16.9.3"
+  ],
+  "cookie_profile_change": "NONE",
+  "files": {
+    "CHECKPOINT.json": "a66ddf532aac12169534db9ba5da085dd627cca60cdbc3304102032d61f87bef",
+    "README.md": "22fe634e55a7886ba7ce872ec6e05dfbd149bef2372b990029ca1053fa938eea",
+    "docs/R16_9_4_INSTALL_PL.md": "1e866e5f76f9fd379d9e858c3a4feab54936d4f831b7323570bf74488d2670cc",
+    "docs/R16_9_4_PLAN_REQUIREMENTS.md": "471a7797f625b4e4933fe460d79177580eb75b006fb822ecdd49ec0cbb7c1ca7",
+    "pyproject.toml": "fb7732c0d247c2143f90ff59cd833a3d1111ce78b664f0549bb2cf69349c60d5",
+    "reports/r16_9_4/validation.json": "45a649e5d6375cc3a12d3e37c7377d55b99d624cc00905ee1a941097eb232825",
+    "src/lion_studio/canonical_saas.py": "967a9cdc96abdc364c91923f34945e408b528d6189a8cc098e3fbdca2e4dc1f4",
+    "src/lion_studio/development_behavior.py": "e4751c27f81eb4b71c926c1d665fc5fde3b98655109b061eebfcdd5e2445b5fc",
+    "src/lion_studio/development_capabilities.py": "0b63250b85a2ae92eee8008c6f80eef663c883d5c0e6c7f2d1328a45dcd55bf8",
+    "src/lion_studio/development_coordination.py": "065a4fe3feb26be6092c861a8fd4eceae4900470662d060f765675623f65b7b3",
+    "src/lion_studio/development_fleet.py": "d1cbcb520f9260b3bb622094017bc2b1e3546d74fde5bfd67571f0f4f7cd19e9",
+    "src/lion_studio/development_outline.py": "2d4c7fe6beb662dbf5f7b8bc2235bd38c2622bafa3951ca05b5e8020e0a59232",
+    "src/lion_studio/development_plan_requirements.py": "95f801b9270a838c4c24320ca8864a99c6555cbf2ef8a54e6bf9786ecfa38e18",
+    "src/lion_studio/server.py": "1f4dfa2e3b185fc93b40a535aaf4ae21ee303ffa1280c5cab673ccb8a63d0ad2",
+    "tests/fixtures/plan_requirements_r16_9_4.json": "34dff43aef346c4c094be45252a7ac55e9bd483019b5f0f19ad30535868f768a",
+    "tests/test_plan_requirements_chain_r16_9_4.py": "5378134cf4f426c5820b31ba8489f667d460d31a3010379c847fb706d2141fc6",
+    "tests/test_plan_requirements_r16_9_4.py": "753094785435dff5fe48ecd3fe3ab7d0bc1542e9bb372ae220b4d70e0a9bd545"
+  },
+  "installer_model_sends": 0,
+  "local_model_configuration_change": "NONE",
+  "new_live_saas_roundtrip": "NOT_PERFORMED",
+  "old_missions_deleted_or_replayed": false,
+  "qualification": "CAPTURED_FINAL_PLAN;REAL_LOCAL_MISSION_AND_SOURCE_OWNERS;CONTROLLED_MODEL_REPLIES;NOT_NEW_LIVE_SAAS_INFERENCE",
+  "release": "R16.9.4",
+  "required_prior_source_release": "R16.9.3",
+  "runtime_profile_change_from_r16_9_3": "NONE",
+  "schema": "lion.plan-requirements-release/v1",
+  "ui_version": "16.9.4-rc1",
+  "version": "0.16.9.post4"
+}

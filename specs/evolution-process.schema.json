@@ -1,0 +1,129 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:lion:schema:evolution-process:v1",
+  "title": "LION deterministic evolution process v1",
+  "description": "Jawny proces lokalnej symulacji kandydatów i generacji. Etapy nie uruchamiają kodu, AI, testów ani efektów. Wynikiem simulate_process jest lion.evolution-simulation/v1 z effect SIMULATION_ONLY.",
+  "$comment": "validate_process dodatkowo sprawdza tożsamości etapów/portów/mutacji, referencje, zgodność typów i DAG wewnątrz generacji. Feedback przekracza granicę generacji jawnie. Ten schemat nie dowodzi prawdy deklaracji ani istnienia architecture_refs w katalogu. Nie jest wykonywany jako kod.",
+  "type": "object",
+  "required": ["schema", "id", "stages"],
+  "properties": {
+    "schema": {"const": "lion.evolution-process/v1"},
+    "id": {"$ref": "#/$defs/text"},
+    "name": {"type": "string"},
+    "description": {"type": "string"},
+    "stages": {"type": "array", "minItems": 1, "maxItems": 200, "items": {"$ref": "#/$defs/stage"}},
+    "assumptions": {"type": "object", "additionalProperties": {"$ref": "#/$defs/typedAssumption"}},
+    "feedback": {"type": "array", "maxItems": 2000, "items": {"$ref": "#/$defs/feedback"}},
+    "mutations": {"type": "array", "maxItems": 200, "items": {"$ref": "#/$defs/mutation"}},
+    "metadata": {"type": "object", "additionalProperties": true}
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "text": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "contractType": {"$ref": "#/$defs/text", "description": "Typ wbudowany boolean/string/number/integer/object/array/any lub jawna nazwa typu deskryptora, np. lion.candidate/v1. Typ własny oczekuje obiektu JSON albo UNKNOWN."},
+    "typedAssumption": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {"$ref": "#/$defs/contractType"},
+        "value": {"description": "Wartość JSON odpowiadająca typowi. null albo brak oznacza UNKNOWN."},
+        "by_generation": {
+          "type": "object",
+          "propertyNames": {"pattern": "^(?:[1-9]|[1-4][0-9]|50)$"},
+          "additionalProperties": true,
+          "description": "Opcjonalne nadpisanie wartości dla generacji 1..50. Nie jest wykonaniem pomiaru ani testu."
+        }
+      },
+      "additionalProperties": true
+    },
+    "source": {
+      "oneOf": [
+        {"type": "object", "required": ["kind", "name"], "properties": {"kind": {"enum": ["assumption", "feedback", "input"]}, "name": {"$ref": "#/$defs/text"}}, "additionalProperties": true},
+        {"type": "object", "required": ["kind", "stage_id", "output"], "properties": {"kind": {"const": "stage"}, "stage_id": {"$ref": "#/$defs/text"}, "output": {"$ref": "#/$defs/text"}}, "additionalProperties": true},
+        {"type": "object", "required": ["kind", "stage_id"], "properties": {"kind": {"const": "observation"}, "stage_id": {"$ref": "#/$defs/text"}}, "additionalProperties": true},
+        {"type": "object", "required": ["kind"], "properties": {"kind": {"const": "literal"}, "value": {}}, "additionalProperties": true}
+      ]
+    },
+    "input": {
+      "type": "object",
+      "required": ["name", "type", "source"],
+      "properties": {
+        "name": {"$ref": "#/$defs/text"},
+        "type": {"$ref": "#/$defs/contractType"},
+        "required": {"type": "boolean"},
+        "source": {"allOf": [{"$ref": "#/$defs/source"}, {"not": {"properties": {"kind": {"const": "input"}}, "required": ["kind"]}}]}
+      },
+      "additionalProperties": true
+    },
+    "output": {
+      "type": "object",
+      "required": ["name", "type"],
+      "properties": {
+        "name": {"$ref": "#/$defs/text"},
+        "type": {"$ref": "#/$defs/contractType"},
+        "required": {"type": "boolean"},
+        "source": {"$ref": "#/$defs/source"}
+      },
+      "additionalProperties": true,
+      "description": "Wyjście własnego typu bez source tworzy deskryptor symulacji. Wyjście typu prymitywnego bez źródła pozostaje UNKNOWN; silnik nie wymyśla wartości."
+    },
+    "stage": {
+      "type": "object",
+      "required": ["id", "kind"],
+      "properties": {
+        "id": {"$ref": "#/$defs/text"},
+        "name": {"type": "string"},
+        "kind": {"$ref": "#/$defs/text", "description": "Jawna etykieta roli. Wbudowane szczególne zachowania mają hypothesis, verify i evaluate."},
+        "depends_on": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+        "duration": {"type": ["number", "null"], "minimum": 0, "maximum": 1e100, "description": "Deklarowany czas w sekundach. Brak/null pozostawia UNKNOWN."},
+        "inputs": {"type": "array", "maxItems": 2000, "items": {"$ref": "#/$defs/input"}},
+        "outputs": {"type": "array", "maxItems": 2000, "items": {"$ref": "#/$defs/output"}},
+        "gate": {"$ref": "#/$defs/gate"},
+        "architecture_refs": {"type": "array", "items": {"$ref": "#/$defs/text"}},
+        "metadata": {"type": "object", "additionalProperties": true}
+      },
+      "additionalProperties": true
+    },
+    "feedback": {
+      "type": "object",
+      "required": ["name", "from_stage", "output", "type"],
+      "properties": {
+        "name": {"$ref": "#/$defs/text"},
+        "from_stage": {"$ref": "#/$defs/text"},
+        "output": {"$ref": "#/$defs/text"},
+        "type": {"$ref": "#/$defs/contractType"},
+        "initial": {"description": "Surowa wartość JSON odpowiedniego typu dla pierwszej generacji. Brak/null oznacza UNKNOWN."}
+      },
+      "additionalProperties": true
+    },
+    "mutation": {
+      "type": "object",
+      "required": ["id", "priority", "when"],
+      "properties": {
+        "id": {"$ref": "#/$defs/text"},
+        "name": {"type": "string"},
+        "priority": {"type": "number"},
+        "when": {"$ref": "#/$defs/gate"}
+      },
+      "additionalProperties": true,
+      "description": "Wybór modelowy: najwyższy dopuszczalny priorytet, następnie lexical id. UNKNOWN wyższej reguły może zablokować wybór. Nie jest wykonaniem mutacji w repozytorium."
+    },
+    "operand": {
+      "type": "object",
+      "properties": {"assumption": {"$ref": "#/$defs/text"}, "input": {"$ref": "#/$defs/text"}, "value": {}},
+      "oneOf": [{"required": ["assumption"]}, {"required": ["input"]}, {"required": ["value"]}],
+      "additionalProperties": true
+    },
+    "gate": {
+      "oneOf": [
+        {"type": "object", "required": ["op"], "properties": {"op": {"const": "literal"}, "value": {"type": ["boolean", "null"]}}, "additionalProperties": true},
+        {"type": "object", "required": ["op", "name"], "properties": {"op": {"enum": ["assumption", "input"]}, "name": {"$ref": "#/$defs/text"}}, "additionalProperties": true},
+        {"type": "object", "required": ["op", "stage_id", "equals"], "properties": {"op": {"const": "status"}, "stage_id": {"$ref": "#/$defs/text"}, "equals": {"enum": ["COMPLETED", "FAILED", "FALSIFIED", "REJECTED", "BLOCKED", "UNKNOWN"]}}, "additionalProperties": true},
+        {"type": "object", "required": ["op", "arg"], "properties": {"op": {"const": "not"}, "arg": {"$ref": "#/$defs/gate"}}, "additionalProperties": true},
+        {"type": "object", "required": ["op", "args"], "properties": {"op": {"enum": ["and", "or"]}, "args": {"type": "array", "minItems": 1, "maxItems": 32, "items": {"$ref": "#/$defs/gate"}}}, "additionalProperties": true},
+        {"type": "object", "required": ["op", "left", "right"], "properties": {"op": {"enum": ["eq", "ne", "lt", "lte", "gt", "gte"]}, "left": {"$ref": "#/$defs/operand"}, "right": {"$ref": "#/$defs/operand"}}, "additionalProperties": true}
+      ],
+      "description": "Zamknięty zestaw operatorów danych. Kleene TRUE/FALSE/UNKNOWN; limity wykonawcze: głębokość 16 i 256 węzłów."
+    }
+  }
+}

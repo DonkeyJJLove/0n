@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:lion:schema:architecture:v1",
+  "title": "LION architecture catalog v1",
+  "description": "Katalog źródeł i nakładek semantycznych niezależny od ograniczonego widoku lion.polyhedral.studio/v2. Commit i obserwacja dysku są oddzielnymi powierzchniami; null zachowuje brak ustalenia.",
+  "$comment": "Schemat deklaruje kształt. validate_catalog sprawdza również unikalność identyfikatorów, końce relacji, przynależność warstw/repozytoriów, zakresy linii i acykliczne zawieranie. Nie dowodzi prawdy semantycznej, istnienia źródła ani działania runtime. Nie wszystkie ograniczenia JSON Schema są implementowane przez walidator Python; funkcje mają udokumentowany własny zakres.",
+  "type": "object",
+  "required": ["schema", "catalog_id", "name", "repositories", "layers", "nodes", "relations", "processes", "sources", "coverage"],
+  "properties": {
+    "schema": {"const": "lion.architecture/v1"},
+    "catalog_id": {"$ref": "#/$defs/id"},
+    "name": {"$ref": "#/$defs/text"},
+    "revision": {"type": "integer", "minimum": 0},
+    "repositories": {"type": "array", "items": {"$ref": "#/$defs/repository"}},
+    "layers": {"type": "array", "items": {"$ref": "#/$defs/layer"}},
+    "nodes": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+    "relations": {"type": "array", "items": {"$ref": "#/$defs/relation"}},
+    "processes": {"type": "array", "items": {"type": "object", "description": "Jawny proces; lion.evolution-process/v1 opisuje odrębny schemat evolution-process.schema.json.", "additionalProperties": true}},
+    "sources": {"type": "array", "items": {"type": "object", "additionalProperties": true}},
+    "coverage": {"type": "object", "description": "Zakres odczytu, pominięcia, kwalifikacje i luki. Status COMPLETE dotyczy nazwanego zakresu, nie domknięcia semantycznego całej federacji.", "additionalProperties": true},
+    "metadata": {"type": "object", "additionalProperties": true}
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "text": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "id": {"$ref": "#/$defs/text"},
+    "nullableText": {"type": ["string", "null"]},
+    "gitOid": {"type": ["string", "null"], "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+    "path": {"type": "string", "description": "Względna ścieżka POSIX. Pusta ścieżka oznacza korzeń repozytorium. Treść pliku nie jest tu wykonywana."},
+    "source": {
+      "type": "object",
+      "description": "Dokładny lokalizator źródła. Brak commit/blob nie uprawnia do wywnioskowania go z HEAD albo nazwy pliku. local_path może wskazywać materializację o innych bajtach; status/identity wyjaśniają powierzchnię.",
+      "properties": {
+        "repo_id": {"$ref": "#/$defs/nullableText"},
+        "path": {"$ref": "#/$defs/path"},
+        "ref": {"$ref": "#/$defs/nullableText"},
+        "commit": {"$ref": "#/$defs/gitOid"},
+        "tree": {"$ref": "#/$defs/gitOid"},
+        "blob": {"$ref": "#/$defs/gitOid"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "line_start": {"type": ["integer", "null"], "minimum": 1},
+        "line_end": {"type": ["integer", "null"], "minimum": 1},
+        "url": {"$ref": "#/$defs/nullableText"},
+        "local_path": {"$ref": "#/$defs/nullableText"},
+        "status": {"$ref": "#/$defs/nullableText"},
+        "identity": {"$ref": "#/$defs/nullableText"},
+        "local_path_is_snapshot": {"type": "boolean"}
+      },
+      "additionalProperties": true
+    },
+    "repository": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string"},
+        "path": {"$ref": "#/$defs/nullableText"},
+        "local_path": {"$ref": "#/$defs/nullableText"},
+        "remote": {"$ref": "#/$defs/nullableText"},
+        "selected_ref": {"$ref": "#/$defs/nullableText"},
+        "commit": {"$ref": "#/$defs/gitOid"},
+        "tree": {"$ref": "#/$defs/gitOid"},
+        "head": {"$ref": "#/$defs/gitOid"},
+        "status": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "layer": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string"},
+        "dimension": {"type": "string", "description": "Nazwana oś logiczna. Layer nie zastępuje parent_id, osi L0–L6, profilu 14 faset lub poziomu abstrakcji."},
+        "rank": {"type": "integer"},
+        "qualification": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "semantic": {
+      "type": "object",
+      "properties": {
+        "role": {"type": "string"},
+        "qualification": {"type": "string", "description": "Np. SOURCE_DERIVED_DRAFT_REQUIRES_REVIEW, CURATED, STRUCTURAL_ONLY lub DECLARED. Kwalifikacja źródłowa nie jest admission runtime."}
+      },
+      "additionalProperties": true
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "name", "kind"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string"},
+        "kind": {"$ref": "#/$defs/text"},
+        "parent_id": {"type": ["string", "null"]},
+        "layer_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "repository_id": {"type": ["string", "null"]},
+        "path": {"$ref": "#/$defs/path"},
+        "source": {"$ref": "#/$defs/source"},
+        "semantic": {"$ref": "#/$defs/semantic"},
+        "metadata": {"type": "object", "additionalProperties": true}
+      },
+      "additionalProperties": true
+    },
+    "relation": {
+      "type": "object",
+      "required": ["id", "source", "target", "kind"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "source": {"$ref": "#/$defs/id"},
+        "target": {"$ref": "#/$defs/id"},
+        "kind": {"$ref": "#/$defs/text"},
+        "qualification": {"type": "string"},
+        "evidence": {"type": "object", "additionalProperties": true},
+        "metadata": {"type": "object", "additionalProperties": true}
+      },
+      "additionalProperties": true
+    }
+  }
+}

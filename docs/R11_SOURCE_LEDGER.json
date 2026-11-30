@@ -1,0 +1,167 @@
+{
+  "schema": "0n.source-ledger/v1",
+  "observed_date": "2026-10-19",
+  "qualification": "Bounded contract and owner review; peer manifests do not prove running adapters.",
+  "sources": [
+    {
+      "key": "ai_agents",
+      "blob": "bae892726d4ba64bc830d2e5bdd21d13cc9b9328",
+      "url": "https://github.com/DonkeyJJLove/ai_platform/blob/master/AGENTS.md",
+      "coverage": "READ_FOR_THIS_CHANGE"
+    },
+    {
+      "key": "ai_lion_agents",
+      "blob": "b81bf36d2df054bdc3d2a1d2de342b85d10989f3",
+      "url": "https://github.com/DonkeyJJLove/ai_platform/blob/master/LION/AGENTS.md",
+      "coverage": "READ_FOR_THIS_CHANGE"
+    },
+    {
+      "key": "ai_bootstrap",
+      "blob": "7ed5a0d91a0c0d3447fbb1e42c61b3d14e915044",
+      "url": "https://github.com/DonkeyJJLove/ai_platform/blob/master/LION/rag/RAG_BOOTSTRAP.json",
+      "coverage": "READ_FOR_THIS_CHANGE"
+    },
+    {
+      "key": "ai_v15",
+      "blob": "dfafc7b20fc9cb7bc60793679e83cf48ea2d6a68",
+      "url": "https://github.com/DonkeyJJLove/ai_platform/blob/master/LION/architecture/v1_5/README.md",
+      "coverage": "PARTIAL_REVIEW_FULL_BYTES_RETAINED"
+    },
+    {
+      "key": "ai_owners",
+      "blob": "9aeb9f4b58dd86ead8e68cee368bbb7f3f757bac",
+      "url": "https://github.com/DonkeyJJLove/ai_platform/blob/master/LION/architecture/v1_5/semantic_owners.json",
+      "coverage": "READ_FOR_THIS_CHANGE"
+    },
+    {
+      "key": "ai_process",
+      "blob": "18d7602210c2797f988abb4220b51d9d9bf687e4",
+      "url": "https://github.com/DonkeyJJLove/ai_platform/blob/master/LION/architecture/v1_4/LION_PROCESS_CONTRACT_PLANE.md",
+      "coverage": "READ_FOR_THIS_CHANGE"
+    },
+    {
+      "key": "ai_auth",
+      "blob": "b1725c8be5d938a0d4e6107c6b7cd2ff78907c80",
+      "url": "https://github.com/DonkeyJJLove/ai_platform/blob/master/LION/architecture/v1_4/AUTHORIZATION_LIFECYCLE_CONTRACT.json",
+      "coverage": "PARTIAL_REVIEW_FULL_BYTES_RETAINED"
+    },
+    {
+      "key": "chunk_agents",
+      "blob": "4fcafebef11eb45adf502779b2b44b2f4e152e63",
+      "url": "https://github.com/DonkeyJJLove/chunk-chunk/blob/master/AGENTS.md",
+      "coverage": "READ_FOR_THIS_CHANGE"
+    },
+    {
+      "key": "chunk_contract",
+      "blob": "899e478727c3905922c283b52684725caed3b876",
+      "url": "https://github.com/DonkeyJJLove/chunk-chunk/blob/b8327059360b675d01d091d70ef3eaef17ed1972/contracts/process_semantics.py",
+      "coverage": "READ_FOR_THIS_CHANGE"
+    },
+    {
+      "key": "chunk_test",
+      "blob": "b73c328d63bcf65ca161b02a6274ad3256c55292",
+      "url": "https://github.com/DonkeyJJLove/chunk-chunk/blob/b8327059360b675d01d091d70ef3eaef17ed1972/tests/test_process_semantics_contract.py",
+      "coverage": "READ_FOR_THIS_CHANGE"
+    },
+    {
+      "key": "chunk_design",
+      "blob": "fdcc30199c6fadd5900f3b973a7f563769490bf0",
+      "url": "https://github.com/DonkeyJJLove/chunk-chunk/blob/b8327059360b675d01d091d70ef3eaef17ed1972/doc/9D_process_design.md",
+      "coverage": "READ_FOR_THIS_CHANGE"
+    },
+    {
+      "key": "chunk_protocol",
+      "blob": "b79cae3e224d000831959cc47a087698eb1cb527",
+      "url": "https://github.com/DonkeyJJLove/chunk-chunk/blob/b8327059360b675d01d091d70ef3eaef17ed1972/hmk9d_protocol.yaml",
+      "coverage": "PARTIAL_REVIEW_FULL_BYTES_RETAINED"
+    },
+    {
+      "key": "ai_envelope",
+      "blob": "09db4786b08c11218be485335a3f8967325a1788",
+      "url": "https://github.com/DonkeyJJLove/ai_platform/blob/d367e47cf4f72e450cc212908b2cdfed14ceb805/cyber_lion/contracts/communication_envelope.py",
+      "coverage": "READ_FOR_THIS_CHANGE"
+    },
+    {
+      "key": "ai_identity",
+      "blob": "12589535b9ad79186a918967e5452e69ab927084",
+      "url": "https://github.com/DonkeyJJLove/ai_platform/blob/d367e47cf4f72e450cc212908b2cdfed14ceb805/LION/architecture/v1_4/R24_CONVERSATION_IDENTITY_CONTRACT.md",
+      "coverage": "READ_FOR_THIS_CHANGE"
+    },
+    {
+      "key": "ai_invocation",
+      "blob": "f154c1630383c8795a9b03b9126d896493b36d2d",
+      "url": "https://github.com/DonkeyJJLove/ai_platform/blob/d367e47cf4f72e450cc212908b2cdfed14ceb805/cyber_lion/contracts/cognitive_invocation.py",
+      "coverage": "READ_FOR_THIS_CHANGE"
+    },
+    {
+      "key": "r11_chunk_manifest",
+      "blob": "e6ca238e0418b73fb435b7f62447e152827a921d",
+      "url": "https://github.com/DonkeyJJLove/chunk-chunk/blob/b8327059360b675d01d091d70ef3eaef17ed1972/cyber-lion.repository.json",
+      "coverage": "READ_FOR_THIS_CHANGE"
+    },
+    {
+      "key": "r11_federation_as_is",
+      "blob": "aa819d4fb7e6dd988ec8d18ccb4e33c0e63058ed",
+      "url": "https://github.com/DonkeyJJLove/ai_platform/blob/d367e47cf4f72e450cc212908b2cdfed14ceb805/LION/architecture/v1_5/FEDERATED_ARCHITECTURE_AS_IS.md",
+      "coverage": "READ_FOR_THIS_CHANGE"
+    }
+  ],
+  "peer_manifests": [
+    {
+      "repo": "HA2D",
+      "head": "f41cd0f089b714c9474a1f11757fc8c9bbcf1358",
+      "blob": "8051ad1ea531fc1082b48cb132ce0c1dae88e5d8",
+      "url": "https://github.com/DonkeyJJLove/HA2D/blob/f41cd0f089b714c9474a1f11757fc8c9bbcf1358/cyber-lion.repository.json",
+      "coverage": "MANIFEST_READ_ONLY_RUNTIME_NOT_VERIFIED"
+    },
+    {
+      "repo": "SymulacjaKaskadySieciowej",
+      "head": "0a9413f36ee8cf7684bcb77f42abcaffcf59a60d",
+      "blob": "11bd867f068ea7a7342aaf157e3083e9cb294c91",
+      "url": "https://github.com/DonkeyJJLove/SymulacjaKaskadySieciowej/blob/0a9413f36ee8cf7684bcb77f42abcaffcf59a60d/cyber-lion.repository.json",
+      "coverage": "MANIFEST_READ_ONLY_RUNTIME_NOT_VERIFIED"
+    },
+    {
+      "repo": "glitchlab",
+      "head": "0afffd9ac6e0d346735615352fba9a43791cb017",
+      "blob": "a430f65f95174b9f6398ce6262eed77a93a5caf2",
+      "url": "https://github.com/DonkeyJJLove/glitchlab/blob/0afffd9ac6e0d346735615352fba9a43791cb017/cyber-lion.repository.json",
+      "coverage": "MANIFEST_READ_ONLY_RUNTIME_NOT_VERIFIED"
+    },
+    {
+      "repo": "hipotezy_nadawcze_LLM",
+      "head": "25b432b7a57b83e0a97387bce4fce45eab5c15c9",
+      "blob": "9f49ddf4a2d01f45095cca86cfa0ab1c5a12ce52",
+      "url": "https://github.com/DonkeyJJLove/hipotezy_nadawcze_LLM/blob/25b432b7a57b83e0a97387bce4fce45eab5c15c9/cyber-lion.repository.json",
+      "coverage": "MANIFEST_READ_ONLY_RUNTIME_NOT_VERIFIED"
+    },
+    {
+      "repo": "mosaic_lab_pro.py",
+      "head": "94c141c9f0bd8830bb9b93f11561056c629a5607",
+      "blob": "e1683d0cc273b538a97f8694d6feb41e4bcb838b",
+      "url": "https://github.com/DonkeyJJLove/mosaic_lab_pro.py/blob/94c141c9f0bd8830bb9b93f11561056c629a5607/cyber-lion.repository.json",
+      "coverage": "MANIFEST_READ_ONLY_RUNTIME_NOT_VERIFIED"
+    },
+    {
+      "repo": "sbom",
+      "head": "48aab54cc260bfbfea4881f7a6f264caef814440",
+      "blob": "2b198d74092209a02c2c0c89d1131e273b4cb1b6",
+      "url": "https://github.com/DonkeyJJLove/sbom/blob/48aab54cc260bfbfea4881f7a6f264caef814440/cyber-lion.repository.json",
+      "coverage": "MANIFEST_READ_ONLY_RUNTIME_NOT_VERIFIED"
+    },
+    {
+      "repo": "swarm",
+      "head": "91b0a4174300b5efb3e6072b44ad323136a77337",
+      "blob": "fac14b36374eddab25c101aa926e2348df45992d",
+      "url": "https://github.com/DonkeyJJLove/swarm/blob/91b0a4174300b5efb3e6072b44ad323136a77337/cyber-lion.repository.json",
+      "coverage": "MANIFEST_READ_ONLY_RUNTIME_NOT_VERIFIED"
+    },
+    {
+      "repo": "writeups",
+      "head": "89348cf0235e3771e4a5e69bdb1fb22bd6a6e5f8",
+      "blob": "37db42e93a1e4014ad0ec5d65e0bf1cd0647665c",
+      "url": "https://github.com/DonkeyJJLove/writeups/blob/89348cf0235e3771e4a5e69bdb1fb22bd6a6e5f8/cyber-lion.repository.json",
+      "coverage": "MANIFEST_READ_ONLY_RUNTIME_NOT_VERIFIED"
+    }
+  ]
+}

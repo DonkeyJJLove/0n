@@ -1,0 +1,23 @@
+{
+  "files": {
+    "src/lion_studio/web/app.js": "c61ca8962376df7de2a72efd8ed1f061fc1d3166e10e71a088e59be74b5785bb",
+    "src/lion_studio/web/modeling-actions.js": "fc898f170044d01c35f84908ea1e72a38ae2bff74cad1f4e27ac4771b24584de",
+    "src/lion_studio/web/self-model.css": "9444fc6b87c3c95b449d505eed433f9d247fb35f9e4b8ac88795f634baa5e20d",
+    "src/lion_studio/web/self-model.js": "8b4d0dd28c002c0855d042693d56ad9aff34f2835c3dc4c0096500e45c0e70a9",
+    "tests/fixtures/modeling_actions_r13_ui2.cjs": "08282abe3571fc7659c24366d70403a14d6dfea12495577df5b1a2a9b197bee4",
+    "tests/fixtures/r13_self_model_ui.cjs": "323e3a4c3d489d7bbe4b69b11296437d9681cac0d405556feb4e58cf595910d5",
+    "tests/test_modeling_actions_ui_r13_2.py": "fe3a2081708e05574347315a4211b46767f7faa50a03420ff9599c66eb6789ff",
+    "tests/test_self_model_ui_r13.py": "af6e1d3c2faeb093b4a545da89b2a5df69db65107e9fa1337949b177d755b66f"
+  },
+  "http_version": "13.0-rc1",
+  "patch_id": "UI_IDENTITY_R13_2",
+  "private_state_migration": "NONE",
+  "requires_version": "0.13.0rc1",
+  "saas_messages_sent_by_installer": 0,
+  "schema": "lion.ui-identity-correction/v1",
+  "scope": "Compact UI action placement, close control and stable artifact identity across views, with regression fixtures",
+  "supported_baselines": [
+    "R13_RC1",
+    "R13_1"
+  ]
+}

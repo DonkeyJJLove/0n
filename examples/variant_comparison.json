@@ -1,0 +1,364 @@
+{
+  "operation": "architecture.compare",
+  "arguments": {
+    "base_project": {
+      "project_id": "experiment:base",
+      "name": "Model bazowy",
+      "revision": 1,
+      "artifacts": [
+        {
+          "id": "component",
+          "name": "Komponent",
+          "kind": "component",
+          "parameters": {
+            "load": {
+              "type": "number",
+              "value": 4,
+              "unit": "s"
+            }
+          },
+          "tiles": [
+            {
+              "id": "public-input",
+              "face": "input",
+              "role": "accept_work",
+              "ports": [
+                {
+                  "id": "load-port",
+                  "direction": "in",
+                  "type": "number",
+                  "parameter": "load",
+                  "unit": "s",
+                  "capacity": 1,
+                  "schema_ref": "contract:load/v1",
+                  "metadata": {
+                    "core_api": {
+                      "provider_ref": "algorithm.simulate",
+                      "contract_ref": "lion.algorithm-simulation/v1"
+                    }
+                  },
+                  "name": "Port"
+                }
+              ],
+              "label": "Płytka",
+              "description": ""
+            }
+          ],
+          "parent_id": null,
+          "revision": 1,
+          "description": "",
+          "owner_ref": "",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "size": 1,
+          "axes": {
+            "evidence": "DECLARED",
+            "materialization": "DESIGN",
+            "currentness": "UNVERIFIED",
+            "plane": "SEM",
+            "detail": "L1",
+            "temporal": "PRESENT",
+            "domain": ""
+          },
+          "metadata": {},
+          "sources": []
+        }
+      ],
+      "relations": [],
+      "metadata": {
+        "camera": {
+          "azimuth": 0
+        }
+      },
+      "schema": "lion.polyhedral.studio/v2",
+      "frame": {
+        "id": "lion.frame.design",
+        "version": "2.0",
+        "description": "",
+        "assumptions": [],
+        "metadata": {}
+      },
+      "groups": [],
+      "relation_types": [
+        {
+          "id": "dataflow",
+          "label": "dataflow",
+          "description": ""
+        },
+        {
+          "id": "exposes",
+          "label": "exposes",
+          "description": ""
+        },
+        {
+          "id": "related_to",
+          "label": "related_to",
+          "description": ""
+        }
+      ]
+    },
+    "variants": [
+      {
+        "id": "move-only",
+        "title": "move-only",
+        "project": {
+          "project_id": "experiment:base",
+          "name": "Model bazowy",
+          "revision": 1,
+          "artifacts": [
+            {
+              "id": "component",
+              "name": "Komponent",
+              "kind": "component",
+              "parameters": {
+                "load": {
+                  "type": "number",
+                  "value": 4,
+                  "unit": "s"
+                }
+              },
+              "tiles": [
+                {
+                  "id": "public-input",
+                  "face": "input",
+                  "role": "accept_work",
+                  "ports": [
+                    {
+                      "id": "load-port",
+                      "direction": "in",
+                      "type": "number",
+                      "parameter": "load",
+                      "unit": "s",
+                      "capacity": 1,
+                      "schema_ref": "contract:load/v1",
+                      "metadata": {
+                        "core_api": {
+                          "provider_ref": "algorithm.simulate",
+                          "contract_ref": "lion.algorithm-simulation/v1"
+                        }
+                      },
+                      "name": "Port"
+                    }
+                  ],
+                  "label": "Płytka",
+                  "description": ""
+                }
+              ],
+              "parent_id": null,
+              "revision": 1,
+              "description": "",
+              "owner_ref": "",
+              "position": [
+                6,
+                0,
+                -4
+              ],
+              "size": 1,
+              "axes": {
+                "evidence": "DECLARED",
+                "materialization": "DESIGN",
+                "currentness": "UNVERIFIED",
+                "plane": "SEM",
+                "detail": "L1",
+                "temporal": "PRESENT",
+                "domain": ""
+              },
+              "metadata": {},
+              "sources": []
+            }
+          ],
+          "relations": [],
+          "metadata": {
+            "camera": {
+              "azimuth": 1.25,
+              "distance": 18
+            }
+          },
+          "schema": "lion.polyhedral.studio/v2",
+          "frame": {
+            "id": "lion.frame.design",
+            "version": "2.0",
+            "description": "",
+            "assumptions": [],
+            "metadata": {}
+          },
+          "groups": [],
+          "relation_types": [
+            {
+              "id": "dataflow",
+              "label": "dataflow",
+              "description": ""
+            },
+            {
+              "id": "exposes",
+              "label": "exposes",
+              "description": ""
+            },
+            {
+              "id": "related_to",
+              "label": "related_to",
+              "description": ""
+            }
+          ]
+        }
+      },
+      {
+        "id": "port-counterexample",
+        "title": "port-counterexample",
+        "project": {
+          "project_id": "experiment:base",
+          "name": "Model bazowy",
+          "revision": 1,
+          "artifacts": [
+            {
+              "id": "component",
+              "name": "Komponent",
+              "kind": "component",
+              "parameters": {
+                "load": {
+                  "type": "number",
+                  "value": 4,
+                  "unit": "s"
+                }
+              },
+              "tiles": [
+                {
+                  "id": "public-input",
+                  "face": "input",
+                  "role": "accept_work",
+                  "ports": [
+                    {
+                      "id": "load-port",
+                      "direction": "out",
+                      "type": "number",
+                      "parameter": "load",
+                      "unit": "s",
+                      "capacity": 1,
+                      "schema_ref": "contract:load/v1",
+                      "metadata": {
+                        "core_api": {
+                          "provider_ref": "algorithm.simulate",
+                          "contract_ref": "lion.algorithm-simulation/v1"
+                        }
+                      },
+                      "name": "Port"
+                    }
+                  ],
+                  "label": "Płytka",
+                  "description": ""
+                }
+              ],
+              "parent_id": null,
+              "revision": 1,
+              "description": "",
+              "owner_ref": "",
+              "position": [
+                0,
+                0,
+                0
+              ],
+              "size": 1,
+              "axes": {
+                "evidence": "DECLARED",
+                "materialization": "DESIGN",
+                "currentness": "UNVERIFIED",
+                "plane": "SEM",
+                "detail": "L1",
+                "temporal": "PRESENT",
+                "domain": ""
+              },
+              "metadata": {},
+              "sources": []
+            }
+          ],
+          "relations": [],
+          "metadata": {
+            "camera": {
+              "azimuth": 0
+            }
+          },
+          "schema": "lion.polyhedral.studio/v2",
+          "frame": {
+            "id": "lion.frame.design",
+            "version": "2.0",
+            "description": "",
+            "assumptions": [],
+            "metadata": {}
+          },
+          "groups": [],
+          "relation_types": [
+            {
+              "id": "dataflow",
+              "label": "dataflow",
+              "description": ""
+            },
+            {
+              "id": "exposes",
+              "label": "exposes",
+              "description": ""
+            },
+            {
+              "id": "related_to",
+              "label": "related_to",
+              "description": ""
+            }
+          ]
+        }
+      }
+    ],
+    "criteria": [
+      {
+        "id": "model-valid",
+        "title": "Poprawna struktura",
+        "kind": "valid_model",
+        "scope": {},
+        "assumptions": [
+          "Walidacja modelu nie dowodzi działania runtime"
+        ],
+        "evidence_refs": []
+      },
+      {
+        "id": "contract-stable",
+        "title": "Stabilny publiczny interfejs",
+        "kind": "public_contract_preserved",
+        "scope": {
+          "artifact_ids": [
+            "component"
+          ]
+        },
+        "assumptions": [],
+        "evidence_refs": []
+      },
+      {
+        "id": "load-nonnegative",
+        "title": "Nieujemna wartość modelowa",
+        "kind": "parameter_gate",
+        "scope": {
+          "artifact_ids": [
+            "component"
+          ]
+        },
+        "assumptions": [
+          "Wartość zadeklarowana w modelu, bez obserwacji runtime"
+        ],
+        "evidence_refs": [],
+        "gate": {
+          "op": "gte",
+          "left": {
+            "artifact_id": "component",
+            "parameter": "load"
+          },
+          "right": {
+            "value": 0,
+            "type": "number",
+            "unit": "s"
+          }
+        }
+      }
+    ],
+    "expected_criteria_digest": "8033fd1816f2c4f0d42516d6cdb3e40f0f4c41d1a217f4908e0cea6c585c57ee"
+  }
+}

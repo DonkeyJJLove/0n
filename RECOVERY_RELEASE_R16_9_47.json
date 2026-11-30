@@ -1,0 +1,44 @@
+{
+  "activation": "EXPLICIT_BOUND_GOAL_PROGRAM_THEN_START;GOAL_OBLIGATIONS_V1_WITHIN_FIXED_GLOBAL_BUDGET",
+  "changes": [
+    "Small typed PLAN_REVIEW for both providers instead of general action generation",
+    "Owner-bound PLAN_REPAIR short addresses, partial patches, atomic additions and supersession with retained history",
+    "Exact kind-specific field diagnostics and rejected-proposal feedback reach the next repair invocation",
+    "Fresh plan review and frozen operator evidence survive model classification corrections",
+    "Old source read is not injected into later phases after construction; explicit new reads stay literal",
+    "Verification role factors duplicated metadata while preserving its exact generation grammar"
+  ],
+  "main_sha256": "3fd0c7962632dbd81e44e754258d6982f53e4b7e77375d7ca78bf267f44e4c2d",
+  "model_configuration_changed": false,
+  "new_live_saas_roundtrip": "DELIVERY_VERIFIED;GOAL_ACCEPTANCE_FAILED",
+  "old_missions_deleted_or_replayed": false,
+  "preserved_observed_launcher_sha256": "42a02ca3d15baba14485e54e769fe0ee41912cd942c569bb20a33feba42eb316",
+  "profile_digest": "4f52e20635343a0cfa79e968be2946cf1e153419c62c1372d8e2058a13f8e032",
+  "program_deadlines_extended": false,
+  "release": "R16.9.47",
+  "required_prior_source_releases": [
+    "R16.9.46"
+  ],
+  "schema": "lion.adaptive-problem-loop-upgrade/v1",
+  "source_changes": {
+    "src/lion_studio/problem_agenda.py": "3af366a8e11b79496a5f39777b29f565a64bf185b33d5ca353ad7d68e690486c",
+    "src/lion_studio/problem_context.py": "91bb8e1bcef1b8986cf0331d8ad5879ae5ae34ff81bb74157b34961f8aeb414d",
+    "src/lion_studio/problem_kernel.py": "e2f5abbdaec6403264967bcf3ae84e8e3d169dbf6c0d085f9c1ce16b83a77569",
+    "src/lion_studio/problem_plan_review.py": "1ee46985f20cf2ccdb69cd00b473a81a5134fa5c3e2807fafbc247ea72bc8ba7",
+    "src/lion_studio/problem_plan_revision.py": "4ac6015c601aad36e0e7b5bf146a7a8c396385609ea9f39e94f15769ddbc3a5c",
+    "src/lion_studio/problem_prompt_view.py": "33753f84bcb065ecb35e1d4a57e1934c38ad3e807aebe72a7ec105450a5989bb",
+    "src/lion_studio/problem_reconnaissance.py": "fd7815de2accaf92ad972a1fcd36b391c2ce0c9de46f0b598f8c1ac5451d879c",
+    "src/lion_studio/problem_recovery.py": "c3ab88d6d6053fb33da993b82f1f171afe2fb23b147de97626a180177084f934",
+    "src/lion_studio/problem_solving.py": "d011676e372c9fc7ba682a7d09b4b744aa6a097a85ce7c40ef5eb6282783c0b7",
+    "src/lion_studio/runtime_bridge.py": "d49d0ec11decd54bb671574ea66d69a2da1e0624850f37d77d71254e0002d08a",
+    "src/lion_studio/server.py": "4621dc9cb8e2567ba55a69c41b652f93b85d7946a649b1bae9c7a7f9011c2715",
+    "tests/test_problem_bound_plan_revision_r16_9_47.py": "77135b27f369d66b88ccbda50520f0677a522bbae41420957b7168a30af70aa9",
+    "tests/test_problem_decision_carrier_r16_9_33.py": "c2d0067b12ed4f9ac7821ac7f4efba32f19e2a9970e8b28f4f80a5e5ff32fcb3",
+    "tests/test_problem_materialization_readiness_r16_9_40.py": "d6561e9b9a40d85bd47164275ddae21fb6dc1228c9af508b9440f9fc39ce33a9",
+    "tests/test_problem_plan_assessment_r16_9_39.py": "4885ef82c0ac517e50a46edc1c74f9f4ef0cf03c6129c20b1e18a9c09c1bfc34",
+    "tests/test_problem_plan_review_r16_9_30.py": "0368ab9d797c0957ab8d435e0163b4dafcf8e0132f12794707f04022560a8cf8",
+    "tests/test_problem_reconnaissance_r16_9_31.py": "cba39ae1d44e9d5e8e5a23925697dfc79328b0344bcc4633e2b97f40e9c3696e",
+    "tests/test_problem_verification_projection_r16_9_47.py": "39ac5c6e72861d041555309bfbc2e9015cf1b36f6d035f2ea392d4779f904317"
+  },
+  "version": "0.16.9.post47"
+}

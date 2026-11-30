@@ -1,0 +1,70 @@
+{
+  "schema": "lion.studio-lpcl-compiler-provenance/v1",
+  "repository": "DonkeyJJLove/ai_platform",
+  "commit": "d367e47cf4f72e450cc212908b2cdfed14ceb805",
+  "license": "Apache-2.0",
+  "license_file": "LPCL_VENDOR_LICENSE.txt",
+  "notice": "Root upstream NOTICE file was absent (GitHub 404 at pinned commit). Existing file notices retained.",
+  "compile_only": false,
+  "authority_effect": "NONE",
+  "runtime_effect": "NONE",
+  "files": [
+    {
+      "filename": "canonical_run.py",
+      "upstream_blob_sha1": "2b3956594712f6a9e7717c91addd6693f28ff377",
+      "source_url": "https://github.com/DonkeyJJLove/ai_platform/blob/d367e47cf4f72e450cc212908b2cdfed14ceb805/cyber_lion/process_language/canonical_run.py",
+      "modified": true,
+      "modification": "Imports relocated to private package; no compiler logic changed.",
+      "upstream_sha256": "8e66b0f59d7eb4a520da8f4694ec680e8a933599e1aa2ed84ae1420f5a4df33d",
+      "vendored_sha256": "0718e27b5b7263683884981be5fce8709762c4cf3b5adb40959874dcb629be88"
+    },
+    {
+      "filename": "process_ir.py",
+      "upstream_blob_sha1": "67ed81ecbdf97c7dc6eba42a7a6e246f02d1bac6",
+      "source_url": "https://github.com/DonkeyJJLove/ai_platform/blob/d367e47cf4f72e450cc212908b2cdfed14ceb805/cyber_lion/contracts/process_ir.py",
+      "modified": false,
+      "modification": "Unmodified upstream source.",
+      "upstream_sha256": "be76382240e6ac0f874e122583a12340c5f92d0a92c3ced3ca6e9e23e3297529",
+      "vendored_sha256": "be76382240e6ac0f874e122583a12340c5f92d0a92c3ced3ca6e9e23e3297529"
+    },
+    {
+      "filename": "phase_execution_contract.py",
+      "upstream_blob_sha1": "8751438ed73a4b849865adfaa24305862edeba58",
+      "source_url": "https://github.com/DonkeyJJLove/ai_platform/blob/d367e47cf4f72e450cc212908b2cdfed14ceb805/cyber_lion/contracts/phase_execution_contract.py",
+      "modified": false,
+      "modification": "Unmodified upstream source.",
+      "upstream_sha256": "2fdb1d0443bca3cd2f216338aa5d8f09febe9d6c9f35e562c24b3799cd36ecb6",
+      "vendored_sha256": "2fdb1d0443bca3cd2f216338aa5d8f09febe9d6c9f35e562c24b3799cd36ecb6"
+    },
+    {
+      "filename": "fleet_mission.py",
+      "upstream_blob_sha1": "df7af295446a16827cc5331161f4243b1985e99a",
+      "source_url": "https://github.com/DonkeyJJLove/ai_platform/blob/d367e47cf4f72e450cc212908b2cdfed14ceb805/cyber_lion/process_language/fleet_mission.py",
+      "modified": false,
+      "modification": "Unmodified upstream source.",
+      "upstream_sha256": "a7219b93c0337409aa37919244551c7d07998fb18df4ddd6286c6f40af5d3078",
+      "vendored_sha256": "a7219b93c0337409aa37919244551c7d07998fb18df4ddd6286c6f40af5d3078"
+    },
+    {
+      "filename": "execution_driver.py",
+      "upstream_blob_sha1": "bf3d506a3228087bb337e4ddeb2d8ed3b294591b",
+      "source_url": "https://github.com/DonkeyJJLove/ai_platform/blob/d367e47cf4f72e450cc212908b2cdfed14ceb805/cyber_lion/mission_control/execution_driver.py",
+      "modified": false,
+      "modification": "Unmodified upstream source; execution driver called only by explicit bounded Help service adapter.",
+      "upstream_sha256": "b666feb64277895b1861ab341caae1aa0acc09d463e396c75e5aa8797746dd5f",
+      "vendored_sha256": "b666feb64277895b1861ab341caae1aa0acc09d463e396c75e5aa8797746dd5f",
+      "consumer": "lion_studio.help_mission"
+    },
+    {
+      "filename": "execution_driver_contract.py",
+      "upstream_blob_sha1": "7f822ddf0d05c7b529188f61159b0d0201a4f7aa",
+      "source_url": "https://github.com/DonkeyJJLove/ai_platform/blob/d367e47cf4f72e450cc212908b2cdfed14ceb805/cyber_lion/mission_control/execution_driver_contract.py",
+      "modified": false,
+      "modification": "Unmodified upstream source; execution driver called only by explicit bounded Help service adapter.",
+      "upstream_sha256": "aa5c7390960c835968b72eb28be76b8e2e5d0e83bc9d66fe01fdc5bd13f79821",
+      "vendored_sha256": "aa5c7390960c835968b72eb28be76b8e2e5d0e83bc9d66fe01fdc5bd13f79821",
+      "consumer": "lion_studio.help_mission"
+    }
+  ],
+  "consumer_scope": "Canonical compiler plus pinned execution driver used by explicit Help phases; no autonomous scheduler, global registration or authority owner."
+}

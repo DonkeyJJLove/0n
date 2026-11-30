@@ -1,0 +1,16 @@
+{
+  "schema": "lion.studio-worker-compute/v1",
+  "workers": [
+    {
+      "worker_ref": "worker.json.local",
+      "origin": "http://127.0.0.1:18991",
+      "contract_ref": "lion.studio-worker-compute/v1",
+      "capabilities": [
+        "json.digest",
+        "json.inspect",
+        "graph.analyze"
+      ],
+      "timeout_seconds": 10
+    }
+  ]
+}

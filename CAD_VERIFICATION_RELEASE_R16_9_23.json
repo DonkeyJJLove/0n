@@ -1,0 +1,39 @@
+{
+  "activation": "EXPLICIT_CHECKER_PROGRAM_THEN_SEPARATE_START;NEW_REPAIR_PROGRAM_AFTER_FAILED_CASES",
+  "changes": [
+    "REGISTERED_NATIVE_CAD_CHECKER",
+    "EXPLICIT_SCOPED_CHECKER_SELECTION",
+    "EXACT_CANDIDATE_SOURCE_AND_ENGINE_EVIDENCE",
+    "FAILURE_BEFORE_REPEATED_SAAS_REVIEW",
+    "MEASURED_FAILURE_HANDOFF_TO_NEW_PROPOSAL",
+    "FINITE_DUPLICATE_EVIDENCE_GUARD",
+    "HONEST_CSS_STATIC_QUALIFICATION"
+  ],
+  "main_sha256": "3fd0c7962632dbd81e44e754258d6982f53e4b7e77375d7ca78bf267f44e4c2d",
+  "model_configuration_changed": false,
+  "new_live_saas_roundtrip": "NOT_VERIFIED",
+  "old_missions_deleted_or_replayed": false,
+  "preserved_observed_launcher_sha256": "42a02ca3d15baba14485e54e769fe0ee41912cd942c569bb20a33feba42eb316",
+  "profile_digest": "4f52e20635343a0cfa79e968be2946cf1e153419c62c1372d8e2058a13f8e032",
+  "program_deadlines_extended": false,
+  "release": "R16.9.23",
+  "required_prior_source_release": "R16.9.22",
+  "schema": "lion.cad-native-verification-upgrade/v1",
+  "source_changes": {
+    "src/lion_studio/data/cad-verification-fixture.js": "80379cc7e9e6a1bde607a60151c8bea5f28b86ca010afa084ec2a419ee369320",
+    "src/lion_studio/data/cad-verification-main.cjs": "b7f29b676832b0a4d277fa0000dbf21c841d3996e5679603f732ba6bedfc57d1",
+    "src/lion_studio/development_behavior.py": "3f80b45becba3f43ed488ebe168e82032ff53695cd2a84cb7ffbdd3b49012e7e",
+    "src/lion_studio/development_cad_verification.py": "fffa97c6dadb9bf00f4c2cc876dc77b91b4845b3438cd8dc114d38c36e35ca28",
+    "src/lion_studio/development_capabilities.py": "b6282f67152ca9f900aa87f268cc033c16929f090d6e0c06f684b4efb6a58513",
+    "src/lion_studio/development_coordination.py": "9f793cba718e50c1d32896896966933ea0f6d58ec88c01672ffd4739bb2fcf8d",
+    "src/lion_studio/development_fleet.py": "2536e5928789e7524cedf6e7adb6b2d857d984aa038c2f49810d46cc8c2ee5fb",
+    "src/lion_studio/development_verification.py": "f27e94c7704b4a2f8c5e078eb2f85ec55fb9036038deac49c5a37e2ecd4269ae",
+    "src/lion_studio/development_verification_continuation.py": "86fb7bb123132f80c3e094870c0b008e9754d195e281d3c6c4180ab56c8328fd",
+    "src/lion_studio/web/branch-development.js": "adb219caaf0ab349fcae4915c3f01f799723fe7f4c24104355de1dbb9a91f1f6",
+    "tests/fixtures/cad_verification_ui_r16_9_23.cjs": "9f90885a72cb73cf86e6a0e81e5dc9e3bdf98949e39719748a89a64a264ccb8d",
+    "tests/test_cad_continuation_r16_9_23.py": "a29a9e60b3451d05700817c57b3b17803c1f3bdea1e54b8a3bbcee56067a85ee",
+    "tests/test_cad_verification_r16_9_23.py": "4353fac6a917bbcab9ade8258a2420d0e612b7a6d520e1956ee099c07e76fbfd",
+    "tests/test_cad_verification_ui_r16_9_23.py": "53064d956bb2dc6477a88aaa27c1d87444fb826f543fcca65a87f842dd1878fd"
+  },
+  "version": "0.16.9.post23"
+}

@@ -1,0 +1,40 @@
+{
+  "schema": "lion.studio-communication-plan/v1",
+  "request_id": "example-operator-compare-r9",
+  "source": {
+    "artifact_id": "urn:0n:studio:operator",
+    "port": "communication"
+  },
+  "message": "Oceń opisany artefakt. Wskaż istniejące kontrakty, brakujące wejścia i ograniczony plan kolejnego przyrostu. Nie deklaruj wykonania zmian.",
+  "context": {
+    "qualification": "OPERATOR_SUPPLIED_EXAMPLE",
+    "artifact_description": "Tu wstaw opis lub odczytany fragment źródła, wraz z repo/ref/plik i zakresem odczytu."
+  },
+  "semantic9d": {
+    "T": null,
+    "S": null,
+    "R": null,
+    "E": null,
+    "I": null,
+    "F": null,
+    "A": null,
+    "P": null,
+    "D": null
+  },
+  "aggregation": "ALL",
+  "output_language": "pl",
+  "legs": [
+    {
+      "leg_id": "local-architect",
+      "kind": "DRONE",
+      "route": "LOCAL",
+      "profile_ref": "drone.architect@1"
+    },
+    {
+      "leg_id": "saas-verifier",
+      "kind": "DRONE",
+      "route": "SAAS",
+      "profile_ref": "drone.verifier@1"
+    }
+  ]
+}

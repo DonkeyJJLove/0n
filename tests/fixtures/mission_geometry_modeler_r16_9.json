@@ -1,0 +1,447 @@
+{
+  "source": {
+    "path": "src/lion_studio/web/renderer.js",
+    "sha256": "656637508935af555c66af1dca0478dadf215ca8d838d91b6da93f469f6377e2",
+    "read_range": [
+      1,
+      35
+    ]
+  },
+  "geometry": {
+    "profile": "truncated-octahedron-14",
+    "vertices": [
+      [
+        -2,
+        -1,
+        0
+      ],
+      [
+        -2,
+        0,
+        -1
+      ],
+      [
+        -2,
+        0,
+        1
+      ],
+      [
+        -2,
+        1,
+        0
+      ],
+      [
+        -1,
+        -2,
+        0
+      ],
+      [
+        -1,
+        0,
+        -2
+      ],
+      [
+        -1,
+        0,
+        2
+      ],
+      [
+        -1,
+        2,
+        0
+      ],
+      [
+        0,
+        -2,
+        -1
+      ],
+      [
+        0,
+        -2,
+        1
+      ],
+      [
+        0,
+        -1,
+        -2
+      ],
+      [
+        0,
+        -1,
+        2
+      ],
+      [
+        0,
+        1,
+        -2
+      ],
+      [
+        0,
+        1,
+        2
+      ],
+      [
+        0,
+        2,
+        -1
+      ],
+      [
+        0,
+        2,
+        1
+      ],
+      [
+        1,
+        -2,
+        0
+      ],
+      [
+        1,
+        0,
+        -2
+      ],
+      [
+        1,
+        0,
+        2
+      ],
+      [
+        1,
+        2,
+        0
+      ],
+      [
+        2,
+        -1,
+        0
+      ],
+      [
+        2,
+        0,
+        -1
+      ],
+      [
+        2,
+        0,
+        1
+      ],
+      [
+        2,
+        1,
+        0
+      ]
+    ],
+    "faces": [
+      {
+        "face_id": "identity",
+        "normal": [
+          1,
+          0,
+          0
+        ],
+        "offset": 2,
+        "vertices": [
+          22,
+          20,
+          21,
+          23
+        ],
+        "shape": "square",
+        "centroid": [
+          2,
+          0,
+          0
+        ]
+      },
+      {
+        "face_id": "contract",
+        "normal": [
+          -1,
+          0,
+          0
+        ],
+        "offset": 2,
+        "vertices": [
+          1,
+          0,
+          2,
+          3
+        ],
+        "shape": "square",
+        "centroid": [
+          -2,
+          0,
+          0
+        ]
+      },
+      {
+        "face_id": "boundary",
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "offset": 2,
+        "vertices": [
+          14,
+          7,
+          15,
+          19
+        ],
+        "shape": "square",
+        "centroid": [
+          0,
+          2,
+          0
+        ]
+      },
+      {
+        "face_id": "provenance",
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "offset": 2,
+        "vertices": [
+          9,
+          4,
+          8,
+          16
+        ],
+        "shape": "square",
+        "centroid": [
+          0,
+          -2,
+          0
+        ]
+      },
+      {
+        "face_id": "lifecycle",
+        "normal": [
+          0,
+          0,
+          1
+        ],
+        "offset": 2,
+        "vertices": [
+          13,
+          6,
+          11,
+          18
+        ],
+        "shape": "square",
+        "centroid": [
+          0,
+          0,
+          2
+        ]
+      },
+      {
+        "face_id": "observability",
+        "normal": [
+          0,
+          0,
+          -1
+        ],
+        "offset": 2,
+        "vertices": [
+          10,
+          5,
+          12,
+          17
+        ],
+        "shape": "square",
+        "centroid": [
+          0,
+          0,
+          -2
+        ]
+      },
+      {
+        "face_id": "input",
+        "normal": [
+          -1,
+          -1,
+          -1
+        ],
+        "offset": 3,
+        "vertices": [
+          8,
+          4,
+          0,
+          1,
+          5,
+          10
+        ],
+        "shape": "hexagon",
+        "centroid": [
+          -1,
+          -1,
+          -1
+        ]
+      },
+      {
+        "face_id": "output",
+        "normal": [
+          1,
+          1,
+          1
+        ],
+        "offset": 3,
+        "vertices": [
+          19,
+          15,
+          13,
+          18,
+          22,
+          23
+        ],
+        "shape": "hexagon",
+        "centroid": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "face_id": "context",
+        "normal": [
+          -1,
+          -1,
+          1
+        ],
+        "offset": 3,
+        "vertices": [
+          6,
+          2,
+          0,
+          4,
+          9,
+          11
+        ],
+        "shape": "hexagon",
+        "centroid": [
+          -1,
+          -1,
+          1
+        ]
+      },
+      {
+        "face_id": "knowledge",
+        "normal": [
+          1,
+          1,
+          -1
+        ],
+        "offset": 3,
+        "vertices": [
+          21,
+          17,
+          12,
+          14,
+          19,
+          23
+        ],
+        "shape": "hexagon",
+        "centroid": [
+          1,
+          1,
+          -1
+        ]
+      },
+      {
+        "face_id": "cognition",
+        "normal": [
+          -1,
+          1,
+          -1
+        ],
+        "offset": 3,
+        "vertices": [
+          12,
+          5,
+          1,
+          3,
+          7,
+          14
+        ],
+        "shape": "hexagon",
+        "centroid": [
+          -1,
+          1,
+          -1
+        ]
+      },
+      {
+        "face_id": "composition",
+        "normal": [
+          1,
+          -1,
+          1
+        ],
+        "offset": 3,
+        "vertices": [
+          18,
+          11,
+          9,
+          16,
+          20,
+          22
+        ],
+        "shape": "hexagon",
+        "centroid": [
+          1,
+          -1,
+          1
+        ]
+      },
+      {
+        "face_id": "routing",
+        "normal": [
+          -1,
+          1,
+          1
+        ],
+        "offset": 3,
+        "vertices": [
+          7,
+          3,
+          2,
+          6,
+          13,
+          15
+        ],
+        "shape": "hexagon",
+        "centroid": [
+          -1,
+          1,
+          1
+        ]
+      },
+      {
+        "face_id": "evolution",
+        "normal": [
+          1,
+          -1,
+          -1
+        ],
+        "offset": 3,
+        "vertices": [
+          20,
+          16,
+          8,
+          10,
+          17,
+          21
+        ],
+        "shape": "hexagon",
+        "centroid": [
+          1,
+          -1,
+          -1
+        ]
+      }
+    ]
+  }
+}

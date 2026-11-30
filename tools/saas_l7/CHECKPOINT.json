@@ -1,0 +1,12 @@
+{
+  "status": "REFERENCE_CORE_TESTED_NOT_INTEGRATED",
+  "delta": [
+    "durable SQLite exchange kernel",
+    "passive Electron network tap",
+    "bounded SSE framing",
+    "15 focused tests",
+    "full integration design"
+  ],
+  "next_step": "Integrate passive observer into one qualified owner-session composition root; observe exact authorized request, derive decoder/readback from actual service response; do not replay old messages",
+  "runtime_complete": false
+}

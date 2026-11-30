@@ -1,0 +1,238 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "changes": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "maxLength": 100000,
+            "type": "string"
+          },
+          "expected_sha256": {
+            "maxLength": 64,
+            "minLength": 64,
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "expected_sha256",
+          "content"
+        ],
+        "type": "object"
+      },
+      "maxItems": 16,
+      "type": "array"
+    },
+    "schema": {
+      "enum": [
+        "lion.fleet-implementation-plan/v1"
+      ],
+      "type": "string"
+    },
+    "steps": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "depends_on": {
+            "items": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "description": {
+            "maxLength": 12000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "source_refs": {
+            "items": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "target_refs": {
+            "items": {
+              "maxLength": 1000,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 250,
+            "minLength": 1,
+            "type": "string"
+          },
+          "verification": {
+            "items": {
+              "maxLength": 12000,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "description",
+          "target_refs",
+          "source_refs",
+          "depends_on",
+          "verification"
+        ],
+        "type": "object"
+      },
+      "maxItems": 32,
+      "type": "array"
+    },
+    "summary": {
+      "maxLength": 12000,
+      "minLength": 1,
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 250,
+      "minLength": 1,
+      "type": "string"
+    },
+    "unknowns": {
+      "items": {
+        "maxLength": 12000,
+        "type": "string"
+      },
+      "maxItems": 32,
+      "type": "array"
+    },
+    "worker_tasks": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "depends_on": {
+            "items": {
+              "maxLength": 40,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": "array"
+          },
+          "drone_id": {
+            "enum": [
+              "drone:builder-01",
+              "drone:builder-02",
+              "drone:builder-03",
+              "drone:builder-04",
+              "drone:builder-05",
+              "drone:builder-06",
+              "drone:builder-07",
+              "drone:builder-08"
+            ],
+            "type": "string"
+          },
+          "id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
+          },
+          "order": {
+            "additionalProperties": false,
+            "properties": {
+              "instruction": {
+                "maxLength": 1200,
+                "minLength": 1,
+                "type": "string"
+              },
+              "intent_digest": {
+                "maxLength": 64,
+                "minLength": 64,
+                "type": "string"
+              },
+              "request_id": {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              "schema": {
+                "enum": [
+                  "lion.source-worker-order/v1"
+                ],
+                "type": "string"
+              },
+              "source_refs": {
+                "items": {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                "maxItems": 4,
+                "type": "array"
+              },
+              "verification": {
+                "items": {
+                  "maxLength": 300,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 8,
+                "type": "array"
+              },
+              "worker_ref": {
+                "enum": [
+                  "worker.source.local"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "schema",
+              "request_id",
+              "intent_digest",
+              "worker_ref",
+              "instruction",
+              "source_refs",
+              "verification"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "drone_id",
+          "depends_on",
+          "order"
+        ],
+        "type": "object"
+      },
+      "maxItems": 8,
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema",
+    "title",
+    "summary",
+    "steps",
+    "unknowns",
+    "changes",
+    "worker_tasks"
+  ],
+  "type": "object"
+}

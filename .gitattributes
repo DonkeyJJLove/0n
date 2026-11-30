@@ -1,0 +1,4 @@
+# Zachowaj bajty źródeł i zasobów sprawdzanych według SHA-256.
+* -text
+*.png binary
+*.gz binary

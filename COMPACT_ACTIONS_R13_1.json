@@ -1,0 +1,15 @@
+{
+  "files": {
+    "src/lion_studio/web/self-model.css": "bdcf928f2532c32fa6705710183a9d9c826d6f3c770e6ab6fe2d27be324a5ac6",
+    "src/lion_studio/web/self-model.js": "939494b96fdf16527d5d0806c130e988c5f381ea5a4ca1150e22fb50fdda1ae2",
+    "tests/fixtures/r13_self_model_ui.cjs": "0f3301c5eaef47010689be2b03e0a142327f3110c011438546ed36f1e7c2ad20",
+    "tests/test_self_model_ui_r13.py": "15918d682a833e5d68da75145d2407a808745e9c94740b7c2e178f4cc3099bd5"
+  },
+  "http_version": "13.0-rc1",
+  "patch_id": "COMPACT_ACTIONS_R13_1",
+  "private_state_migration": "NONE",
+  "requires_version": "0.13.0rc1",
+  "saas_messages_sent_by_installer": 0,
+  "schema": "lion.compact-actions-correction/v1",
+  "scope": "Compact contextual UI action menu and its existing regression fixtures; backend, HTTP version and workspace schemas unchanged"
+}

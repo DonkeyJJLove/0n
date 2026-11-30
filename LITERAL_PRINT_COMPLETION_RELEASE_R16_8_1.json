@@ -1,0 +1,42 @@
+{
+  "activation": "FRESH_EXPLICIT_OWNER_START;NO_PREDECESSOR_AUTHORITY_INHERITANCE",
+  "browser_profile_change": "NONE",
+  "change_scope": [
+    "LITERAL_PRINT_SOURCE_SELECTION",
+    "COMPACT_CONTEXT_PROJECTION",
+    "COMPLETION_OBSERVATION"
+  ],
+  "deadline_change": "NONE",
+  "files": {
+    "docs/R16_8_1_INSTALL_PL.md": "8f7e20064c42b9dcbc936412a4735e91f4479dd6fd0fe513e08c253417b8b474",
+    "pyproject.toml": "3b89dc68e7b125e8aebf4ccfe39092d0581674b9b8482416b04cb85cd6081d22",
+    "reports/r16_8_1/validation.json": "9fca34c59be7cc4c4113f27edff5c266393588be4e19f6b7b3779e5cff1ad288",
+    "src/lion_studio/development_fleet.py": "1759d3498e8e854a041eda80fb23c6b593f4a09c66be0d6bf178923d93bd789b",
+    "src/lion_studio/development_sources.py": "f4793824becdadf76813dd8f9a71aa12c0509c5e21139fe293667bc71d69bcce",
+    "src/lion_studio/server.py": "7f8ec854aaec717d5af180a72d645b5f113ad4e384cf3e9918bdd4bd2314259a",
+    "src/lion_studio/web/branch-development.css": "07a5867f688ae21cadb1656f65c9da1018d40764072e4082a5d70ff041462590",
+    "src/lion_studio/web/branch-development.js": "646f94f3bf0374b493376a49a5c1a04bef248e7447a52013de00c9a05ec223c9",
+    "tests/fixtures/planning_transport_ui_r16_8_1.cjs": "e18937df859079da85e9aa56f1afb01b89663d728514d35bd76c44e9e8d81fff",
+    "tests/test_development_source_scope_r16_8_1.py": "e94a21bdf1288136737dc0438c9d9b918b82c3745a42272da927bf320a135a7a",
+    "tests/test_planning_transport_r16_8_1.py": "25c674c925d09a62f99b1fb47a5d98fee22a5bac866b7f07dc19ae5a21da2b9d"
+  },
+  "incident_observation": {
+    "completion_observed": false,
+    "context_ack_packets": 26,
+    "dispatch_observation": "SEND_COMMITTED",
+    "expanded_source_bytes": 194587,
+    "expanded_source_files": 7,
+    "ingress_observation": "PENDING",
+    "packet": 13,
+    "qualification": "HISTORICAL_INCIDENT;NOT_NEW_LIVE_E2E",
+    "selected_launcher_bytes": 420
+  },
+  "installer_model_sends": 0,
+  "local_model_configuration_change": "NONE",
+  "new_live_saas_roundtrip": "NOT_VERIFIED",
+  "old_missions_deleted_or_replayed": false,
+  "qualification": "CONTROLLED_SOURCE_SCOPE_TRANSPORT_RENDER_AND_INSTALLER_TESTS;NEW_LIVE_SAAS_RETURN_NOT_VERIFIED",
+  "release": "R16.8.1",
+  "runtime_stack_configuration_change": "NONE;R16_7_8_PINNED_STACK_PRESERVED",
+  "schema": "lion.coordination-release/v1"
+}

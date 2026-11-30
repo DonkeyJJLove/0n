@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+
+const source=await readFile(new URL('../src/lion_studio/web/source-view-history.js',import.meta.url),'utf8');
+const {SourceViewHistory}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const snapshot=(id,revision=1)=>({project:{project_id:id,metadata:{catalog_view:{revision},navigation_draft:{nodes:[{id:'draft',design:{name:'Atlas edit'}}]}}},dirty:true,scope:'repo:writeups',selection:{type:'artifact',id:'repo:writeups'},undo:[{project:{name:'before edit'}}],redo:[],expanded:new Set(['repo:writeups']),filters:{query:'retained'}});
+const history=new SourceViewHistory(),atlas=snapshot('atlas'),local=snapshot('local');
+assert.equal(history.enter(atlas,local.project),null);
+assert.equal(history.depth,1);
+atlas.project.metadata.navigation_draft.nodes[0].design.name='outside mutation';
+atlas.undo.length=0;
+const returned=history.back(local);
+assert.equal(returned.project.metadata.navigation_draft.nodes[0].design.name,'Atlas edit');
+assert.equal(returned.undo.length,1);
+assert.equal(returned.scope,'repo:writeups');
+assert.equal(returned.expanded.has('repo:writeups'),true);
+assert.equal(history.depth,0);
+assert.equal(history.hasDirty,true);
+
+local.project.metadata.navigation_draft.nodes[0].design.name='changed caller after cache';
+const resumed=history.enter(returned,{project_id:'local',metadata:{catalog_view:{revision:1}}});
+assert.equal(resumed.project.metadata.navigation_draft.nodes[0].design.name,'Atlas edit');
+assert.equal(resumed.filters.query,'retained');
+resumed.project.metadata.navigation_draft.nodes[0].design.name='Independent draft';
+const back=history.back(resumed);
+assert.equal(back.project.project_id,'atlas');
+assert.equal(back.project.metadata.navigation_draft.nodes[0].design.name,'Atlas edit');
+assert.equal(history.enter(back,{project_id:'local',metadata:{catalog_view:{revision:2}}}),null);
+assert.equal(history.depth,1);
+console.log('Source-view history: draft, undo, isolated cache and revision pin PASS');

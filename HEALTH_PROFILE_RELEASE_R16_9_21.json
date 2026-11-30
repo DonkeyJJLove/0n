@@ -1,0 +1,28 @@
+{
+  "activation": "RESUME_EXISTING_ADMITTED_REVIEW_WITHIN_ITS_ORIGINAL_BUDGET",
+  "changes": [
+    "SHARED_BOUNDED_HEALTH_PREDICATE",
+    "ALL_NINE_REQUIREMENTS_RETAINED",
+    "FULL_TEMPLATE_CONFIGURE_LOAD_AND_START_PIN_REGRESSION",
+    "EXACT_R19_R20_RUNTIME_PROFILE_MIGRATION"
+  ],
+  "main_sha256": "3fd0c7962632dbd81e44e754258d6982f53e4b7e77375d7ca78bf267f44e4c2d",
+  "maximum_health_predicate_fields": 32,
+  "model_configuration_changed": false,
+  "new_live_saas_roundtrip": "NOT_VERIFIED",
+  "old_missions_deleted_or_replayed": false,
+  "preserved_observed_launcher_sha256": "42a02ca3d15baba14485e54e769fe0ee41912cd942c569bb20a33feba42eb316",
+  "profile_digest": "4f52e20635343a0cfa79e968be2946cf1e153419c62c1372d8e2058a13f8e032",
+  "release": "R16.9.21",
+  "required_browser_predicates": 9,
+  "required_prior_source_release": "R16.9.20",
+  "schema": "lion.health-profile-upgrade/v1",
+  "source_changes": {
+    "src/lion_studio/canonical_runtime.py": "f01927e4aef2ce1a26d2ce847d91fb298c1db5bce00e7ac9eefbed2a799a12f0",
+    "src/lion_studio/health_predicate.py": "c9c1b3d2b61475eed8441915e3ce19ce618cbd1d2991a98ea6fae04e638241e1",
+    "src/lion_studio/runtime_bootstrap.py": "0912c4f10e944c35a9a46d0b47934799299db662f157a9f64ac0c47cb42ee69d",
+    "src/lion_studio/service_supervisor.py": "cc674bd90b62919b88a18e6f6e8ade7b1d5941322065cc1d6d1b240e7ce4ac3d",
+    "tests/test_health_profile_r16_9_21.py": "1b8c5eba76d8aa95bca1017e308a6c2cbcf3c21c0a9c3ee097ed186656ed0626"
+  },
+  "version": "0.16.9.post21"
+}

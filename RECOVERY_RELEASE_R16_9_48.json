@@ -1,0 +1,48 @@
+{
+  "activation": "EXPLICIT_BOUND_GOAL_PROGRAM_THEN_START;GOAL_OBLIGATIONS_V1_WITHIN_FIXED_GLOBAL_BUDGET",
+  "changes": [
+    "Selected source paths survive directory inventory growth; intake no longer carries the worker inventory",
+    "Readable typed operation decisions replace mandatory six-field reasoning carriers without fabricated hypotheses",
+    "One exact captured source span per worker edit; selected bytes and owner scope remain literal and pinned",
+    "Failed work remains outstanding despite the availability of unchanged files in the candidate",
+    "Directory-as-file errors expose the proper listing interface without executing another operation",
+    "Final SaaS source coordination indexes repeated automatic plan and draft metadata with exact reads",
+    "Rejected decision diagnostics stay visible alongside the selected tool result, until a new real operation",
+    "Wrong source anchors return captured location facts without rebinding or adopting the edit"
+  ],
+  "main_sha256": "3fd0c7962632dbd81e44e754258d6982f53e4b7e77375d7ca78bf267f44e4c2d",
+  "model_configuration_changed": false,
+  "new_live_saas_roundtrip": "SCOPED_DELIVERY_VERIFIED",
+  "old_missions_deleted_or_replayed": false,
+  "preserved_observed_launcher_sha256": "42a02ca3d15baba14485e54e769fe0ee41912cd942c569bb20a33feba42eb316",
+  "profile_digest": "4f52e20635343a0cfa79e968be2946cf1e153419c62c1372d8e2058a13f8e032",
+  "program_deadlines_extended": false,
+  "release": "R16.9.48",
+  "required_prior_source_releases": [
+    "R16.9.47"
+  ],
+  "schema": "lion.adaptive-problem-loop-upgrade/v1",
+  "source_changes": {
+    "src/lion_studio/problem_decision.py": "f8a76f96e0c9945978ce8f1dd68993635ae87414677beb61ae170a66d47e8cda",
+    "src/lion_studio/problem_execution_view.py": "f0682f1ff121336d59b000d93db4b9fdc59ea2cfc806fbb8b4a23e28767db588",
+    "src/lion_studio/problem_intake.py": "8132564f854912f994dfb23709cca4338534f17188380eae7884e6d765fddc2e",
+    "src/lion_studio/problem_kernel.py": "6e40619f48f9622cebc69e28f4746268e6da35c9d0d558809b95ceac4cd9b9c3",
+    "src/lion_studio/problem_prompt_view.py": "4937fa0f5ffebc4a54193538a07091d89a5a653f82e7d76f3ec1fa8870ebead2",
+    "src/lion_studio/problem_reconnaissance.py": "b2a62810061ce29304f478fd7f80cd5d09bb35b2c4f51a1b33a35bb26beb71bf",
+    "src/lion_studio/problem_semantics.py": "61b176e7e7f4191329bd30a78cda909021b440fc300959fecbc3baa23c4a71de",
+    "src/lion_studio/problem_solving.py": "27216d767a3818a9a78303746ad5db8e6a55d167add18b8927253d9e7487704b",
+    "src/lion_studio/problem_spans.py": "56da4fe19abc6d86038eb90c59f6e8ed279f9ab0d8f8ce1968d13421ea989b5d",
+    "src/lion_studio/problem_tools.py": "1ee9f6d99d2aad3380596486f58fde2fd66ec7f5c9d711907ec624c357b7c70a",
+    "src/lion_studio/problem_worker.py": "44bbf345c073dbfd246ee7fd7c558d672f19646be42e07ef28b55579c11df8ac",
+    "src/lion_studio/runtime_bridge.py": "89d63f664608f342d30e0ecc0cbb8185245f4af51c1f5cd57ad5f381ec5a24da",
+    "src/lion_studio/server.py": "f679d77674cdba988befca44619c8da46dab3a6698c503197038dafb4de8b0c1",
+    "src/lion_studio/web/problem-solving.js": "a46f443cac1de6af70eb7800a6485f0cf1762661ebdd7978033fe94ba1f3b4e2",
+    "tests/test_problem_decision_carrier_r16_9_33.py": "4c7b334fc9f35b0a0798d7a8e7dd92f981ce2b315fb00908c7b2aafc28e6544e",
+    "tests/test_problem_execution_view_r16_9_48.py": "0016e699a8af5092c223d52e62bda59df895c6748f18c8945a86d553e69e1d55",
+    "tests/test_problem_intake_r16_9_48.py": "2a723d86871bc7274b509f371f50000f96347245f8074c658727cdc803548220",
+    "tests/test_problem_registration_affordance_r16_9_30.py": "eee8c8e4c0043f4753af53ce5510c1d49adcbac46755de5586c20897c20e4039",
+    "tests/test_problem_typed_decision_r16_9_48.py": "a2c8a229ddb7f3be0ffebd9eae39a159c4d001bd0e38f11e046f9b73014896d7",
+    "tests/test_problem_worker_port_r16_9_48.py": "091261bbe09e89ec9e73d322a7d714f68917438f6d926073122f7261b60573e3"
+  },
+  "version": "0.16.9.post48"
+}

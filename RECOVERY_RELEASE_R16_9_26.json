@@ -1,0 +1,41 @@
+{
+  "activation": "EXPLICIT_BOUND_GOAL_PROGRAM_THEN_START;ADAPTIVE_AGENDA_WITHIN_FIXED_GLOBAL_BUDGET",
+  "changes": [
+    "EXACT_SOURCE_PAGINATION",
+    "CHARACTER_WINDOWS_FOR_LONG_LINES",
+    "ACTIONABLE_TEXT_PROJECTIONS",
+    "PERSISTENT_TOOL_FAILURE_FEEDBACK",
+    "COORDINATOR_V2_WORKER_CODE_PROPOSALS",
+    "COMPLETE_CAPABILITY_DESCRIPTIONS",
+    "SOURCE_PATCH_BATCH_RESULT_PROTOCOL",
+    "FINITE_SAAS_PRE_ADMISSION_INDEXING",
+    "LOCAL_TRUNCATION_FEEDBACK",
+    "DURABLE_IDEMPOTENT_TERMINAL_EVENT",
+    "VISIBLE_TOOL_FAILURE_AND_STOP_STATUS",
+    "PREDECESSOR_OBSTACLE_MEMORY"
+  ],
+  "main_sha256": "3fd0c7962632dbd81e44e754258d6982f53e4b7e77375d7ca78bf267f44e4c2d",
+  "model_configuration_changed": false,
+  "new_live_saas_roundtrip": "NOT_VERIFIED_IN_NEW_QUALIFICATION",
+  "old_missions_deleted_or_replayed": false,
+  "preserved_observed_launcher_sha256": "42a02ca3d15baba14485e54e769fe0ee41912cd942c569bb20a33feba42eb316",
+  "profile_digest": "4f52e20635343a0cfa79e968be2946cf1e153419c62c1372d8e2058a13f8e032",
+  "program_deadlines_extended": false,
+  "release": "R16.9.26",
+  "required_prior_source_release": "R16.9.25",
+  "schema": "lion.adaptive-problem-loop-upgrade/v1",
+  "source_changes": {
+    "src/lion_studio/problem_context.py": "12658e806828d38029d8fabdfe23bf71fafb6214d0f5cff2e1dbeaf4d31edcfb",
+    "src/lion_studio/problem_kernel.py": "3c047f7d65e4b07541ebd2e177376b51b066074b8f211c5e43cc05b89d7f125f",
+    "src/lion_studio/problem_ranges.py": "6b9f27c6cd5c06e4cabd1506cdbfe7a16de47a4724d9bc6230de1afc358c0e3b",
+    "src/lion_studio/problem_recovery.py": "b2be2a99cba5eb57b33c268de2af4b3cd2ad811985e7d7eb084c6e48f7fbf360",
+    "src/lion_studio/problem_solving.py": "b4c354cb4123c24626942b320c181dc03ebfd5a25e625cc47e72eafc61a7eaac",
+    "src/lion_studio/problem_tools.py": "025aed0c5bf41c644284383274a1aa8f7f9861143c43e5093db06bb5baa461f8",
+    "src/lion_studio/problem_worker.py": "661de03c282e4799a41514c70ea89ff5b0f602bf12af08c40cb73a0487c4fc52",
+    "src/lion_studio/runtime_bridge.py": "599b3da9503958661a8e218462610feb6ac47ed23c9cdd3df954ee706ef217f9",
+    "src/lion_studio/server.py": "4c102f248368c39f60d6c2bb6aeb12f7fce4448be501698bf20e05617ee2d05e",
+    "src/lion_studio/web/problem-solving.js": "063e6e1c1d8dcae9a3f786061cb675dce9f59670aafa9f855e10befd1d6d1abb",
+    "tests/test_problem_recovery_r16_9_26.py": "20c4ea86ce7af5da4f8cea825c7310684ce85c3ae5987f5308bf7b961c216b92"
+  },
+  "version": "0.16.9.post26"
+}

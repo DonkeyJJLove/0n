@@ -1,0 +1,65 @@
+{
+  "activation": "EXPLICIT_NEW_PROGRAM_ONLY;NO_AUTOMATIC_REPLAY_OR_SOURCE_SCOPE_CHANGE",
+  "change_scope": [
+    "OWNED_PINNED_TASK_SOURCE_PORT",
+    "EXPLICIT_FULL_SOURCE_HASH_VALIDATION",
+    "COMPLETE_RECURSIVE_FIELD_OWNERSHIP",
+    "CANONICAL_SCHEMA_REFERENCE_V3",
+    "IMMUTABLE_HISTORICAL_ROUTES"
+  ],
+  "compatible_source_baselines": [
+    "R16.9.11"
+  ],
+  "cookie_profile_change": "NONE",
+  "files": {
+    "README.md": "0d0a540ee3a3913fdfd0ebc46a0102d347cbf3f4be61dc0ba6ca3945af20e084",
+    "docs/R16_9_12_INSTALL_PL.md": "85ba6438c73394e7c87787b4955ab49e7621208be02e7ffbf95e022b1e36c196",
+    "docs/R16_9_12_SOURCE_CONTRACT_PL.md": "d23925cc86ccfa1972af7edee26d3eefb186fe7b268545a2222805a1c842f78b",
+    "pyproject.toml": "8e9bc95cabd3959c85a7fc1f614f7c240312cf9224df1f1c80bfbfec0ca01d32",
+    "reports/r16_9_12/validation.json": "4abbc496189b9aa449d2b4c2f202398fd5c8258f0fa7aaf541e77eb6867650cf",
+    "src/lion_studio/canonical_saas.py": "aeb91b8d30c063280ebcb197ab820a08b7d909e38a0665c044cd3265077ed121",
+    "src/lion_studio/data/fleet_plan_schema_v2_r16_9_12.json": "ada44d5dc26c0591da79a11d1ed86c8541bee5d1c67a56eccbc657a6c27c1d0c",
+    "src/lion_studio/development_fleet.py": "cb462cbc7b6c2b4919d5b1ee26a981720be7809614afdf8fa4df269ad5642f89",
+    "src/lion_studio/development_fleet_routes.py": "9ff71eea6f40e24d016ea5128e6234d99518e50fde6915fb80344c740e057835",
+    "src/lion_studio/development_source_requirements.py": "e60c5e84e7a18c5f80097f8bfeae3b7124f230e0a9e2df902216731e491102f2",
+    "src/lion_studio/server.py": "d2ca86772c608db0321db8fd126f5043aafe1aa35000b7ec9c67d76dd98980b6",
+    "tests/fixtures/fleet_plan_incident_r16_9_12.json": "490e12d20b277fcb2e7467c3881ef7611a445f1ee6f9b1df9da838917cd685f5",
+    "tests/test_fleet_route_upgrade_r16_9_5.py": "a8e38ecce30352818846fa76caf5a5cb399ee71090c9f83ee3b5c4d8b41fd060",
+    "tests/test_source_requirement_contract_r16_9_12.py": "34f1d64048564259319b10016ad85b09140c008a8ee123fd8f23ac8103736c68",
+    "tests/test_source_requirement_execution_r16_9_12.py": "eeeba9f6fcdeb039de4dc932c3456cdcd92f80295d661e0fc72e1158b1fc5349",
+    "tests/test_source_requirement_transport_r16_9_12.py": "7d475f658e98fe2d0e52cf8a8d48c9031f91b117897972a5ce8ab26fa5e3a488",
+    "tests/test_upgrade_r16_8_fleet.py": "cf49db06de56dc0f566b2906cde308b2f518cbae212e4e1a6ca2c707834ae9b9",
+    "tests/test_worker_preflight_continuation_r16_9_9.py": "cfac41ed16e8864790febffc04c454e3ddf621a95cdaa91619b0958f6d4fe65b"
+  },
+  "installer_model_sends": 0,
+  "local_model_configuration_change": "NONE",
+  "new_live_saas_roundtrip": "NOT_PERFORMED",
+  "old_missions_deleted_or_replayed": false,
+  "plan_codec": {
+    "authority_effect": "NONE",
+    "bounds": {
+      "source_requirements_per_task": 24,
+      "worker_tasks": 8
+    },
+    "coordinates": "INCLUSIVE_PHYSICAL_CR_LF;PROVEN_ZERO_BYTE_TERMINAL_EDITOR_LINE_ONLY",
+    "external_send_count": 0,
+    "layout": "LIFT_ORDER_SOURCE_REQUIREMENTS_TO_TASK;IDENTICAL_DUPLICATE_ONLY;CONFLICT_REJECTED",
+    "policy": "LOSSLESS_PLAN_LAYOUT_AND_UNANIMOUS_PROFILE_V2",
+    "preservation": "RAW_PLAN_AND_EFFECTIVE_PLAN_DIGESTS;UNCHANGED_REQUIREMENT_BYTES",
+    "profile_binding": "OWNER_CATALOG_AND_TASK_SCOPE_VALIDATION_REQUIRED;NO_CAPABILITY_INFERRED",
+    "profile_layout": "TASK_TO_PLAN_ONLY_IF_ALL_TASKS_DECLARE_IDENTICAL_PROFILE;EXISTING_GLOBAL_MUST_MATCH;NO_DEFAULT_OR_CONFLICT_MERGE",
+    "schema": "lion.fleet-plan-codec-contract/v1",
+    "source_proof": "FULL_FILE_PROJECTION_AND_BASELINE_MATCH_PIN_SHA256_AND_BYTES",
+    "validation": "FULL_SCHEMA_AND_SEMANTIC_VALIDATION_REQUIRED",
+    "verification": "TEXT_AS_SINGLE_ARRAY_ITEM_ONLY"
+  },
+  "qualification": "ACTUAL_MISSION_READONLY;EXACT_HASH_BEARING_PLAN_COUNTEREXAMPLE;CONTROLLED_HTTP_PROVIDERS_WITH_REAL_APPLICATION_OWNERS;NO_NEW_LIVE_SAAS",
+  "release": "R16.9.12",
+  "required_prior_source_release": "R16.9.11",
+  "runtime_profile_change_from_r16_9_11": "NONE",
+  "schema": "lion.plan-codec-release/v1",
+  "ui_version": "16.9.12-rc1",
+  "version": "0.16.9.post12",
+  "worker_continuation_policy": "SAVED_WORKER_CONTINUATION_V1",
+  "worker_output_policy": "FINITE_WORKER_FRAMES_V1"
+}

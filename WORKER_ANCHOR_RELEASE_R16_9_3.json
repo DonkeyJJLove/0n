@@ -1,0 +1,39 @@
+{
+  "activation": "FRESH_EXPLICIT_OWNER_START;NO_OLD_MISSION_REPLAY",
+  "change_scope": [
+    "EXACT_PINNED_ANCHOR_ENCODING",
+    "DURABLE_WORKER_FAILURE_AND_PEER_PROPOSALS",
+    "TERMINAL_TASK_AND_DRONE_STATE"
+  ],
+  "compatible_source_baselines": [
+    "R16.9.2"
+  ],
+  "cookie_profile_change": "NONE",
+  "files": {
+    "CHECKPOINT.json": "1526e391ee4c60a29e024175cb7a180517b80081c18004a94b6455289fe36c45",
+    "README.md": "92ee0b0309ac8b106f8adae5115026fa0f78b5f2a0c35e4da87530e524e4ee7d",
+    "docs/R16_9_3_DESIGN.md": "b9724e974ed5ce54c79de2900a6b5fa67b7894371dc274963a0dac107282258b",
+    "docs/R16_9_3_INSTALL_PL.md": "ffc202f7f8d6fc569f6f78fe35d7937f30251767725d394d7a5442156b9c4048",
+    "pyproject.toml": "88d2f0838bbfc02b5a3c7b8befffb989a6a18188c547bba069cff9ac8087fa3d",
+    "reports/r16_9_3/validation.json": "12e0143ae7bd24d676a0babe54813ea6fd7babe4ca3d2a7c98da9870a58c3fb4",
+    "src/lion_studio/development_fleet.py": "8e108fe71965de5014603db2a26c97863fb7f154fa9a7bd113a2a96229780d71",
+    "src/lion_studio/development_worker.py": "4da26efb1bafe95da1c01f2d0e93563078e3c8f1bf26014f5e0994f0a3dbe2fb",
+    "src/lion_studio/server.py": "7d8d6a8854c768c25cec046c8ac3326367abac199c0da5bb02f26158cb9a1be6",
+    "src/lion_studio/source_anchor_encoding.py": "6c688529613cbff69258af0d5b18993ee5b9d9f8d5b04bb29c64aecae01fdd02",
+    "tests/fixtures/worker_anchor_r16_9_3.json": "d4313a796ebdb0b064f87e3d88339d24476f768462a93834cf0f58b718f9f873",
+    "tests/fleet_fixture_r16_7.py": "f14656f47db7ff1c09f97502c53894a0b19cbff035277542ecf3db949764bcbc",
+    "tests/test_worker_anchor_chain_r16_9_3.py": "5e25ff4984ea0e9d564d6ecc6e0d44fd299587d3601fa9b954811c94c2f6db23",
+    "tests/test_worker_anchor_r16_9_3.py": "3dc3d989187dc18bfa4a5e4e4d22df73c9f97a462f9e2ac6b215f4f58ee265c6"
+  },
+  "installer_model_sends": 0,
+  "local_model_configuration_change": "NONE",
+  "new_live_saas_roundtrip": "NOT_PERFORMED",
+  "old_missions_deleted_or_replayed": false,
+  "qualification": "CAPTURED_FINAL_OUTPUT;REAL_LOCAL_OWNERS;CONTROLLED_HTTP_AND_SAAS_RESPONSES;NOT_NEW_LIVE_INFERENCE",
+  "release": "R16.9.3",
+  "required_prior_source_release": "R16.9.2",
+  "runtime_profile_change_from_r16_9_2": "NONE",
+  "schema": "lion.worker-anchor-release/v1",
+  "ui_version": "16.9.3-rc1",
+  "version": "0.16.9.post3"
+}

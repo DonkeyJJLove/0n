@@ -1,0 +1,265 @@
+{
+  "schema": "lion.self-model-descriptor/v1",
+  "system_id": "lion.polyhedral.studio",
+  "name": "0!n · LION 2.0",
+  "geometry_profile": "truncated-octahedron-14",
+  "interpretation": "SOURCE_READING_WITH_DECLARED_SEMANTICS",
+  "source_paths": [
+    "run_studio.py",
+    "run_broker.py",
+    "run_core.py",
+    "pyproject.toml",
+    "STUDIO_CONTRACT.md",
+    "configs/self-model.json",
+    "src/lion_studio",
+    "configs/artifact-metaform.json",
+    "docs/ARTIFACT_META_FORM_R7_PL.md",
+    "docs/PROMPT_BADAWCZO_WYKONAWCZY_0N_R7_PL.md",
+    "docs/model",
+    "docs/ARCHITECTURE_CORE_R8_PL.md",
+    "docs/UPGRADE_R8_PL.md",
+    "tools/communication_worker.py",
+    "tools/browser_bridge",
+    "docker/communication-worker",
+    "configs/runtime-services.moon-r9.json",
+    "docs/R9_BROKER_ARCHITECTURE_PL.md",
+    "docs/R9_OPERATOR_PL.md",
+    "docs/R9_SOURCE_CONTRACTS_PL.md"
+  ],
+  "entrypoints": [
+    {
+      "path": "run_studio.py",
+      "role": "local_bootstrap"
+    },
+    {
+      "path": "src/lion_studio/server.py",
+      "symbol": "main",
+      "role": "studio_composition_root"
+    },
+    {
+      "path": "run_broker.py",
+      "role": "independent_broker_bootstrap"
+    },
+    {
+      "path": "run_core.py",
+      "role": "internal_cli_bootstrap"
+    }
+  ],
+  "semantic_axes": {
+    "T": {
+      "value": "SOURCE_OBSERVATION_EPOCH",
+      "qualification": "DECLARED"
+    },
+    "S": {
+      "value": "SOURCE_TOPOLOGY",
+      "qualification": "DECLARED"
+    },
+    "R": {
+      "value": "CONTAINMENT_IMPORT_AND_STATIC_CALL_CANDIDATES",
+      "qualification": "DECLARED"
+    },
+    "E": {
+      "value": "READ_ONLY_MODELING",
+      "qualification": "DECLARED"
+    },
+    "I": {
+      "value": "LOGICAL_IDENTITY_SEPARATE_FROM_CONTENT_DIGEST",
+      "qualification": "DECLARED"
+    },
+    "F": {
+      "value": "FINITE_SOURCE_READING",
+      "qualification": "DECLARED"
+    },
+    "A": {
+      "value": "EXPLICIT_ABSTRACTION_LEVEL_NOT_RUNTIME_AUTHORITY",
+      "qualification": "DECLARED"
+    },
+    "P": {
+      "value": "STATIC_PROJECT_PROJECTION",
+      "qualification": "DECLARED"
+    },
+    "D": {
+      "value": "SOURCE_PINS_AND_DIAGNOSTICS",
+      "qualification": "DECLARED"
+    }
+  },
+  "layers": [
+    {
+      "id": "domain",
+      "paths": [
+        "src/lion_studio/artifact_core",
+        "src/lion_studio/model.py",
+        "src/lion_studio/topology.py",
+        "src/lion_studio/architecture.py",
+        "src/lion_studio/structural_geometry.py"
+      ]
+    },
+    {
+      "id": "application",
+      "paths": [
+        "src/lion_studio/core_api.py",
+        "src/lion_studio/control_plane.py",
+        "src/lion_studio/evolution.py",
+        "src/lion_studio/artifact_evolution.py",
+        "src/lion_studio/knowledge.py",
+        "src/lion_studio/variants.py",
+        "src/lion_studio/fleet.py",
+        "src/lion_studio/documentation_model.py",
+        "src/lion_studio/communication_hub.py",
+        "src/lion_studio/communication_profiles.py"
+      ]
+    },
+    {
+      "id": "source_adapters",
+      "paths": [
+        "src/lion_studio/self_reading.py",
+        "src/lion_studio/source_inventory.py",
+        "src/lion_studio/repositories.py",
+        "src/lion_studio/importers.py",
+        "src/lion_studio/source_model.py"
+      ]
+    },
+    {
+      "id": "runtime_adapters",
+      "paths": [
+        "src/lion_studio/runtime_bridge.py",
+        "src/lion_studio/studio_broker.py",
+        "src/lion_studio/lpcl.py",
+        "src/lion_studio/service_supervisor.py",
+        "src/lion_studio/communication_workers.py",
+        "src/lion_studio/runtime_bootstrap.py",
+        "tools/browser_bridge",
+        "tools/communication_worker.py"
+      ]
+    },
+    {
+      "id": "infrastructure",
+      "paths": [
+        "src/lion_studio/store.py",
+        "src/lion_studio/catalog_store.py",
+        "src/lion_studio/routing_broker.py",
+        "src/lion_studio/view_edits.py",
+        "src/lion_studio/workspace_db.py",
+        "src/lion_studio/artifact_registry.py",
+        "src/lion_studio/version_organization.py",
+        "src/lion_studio/self_workspace.py",
+        "src/lion_studio/source_workspace.py"
+      ]
+    },
+    {
+      "id": "presentation",
+      "paths": [
+        "src/lion_studio/web",
+        "src/lion_studio/server.py",
+        "src/lion_studio/navigation.py"
+      ]
+    }
+  ],
+  "adapters": [
+    {
+      "id": "source.python",
+      "python_ref": "lion_studio.self_reading:read_self_model",
+      "paths": [
+        "src/lion_studio/self_reading.py"
+      ],
+      "effect": "READ_ONLY",
+      "binding": "DECLARATION_ONLY_NOT_IMPORTED"
+    },
+    {
+      "id": "source.filesystem",
+      "python_ref": "lion_studio.source_inventory:index_directory",
+      "paths": [
+        "src/lion_studio/source_inventory.py"
+      ],
+      "effect": "READ_ONLY",
+      "binding": "DECLARATION_ONLY_NOT_IMPORTED"
+    },
+    {
+      "id": "source.git",
+      "python_ref": "lion_studio.repositories:index_repository",
+      "paths": [
+        "src/lion_studio/repositories.py"
+      ],
+      "effect": "READ_ONLY_GIT_COMMANDS",
+      "binding": "DECLARATION_ONLY_NOT_IMPORTED"
+    },
+    {
+      "id": "runtime.lion",
+      "python_ref": "lion_studio.runtime_bridge:RuntimeBridge",
+      "paths": [
+        "src/lion_studio/runtime_bridge.py"
+      ],
+      "effect": "REQUIRES_EXPLICIT_RUNTIME_CONFIGURATION",
+      "binding": "DECLARATION_ONLY_NOT_IMPORTED"
+    },
+    {
+      "id": "effects.files",
+      "python_ref": "lion_studio.studio_broker:StudioBroker",
+      "paths": [
+        "src/lion_studio/studio_broker.py"
+      ],
+      "effect": "EXACT_PLAN_WITH_READBACK",
+      "binding": "DECLARATION_ONLY_NOT_IMPORTED"
+    },
+    {
+      "id": "source.interior",
+      "python_ref": "lion_studio.source_model:project_source_reading",
+      "paths": [
+        "src/lion_studio/source_model.py"
+      ],
+      "effect": "PURE_STATIC_PROJECTION",
+      "binding": "DECLARATION_ONLY_NOT_IMPORTED"
+    },
+    {
+      "id": "effects.source",
+      "python_ref": "lion_studio.source_workspace:SourceWorkspace",
+      "paths": [
+        "src/lion_studio/source_workspace.py"
+      ],
+      "effect": "EXACT_SOURCE_PLAN_WITH_READBACK_AND_RESTORE",
+      "binding": "DECLARATION_ONLY_NOT_IMPORTED"
+    },
+    {
+      "id": "documentation.model",
+      "python_ref": "lion_studio.documentation_model:DocumentationModel",
+      "paths": [
+        "src/lion_studio/documentation_model.py"
+      ],
+      "effect": "VERSIONED_METADATA_AND_PINNED_PREVIEWS",
+      "binding": "DECLARATION_ONLY_NOT_IMPORTED"
+    },
+    {
+      "id": "services.local",
+      "python_ref": "lion_studio.service_supervisor:ServiceSupervisor",
+      "paths": [
+        "src/lion_studio/service_supervisor.py"
+      ],
+      "effect": "EXPLICIT_CONFIGURED_LOCAL_PROCESS",
+      "binding": "DECLARATION_ONLY_NOT_IMPORTED"
+    },
+    {
+      "id": "communication.artifacts",
+      "python_ref": "lion_studio.communication_hub:CommunicationHub",
+      "paths": [
+        "src/lion_studio/communication_hub.py",
+        "src/lion_studio/communication_profiles.py",
+        "src/lion_studio/communication_workers.py"
+      ],
+      "effect": "EXPLICIT_PINNED_PLAN_MODEL_PROPOSAL_OR_NONEFFECT_COMPUTE",
+      "binding": "DECLARATION_ONLY_NOT_IMPORTED"
+    }
+  ],
+  "invariants": [
+    "Source files are parsed and never imported by this reader.",
+    "A filesystem snapshot is never substituted for an immutable Git commit.",
+    "View position and polyhedral face projection do not grant authority.",
+    "Static signature and call candidates are not runtime callability proof.",
+    "A successful experiment does not change its own selection criteria.",
+    "The next generation requires a fresh reading of its changed sources.",
+    "A geometric layout profile encodes declared graph metrics, not inferred runtime authority.",
+    "Synthetic source fragments are not independent source declarations to delete.",
+    "A logical drone prompt profile is not a material worker instance.",
+    "A queued communication request or browser composer observation is not a model response.",
+    "Unknown external attempts are reconciled and never blindly resent."
+  ]
+}

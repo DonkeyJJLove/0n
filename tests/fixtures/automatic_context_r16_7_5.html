@@ -1,0 +1,14 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><title>Functional sources regression</title>
+<style>html{color-scheme:dark;background:#071722;color:#dce9ef;font:13px system-ui}body{margin:0;padding:12px}button,select,textarea{font:inherit}#host{max-width:850px;margin:auto}</style>
+<link rel="stylesheet" href="../../src/lion_studio/web/branch-development.css"><div id="host"></div>
+<script type="module">
+import {mountBranchDevelopment} from '../../src/lion_studio/web/branch-development.js';
+const context={project_id:'fixture',object_id:'run_studio.py',artifact_id:'run_studio.py',selection_type:'artifact',label:'run_studio.py',digest:'pin',subject:{ref:{kind:'SOURCE_FILE',id:'run_studio.py'},context:{}}};
+window.calls={prepare:[],starts:0,discover:0};let current;
+const pins=[{path:'run_studio.py',sha256:'a'.repeat(64)},{path:'src/lion_studio/development_observations.py',sha256:'b'.repeat(64)}];
+const client={async list(){return {items:[{id:'old-mission',state:'NEEDS_SOURCE',description:'Poprzedni cel'}]}},async prepare(args){window.calls.prepare.push(args);current={id:args.id,digest:'program',description:args.description,state:'PREPARED',execution_mode:'IMPLEMENT',branch:{nodes:[]},source_pins:pins,coverage:{functional_source_selection:{basis:'AUTOMATIC_FUNCTIONAL_CONTEXT_V1',paths:pins.map(p=>p.path),bytes:16420,evidence:[],excluded:[]}},prompt_preview:'LPCL/1.2 prompt'};return current},async start(run){window.calls.starts++;current={...run,state:'QUEUED'};return current},async observe(){return current}};
+window.controller=mountBranchDevelopment({host:document.querySelector('#host'),context,client});
+const goal=document.querySelector('#bd-goal');goal.value='Stwórz podsumowanie wykonania programu, takie ogólne statystyki';goal.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#bd-preview').click();
+for(let i=0;i<100&&!document.querySelector('.bd-functional-context');i++)await new Promise(r=>setTimeout(r,20));
+window.fixtureReady=Boolean(document.querySelector('.bd-functional-context'));
+</script></html>

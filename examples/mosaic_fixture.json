@@ -1,0 +1,731 @@
+{
+  "artifacts": [
+    {
+      "display": {},
+      "semantic": {
+        "artifact_id": "application",
+        "children": [
+          {
+            "artifact_id": "assumption",
+            "revision": "r1",
+            "semantic_digest": "5a24a4239df8c718ca7ac0bc834e62ba6f1e2db00d4c28ad263b262788036d29"
+          },
+          {
+            "artifact_id": "contract",
+            "revision": "r1",
+            "semantic_digest": "795f6b6a8a76e070d189676f2d22956bf28e7bb638415624cdb6727a9f66c67b"
+          },
+          {
+            "artifact_id": "evidence",
+            "revision": "r1",
+            "semantic_digest": "b4742ef1ce4706f34560cb8e4573698124ee8304ccabf7789834bb39b2fcd687"
+          },
+          {
+            "artifact_id": "component",
+            "revision": "r1",
+            "semantic_digest": "33e26c43cca9aa0c2bd2b00c23012ddc85eb4db7317df6b85b22c532cf3ef27c"
+          },
+          {
+            "artifact_id": "broker",
+            "revision": "r1",
+            "semantic_digest": "40d80def6a0fdd28a79a91bc921ee2b711c81e12038875f4707f8a53b7159cc5"
+          }
+        ],
+        "contract_ref": "contract:base:v1",
+        "exposed_ports": [],
+        "faces": {
+          "boundary": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "cognition": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "composition": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "context": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "contract": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "evolution": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "identity": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "input": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "knowledge": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "lifecycle": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "observability": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "output": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "provenance": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "routing": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          }
+        },
+        "kind": "application",
+        "payload": null,
+        "profile": "truncated-octahedron-14",
+        "revision": "r1",
+        "schema": "lion.polyhedral.artifact.candidate.v1"
+      },
+      "semantic_digest": "71f4e36be8f4ef1d4397ec14f979f81ba74c56d1d88ab8abe1bf3ba84ae500cf"
+    },
+    {
+      "display": {},
+      "semantic": {
+        "artifact_id": "assumption",
+        "children": [],
+        "contract_ref": "contract:base:v1",
+        "exposed_ports": [],
+        "faces": {
+          "boundary": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "cognition": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "composition": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "context": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "contract": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "evolution": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "identity": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "input": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "knowledge": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "lifecycle": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "observability": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "output": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "provenance": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "routing": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          }
+        },
+        "kind": "assumption",
+        "payload": {
+          "bytes_sha256": "2cf4439bef32bc41f59936db1ba45e92c17c474e7dabca5a6cecf97395160248",
+          "ref": "fixture:assumption"
+        },
+        "profile": "truncated-octahedron-14",
+        "revision": "r1",
+        "schema": "lion.polyhedral.artifact.candidate.v1"
+      },
+      "semantic_digest": "5a24a4239df8c718ca7ac0bc834e62ba6f1e2db00d4c28ad263b262788036d29"
+    },
+    {
+      "display": {},
+      "semantic": {
+        "artifact_id": "contract",
+        "children": [],
+        "contract_ref": "contract:base:v1",
+        "exposed_ports": [],
+        "faces": {
+          "boundary": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "cognition": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "composition": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "context": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "contract": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "evolution": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "identity": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "input": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "knowledge": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "lifecycle": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "observability": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "output": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "provenance": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "routing": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          }
+        },
+        "kind": "contract",
+        "payload": {
+          "bytes_sha256": "6a7f6140edcfb3acaa5d70c282390bd578181558ac1c7e408f904f425ea81cbc",
+          "ref": "fixture:contract"
+        },
+        "profile": "truncated-octahedron-14",
+        "revision": "r1",
+        "schema": "lion.polyhedral.artifact.candidate.v1"
+      },
+      "semantic_digest": "795f6b6a8a76e070d189676f2d22956bf28e7bb638415624cdb6727a9f66c67b"
+    },
+    {
+      "display": {},
+      "semantic": {
+        "artifact_id": "evidence",
+        "children": [],
+        "contract_ref": "contract:base:v1",
+        "exposed_ports": [],
+        "faces": {
+          "boundary": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "cognition": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "composition": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "context": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "contract": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "evolution": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "identity": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "input": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "knowledge": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "lifecycle": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "observability": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "output": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "provenance": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "routing": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          }
+        },
+        "kind": "evidence",
+        "payload": {
+          "bytes_sha256": "57fb38000d08d1fce697ec247290b5fc836a05f1d8b9621336b3183f95621da4",
+          "ref": "fixture:evidence"
+        },
+        "profile": "truncated-octahedron-14",
+        "revision": "r1",
+        "schema": "lion.polyhedral.artifact.candidate.v1"
+      },
+      "semantic_digest": "b4742ef1ce4706f34560cb8e4573698124ee8304ccabf7789834bb39b2fcd687"
+    },
+    {
+      "display": {},
+      "semantic": {
+        "artifact_id": "worker",
+        "children": [],
+        "contract_ref": "contract:base:v1",
+        "exposed_ports": [],
+        "faces": {
+          "boundary": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "cognition": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "composition": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "context": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "contract": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "evolution": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "identity": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "input": {
+            "active": true,
+            "ports": [
+              {
+                "capacity": 1,
+                "contract_ref": "contract:flow:v1",
+                "direction": "in",
+                "id": "job",
+                "role": "data",
+                "schema": "schema:job:v1"
+              }
+            ],
+            "shape": "hexagon"
+          },
+          "knowledge": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "lifecycle": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "observability": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "output": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "provenance": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "routing": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          }
+        },
+        "kind": "model",
+        "payload": null,
+        "profile": "truncated-octahedron-14",
+        "revision": "r1",
+        "schema": "lion.polyhedral.artifact.candidate.v1"
+      },
+      "semantic_digest": "192d0a537962b4fb33b0fd664defb05d9af020963778d16d46b9ff7e9116ddb6"
+    },
+    {
+      "display": {},
+      "semantic": {
+        "artifact_id": "component",
+        "children": [
+          {
+            "artifact_id": "worker",
+            "revision": "r1",
+            "semantic_digest": "192d0a537962b4fb33b0fd664defb05d9af020963778d16d46b9ff7e9116ddb6"
+          }
+        ],
+        "contract_ref": "contract:base:v1",
+        "exposed_ports": [
+          {
+            "child_endpoint": {
+              "artifact_id": "worker",
+              "face": "input",
+              "port": "job",
+              "revision": "r1"
+            },
+            "face": "input",
+            "port": "job"
+          }
+        ],
+        "faces": {
+          "boundary": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "cognition": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "composition": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "context": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "contract": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "evolution": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "identity": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "input": {
+            "active": true,
+            "ports": [
+              {
+                "capacity": 1,
+                "contract_ref": "contract:flow:v1",
+                "direction": "in",
+                "id": "job",
+                "role": "data",
+                "schema": "schema:job:v1"
+              }
+            ],
+            "shape": "hexagon"
+          },
+          "knowledge": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "lifecycle": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "observability": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "output": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "provenance": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "routing": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          }
+        },
+        "kind": "component",
+        "payload": null,
+        "profile": "truncated-octahedron-14",
+        "revision": "r1",
+        "schema": "lion.polyhedral.artifact.candidate.v1"
+      },
+      "semantic_digest": "33e26c43cca9aa0c2bd2b00c23012ddc85eb4db7317df6b85b22c532cf3ef27c"
+    },
+    {
+      "display": {},
+      "semantic": {
+        "artifact_id": "broker",
+        "children": [],
+        "contract_ref": "contract:base:v1",
+        "exposed_ports": [],
+        "faces": {
+          "boundary": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "cognition": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "composition": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "context": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "contract": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "evolution": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "identity": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "input": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "knowledge": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          },
+          "lifecycle": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "observability": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "output": {
+            "active": true,
+            "ports": [
+              {
+                "capacity": 1,
+                "contract_ref": "contract:flow:v1",
+                "direction": "out",
+                "id": "dispatch",
+                "role": "data",
+                "schema": "schema:job:v1"
+              }
+            ],
+            "shape": "hexagon"
+          },
+          "provenance": {
+            "active": true,
+            "ports": [],
+            "shape": "square"
+          },
+          "routing": {
+            "active": false,
+            "ports": [],
+            "shape": "hexagon"
+          }
+        },
+        "kind": "broker",
+        "payload": null,
+        "profile": "truncated-octahedron-14",
+        "revision": "r1",
+        "schema": "lion.polyhedral.artifact.candidate.v1"
+      },
+      "semantic_digest": "40d80def6a0fdd28a79a91bc921ee2b711c81e12038875f4707f8a53b7159cc5"
+    }
+  ],
+  "links": [
+    {
+      "accepted_by": [
+        {
+          "artifact_id": "broker",
+          "face": "output",
+          "port": "dispatch",
+          "revision": "r1"
+        },
+        {
+          "artifact_id": "component",
+          "face": "input",
+          "port": "job",
+          "revision": "r1"
+        }
+      ],
+      "contract_ref": "contract:flow:v1",
+      "link_id": "route-001",
+      "relation_type": "dataflow",
+      "source": {
+        "artifact_id": "broker",
+        "face": "output",
+        "port": "dispatch",
+        "revision": "r1"
+      },
+      "target": {
+        "artifact_id": "component",
+        "face": "input",
+        "port": "job",
+        "revision": "r1"
+      }
+    }
+  ],
+  "root": {
+    "artifact_id": "application",
+    "revision": "r1",
+    "semantic_digest": "71f4e36be8f4ef1d4397ec14f979f81ba74c56d1d88ab8abe1bf3ba84ae500cf"
+  },
+  "schema": "lion.polyhedral.mosaic.candidate.v1"
+}

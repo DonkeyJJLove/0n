@@ -1,0 +1,15 @@
+{
+  "repository": "https://github.com/DonkeyJJLove/chunk-chunk",
+  "commit": "b8327059360b675d01d091d70ef3eaef17ed1972",
+  "license": "MIT",
+  "files": {
+    "hmk_process_semantics.py": "e737933e5266c3ea8ad96b8d6e0d3ca19e431b64687ee0508341d7edaf70a994",
+    "data/hmk9d_protocol.yaml": "a59f5cb776a4dfcdac601d822a71268988c66801c6f72731b450bf87f845f22b",
+    "data/HMK_VENDOR_LICENSE.txt": "c5dd128bd4bf593cbe215d5d724df16cbf271e66ee2922fa5197906c7f9f3e72"
+  },
+  "upstream_paths": {
+    "hmk_process_semantics.py": "contracts/process_semantics.py",
+    "data/hmk9d_protocol.yaml": "hmk9d_protocol.yaml",
+    "data/HMK_VENDOR_LICENSE.txt": "LICENSE"
+  }
+}

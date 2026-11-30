@@ -1,0 +1,1364 @@
+{
+  "schema": "lion.studio.federation-source-selection/v1",
+  "policy": "These records are source imported descriptors, not runtime instances. Do not merge different source heads into one currentness assertion. Preserve original vocabulary and identifiers. Proposed geometric ports are separate design overlays, not found native declarations.",
+  "curation": "Selected role descriptors and native contract references; geometry and grouping are a DESIGN overlay. Imported LIVE_CODE labels are retained only as historical source claims.",
+  "repository_roles": {
+    "source": {
+      "attachment_path": "LION_ATLAS_R3_WORK/inputs/source_transfer/ai_platform/LION/architecture/v1_5/REPOSITORY_ROLE_MATRIX.json",
+      "pointer": "$",
+      "attachment_sha256": "38dd604ba30a0cec9100d73163697908159322fb2cf0722a6c0ad881486f18c1",
+      "classification": "IMPORTED_SOURCE_CLAIM",
+      "runtime_verified_here": false
+    },
+    "federation_digest": "c93af1493b3b7dc79367811bd331279782a5e0ef64eb628185a44773123b8ed0",
+    "records": [
+      {
+        "repository": "DonkeyJJLove/HA2D",
+        "branch": "master",
+        "head": "2d637f9b82ce3e4847d9534d8bf62084df4d51d3",
+        "tree": "556e10fddd4668a33ec46687e93d6f9893508fb0",
+        "tile_id": "context-memory.ha2d",
+        "roles": [
+          "ContextMemoryLab",
+          "MemoryCandidateProvider",
+          "ReplayContextProvider",
+          "ProcessStateDiagnostics"
+        ],
+        "layers": [
+          "INF",
+          "SEM"
+        ],
+        "capabilities": [
+          "context.capture",
+          "memory.candidate",
+          "memory.replay",
+          "semantic.revision",
+          "process.diagnostics"
+        ],
+        "maximum_authority": "read",
+        "semantic_exports": [
+          "context_memory",
+          "memory_semantics",
+          "process_diagnostics",
+          "temporal_semantic_state_candidate",
+          "supersession_evidence"
+        ],
+        "semantic_imports": [
+          "architecture",
+          "contracts",
+          "currentness",
+          "semantic_relevance"
+        ],
+        "global_owner": "DonkeyJJLove/ai_platform"
+      },
+      {
+        "repository": "DonkeyJJLove/SymulacjaKaskadySieciowej",
+        "branch": "main",
+        "head": "1d6ac476cdf36dd2c24b795d1fddb37002a5821b",
+        "tree": "32ab98bd3e4f8cf16fccc103076a58b02e0c5c10",
+        "tile_id": "falsification.simulation",
+        "roles": [
+          "SimulationProvider",
+          "FalsificationEngine",
+          "StressScenarioProvider",
+          "SensitivityAnalyzer"
+        ],
+        "layers": [
+          "SEM"
+        ],
+        "capabilities": [
+          "simulation.run",
+          "scenario.generate",
+          "stress.adversarial",
+          "sensitivity.morris",
+          "sensitivity.sobol",
+          "model.reproduce"
+        ],
+        "maximum_authority": "read",
+        "semantic_exports": [
+          "simulation",
+          "falsification",
+          "sensitivity_analysis",
+          "relevance_stress_result",
+          "sensitivity_result"
+        ],
+        "semantic_imports": [
+          "architecture",
+          "formalization",
+          "currentness",
+          "semantic_relevance"
+        ],
+        "global_owner": "DonkeyJJLove/ai_platform"
+      },
+      {
+        "repository": "DonkeyJJLove/ai_platform",
+        "branch": "master",
+        "head": "ae1be9ba0a966f53e83e743ce518e11549a07299",
+        "tree": "bfc726f4e79ce92438dbba67f157deaf7d6fa8f5",
+        "tile_id": "control-plane.cyber-lion",
+        "roles": [
+          "EnterpriseControlPlane",
+          "AgentFoundry",
+          "SwarmPlanner",
+          "FederationRegistry",
+          "AuthorityPolicyEngine",
+          "ProcessContractIntegration"
+        ],
+        "layers": [
+          "INF",
+          "SEM",
+          "MAND"
+        ],
+        "capabilities": [
+          "agent.spec",
+          "mission.spec",
+          "swarm.plan",
+          "mosaic.delta",
+          "repository.discover",
+          "process.contract",
+          "process.transition.select",
+          "process.action_intent",
+          "action.propose",
+          "gate.evaluate",
+          "execution.receipt",
+          "event.envelope"
+        ],
+        "maximum_authority": "external_write",
+        "semantic_exports": [
+          "architecture",
+          "federation",
+          "repository_roles",
+          "contracts",
+          "capabilities",
+          "authority",
+          "runtime",
+          "currentness",
+          "formalization",
+          "roadmap",
+          "RAG",
+          "mission_intent",
+          "query_plan",
+          "rag_context",
+          "semantic_scaffold",
+          "semantic_relevance",
+          "semantic_cloud_research_binding"
+        ],
+        "semantic_imports": [
+          "process_semantics",
+          "evolution_compiler",
+          "context_memory",
+          "hypothesis_research",
+          "structure_graph",
+          "supply_chain_provenance",
+          "execution_mesh",
+          "simulation",
+          "research_corpus"
+        ],
+        "global_owner": "DonkeyJJLove/ai_platform"
+      },
+      {
+        "repository": "DonkeyJJLove/chunk-chunk",
+        "branch": "master",
+        "head": "97f49e05afd7d5d732f87243f345cf87a9350e63",
+        "tree": "6ab7e69f984702982e5191dddb44d6c0e5c37662",
+        "tile_id": "process-semantics.hmk9d",
+        "roles": [
+          "ProcessSemanticsEngine",
+          "TransitionMicrocode",
+          "TrajectoryDiagnostics"
+        ],
+        "layers": [
+          "SEM"
+        ],
+        "capabilities": [
+          "process.state",
+          "process.transition",
+          "trajectory.score",
+          "bridge.select",
+          "threshold.request"
+        ],
+        "maximum_authority": "read",
+        "semantic_exports": [
+          "process_semantics",
+          "hmk9d",
+          "semantic_transition_candidate",
+          "trajectory_semantics"
+        ],
+        "semantic_imports": [
+          "architecture",
+          "contracts",
+          "currentness",
+          "semantic_relevance"
+        ],
+        "global_owner": "DonkeyJJLove/ai_platform"
+      },
+      {
+        "repository": "DonkeyJJLove/glitchlab",
+        "branch": "master",
+        "head": "a1ef17e377835e66fbf3af235df7377f5228e402",
+        "tree": "2e8edeaad630d3210fb1d44b28bb29cfea368ccf",
+        "tile_id": "evolution-compiler.glitchlab",
+        "roles": [
+          "EvolutionCompiler",
+          "DeltaNormalizer",
+          "InvariantEvaluator",
+          "StructuralChangeAnalyzer"
+        ],
+        "layers": [
+          "SEM",
+          "MAND"
+        ],
+        "capabilities": [
+          "delta.normalize",
+          "delta.structural_projection",
+          "invariant.evaluate",
+          "sast.bridge",
+          "change.observability",
+          "change.explain"
+        ],
+        "maximum_authority": "local_write",
+        "semantic_exports": [
+          "evolution_compiler",
+          "delta_analysis",
+          "invariants",
+          "structure_graph",
+          "semantic_invariant_validation",
+          "structural_delta_diagnostics"
+        ],
+        "semantic_imports": [
+          "architecture",
+          "contracts",
+          "currentness",
+          "semantic_relevance"
+        ],
+        "global_owner": "DonkeyJJLove/ai_platform"
+      },
+      {
+        "repository": "DonkeyJJLove/hipotezy_nadawcze_LLM",
+        "branch": "main",
+        "head": "48a599683edf719ac41e23d6aa40fe615f8a59eb",
+        "tree": "e746446fc1d98890e689f8c9626d4435cc088a74",
+        "tile_id": "epistemic-lab.llm-hypotheses",
+        "roles": [
+          "HypothesisLab",
+          "ExperimentDesignProvider",
+          "FalsificationEvidenceProvider"
+        ],
+        "layers": [
+          "SEM"
+        ],
+        "capabilities": [
+          "hypothesis.formalize",
+          "experiment.design",
+          "falsifier.define",
+          "evidence.compare",
+          "confidence.revise",
+          "artifact.supersede"
+        ],
+        "maximum_authority": "read",
+        "semantic_exports": [
+          "hypothesis_research",
+          "experiment_design",
+          "falsification_evidence",
+          "hypothesis_candidate",
+          "falsifier_candidate"
+        ],
+        "semantic_imports": [
+          "architecture",
+          "formalization",
+          "currentness",
+          "semantic_relevance"
+        ],
+        "global_owner": "DonkeyJJLove/ai_platform"
+      },
+      {
+        "repository": "DonkeyJJLove/mosaic_lab_pro.py",
+        "branch": "main",
+        "head": "fb8d58fd9cc5b83dc7015af38ec0be09a72790fb",
+        "tree": "9a0c7336c3aba0509023987d9380e0fee802fab8",
+        "tile_id": "structural-intelligence.mosaic",
+        "roles": [
+          "StructuralIntelligenceEngine",
+          "GraphProjectionProvider",
+          "TopologyRiskAnalyzer"
+        ],
+        "layers": [
+          "INF",
+          "SEM"
+        ],
+        "capabilities": [
+          "graph.project",
+          "graph.abstract",
+          "topology.analyze",
+          "authority.graph",
+          "provenance.graph",
+          "structure.anomaly"
+        ],
+        "maximum_authority": "read",
+        "semantic_exports": [
+          "structure_graph",
+          "topology_analysis",
+          "authority_graph",
+          "relevance_graph_candidate",
+          "topology_metrics"
+        ],
+        "semantic_imports": [
+          "architecture",
+          "contracts",
+          "currentness",
+          "semantic_relevance"
+        ],
+        "global_owner": "DonkeyJJLove/ai_platform"
+      },
+      {
+        "repository": "DonkeyJJLove/sbom",
+        "branch": "main",
+        "head": "cdd998465d3f825b2cfef6aa46c632270ed05556",
+        "tree": "5ad8d8f652a05ae1cde3c31e85a1bd74aca471c4",
+        "tile_id": "provenance.sbom",
+        "roles": [
+          "SupplyChainEvidenceProvider",
+          "ArtifactIdentityProvider",
+          "CompositionIntelligence"
+        ],
+        "layers": [
+          "INF",
+          "SEM",
+          "MAND"
+        ],
+        "capabilities": [
+          "artifact.identify",
+          "sbom.observe",
+          "supply_chain.scan",
+          "artifact.delta",
+          "provenance.emit",
+          "composition.risk_evidence"
+        ],
+        "maximum_authority": "read",
+        "semantic_exports": [
+          "artifact_identity",
+          "supply_chain_provenance",
+          "composition_risk_evidence",
+          "artifact_provenance",
+          "lineage_binding"
+        ],
+        "semantic_imports": [
+          "architecture",
+          "contracts",
+          "currentness",
+          "semantic_relevance"
+        ],
+        "global_owner": "DonkeyJJLove/ai_platform"
+      },
+      {
+        "repository": "DonkeyJJLove/swarm",
+        "branch": "master",
+        "head": "657e0c1c7d215e09ff0c12c2d56644b627e4900c",
+        "tree": "12131ef5b055d81b80d0272104da4980e19d7221",
+        "tile_id": "execution-mesh.swarm",
+        "roles": [
+          "ExecutionMesh",
+          "WorkloadRuntime",
+          "TelemetryPlane",
+          "CapabilityLeaseRuntime"
+        ],
+        "layers": [
+          "INF",
+          "MAND"
+        ],
+        "capabilities": [
+          "workload.execute",
+          "workload.identity",
+          "capability.lease",
+          "runtime.observe",
+          "runtime.receipt",
+          "swarm.reconfigure"
+        ],
+        "maximum_authority": "external_write",
+        "semantic_exports": [
+          "execution_mesh",
+          "workload_runtime",
+          "telemetry",
+          "capability_lease_runtime",
+          "cognitive_workload_candidate",
+          "runtime_telemetry"
+        ],
+        "semantic_imports": [
+          "architecture",
+          "authority",
+          "contracts",
+          "currentness",
+          "semantic_relevance"
+        ],
+        "global_owner": "DonkeyJJLove/ai_platform"
+      },
+      {
+        "repository": "DonkeyJJLove/writeups",
+        "branch": "master",
+        "head": "b30ad1ac45c256889572bfe9d83440b51470f126",
+        "tree": "4ea24b98bea6b5c93d0d2f06aa3e82704c3e770f",
+        "tile_id": "research-corpus.writeups",
+        "roles": [
+          "ResearchCorpus",
+          "EvidenceSource",
+          "PublicationProvider"
+        ],
+        "layers": [
+          "SEM",
+          "MAND"
+        ],
+        "capabilities": [
+          "research.corpus",
+          "evidence.source",
+          "publication.artifact",
+          "rag.source.candidate"
+        ],
+        "maximum_authority": "read",
+        "semantic_exports": [
+          "research_corpus",
+          "evidence_source",
+          "publication",
+          "semantic_cloud_research",
+          "semantic_control_research",
+          "hcl_evidence"
+        ],
+        "semantic_imports": [
+          "architecture",
+          "formalization",
+          "currentness"
+        ],
+        "global_owner": "DonkeyJJLove/ai_platform"
+      }
+    ]
+  },
+  "repository_dependency_graph": {
+    "source": {
+      "attachment_path": "LION_ATLAS_R3_WORK/inputs/source_transfer/ai_platform/LION/architecture/v1_5/CROSS_REPOSITORY_DEPENDENCY_GRAPH.json",
+      "pointer": "$",
+      "attachment_sha256": "12c70ef8629b7c6e0a1874a6a12c198dc062fbe5dd74d05dd263e1df5057c601",
+      "classification": "IMPORTED_SOURCE_CLAIM",
+      "runtime_verified_here": false
+    },
+    "federation_digest": "c93af1493b3b7dc79367811bd331279782a5e0ef64eb628185a44773123b8ed0",
+    "nodes": [
+      "DonkeyJJLove/HA2D",
+      "DonkeyJJLove/SymulacjaKaskadySieciowej",
+      "DonkeyJJLove/ai_platform",
+      "DonkeyJJLove/chunk-chunk",
+      "DonkeyJJLove/glitchlab",
+      "DonkeyJJLove/hipotezy_nadawcze_LLM",
+      "DonkeyJJLove/mosaic_lab_pro.py",
+      "DonkeyJJLove/sbom",
+      "DonkeyJJLove/swarm",
+      "DonkeyJJLove/writeups"
+    ],
+    "edges": [
+      {
+        "source": "DonkeyJJLove/HA2D",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "DEPENDS_ON",
+        "evidence_ref": "DonkeyJJLove/HA2D:cyber-lion.repository.json#architecture_knowledge.repository_dependencies"
+      },
+      {
+        "source": "DonkeyJJLove/HA2D",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "GLOBAL_ARCHITECTURE_OWNER",
+        "evidence_ref": "DonkeyJJLove/HA2D:cyber-lion.repository.json#architecture_knowledge.global_owner"
+      },
+      {
+        "source": "DonkeyJJLove/SymulacjaKaskadySieciowej",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "DEPENDS_ON",
+        "evidence_ref": "DonkeyJJLove/SymulacjaKaskadySieciowej:cyber-lion.repository.json#architecture_knowledge.repository_dependencies"
+      },
+      {
+        "source": "DonkeyJJLove/SymulacjaKaskadySieciowej",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "GLOBAL_ARCHITECTURE_OWNER",
+        "evidence_ref": "DonkeyJJLove/SymulacjaKaskadySieciowej:cyber-lion.repository.json#architecture_knowledge.global_owner"
+      },
+      {
+        "source": "DonkeyJJLove/chunk-chunk",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "DEPENDS_ON",
+        "evidence_ref": "DonkeyJJLove/chunk-chunk:cyber-lion.repository.json#architecture_knowledge.repository_dependencies"
+      },
+      {
+        "source": "DonkeyJJLove/chunk-chunk",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "GLOBAL_ARCHITECTURE_OWNER",
+        "evidence_ref": "DonkeyJJLove/chunk-chunk:cyber-lion.repository.json#architecture_knowledge.global_owner"
+      },
+      {
+        "source": "DonkeyJJLove/glitchlab",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "DEPENDS_ON",
+        "evidence_ref": "DonkeyJJLove/glitchlab:cyber-lion.repository.json#architecture_knowledge.repository_dependencies"
+      },
+      {
+        "source": "DonkeyJJLove/glitchlab",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "GLOBAL_ARCHITECTURE_OWNER",
+        "evidence_ref": "DonkeyJJLove/glitchlab:cyber-lion.repository.json#architecture_knowledge.global_owner"
+      },
+      {
+        "source": "DonkeyJJLove/hipotezy_nadawcze_LLM",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "DEPENDS_ON",
+        "evidence_ref": "DonkeyJJLove/hipotezy_nadawcze_LLM:cyber-lion.repository.json#architecture_knowledge.repository_dependencies"
+      },
+      {
+        "source": "DonkeyJJLove/hipotezy_nadawcze_LLM",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "GLOBAL_ARCHITECTURE_OWNER",
+        "evidence_ref": "DonkeyJJLove/hipotezy_nadawcze_LLM:cyber-lion.repository.json#architecture_knowledge.global_owner"
+      },
+      {
+        "source": "DonkeyJJLove/mosaic_lab_pro.py",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "DEPENDS_ON",
+        "evidence_ref": "DonkeyJJLove/mosaic_lab_pro.py:cyber-lion.repository.json#architecture_knowledge.repository_dependencies"
+      },
+      {
+        "source": "DonkeyJJLove/mosaic_lab_pro.py",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "GLOBAL_ARCHITECTURE_OWNER",
+        "evidence_ref": "DonkeyJJLove/mosaic_lab_pro.py:cyber-lion.repository.json#architecture_knowledge.global_owner"
+      },
+      {
+        "source": "DonkeyJJLove/sbom",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "DEPENDS_ON",
+        "evidence_ref": "DonkeyJJLove/sbom:cyber-lion.repository.json#architecture_knowledge.repository_dependencies"
+      },
+      {
+        "source": "DonkeyJJLove/sbom",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "GLOBAL_ARCHITECTURE_OWNER",
+        "evidence_ref": "DonkeyJJLove/sbom:cyber-lion.repository.json#architecture_knowledge.global_owner"
+      },
+      {
+        "source": "DonkeyJJLove/swarm",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "DEPENDS_ON",
+        "evidence_ref": "DonkeyJJLove/swarm:cyber-lion.repository.json#architecture_knowledge.repository_dependencies"
+      },
+      {
+        "source": "DonkeyJJLove/swarm",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "GLOBAL_ARCHITECTURE_OWNER",
+        "evidence_ref": "DonkeyJJLove/swarm:cyber-lion.repository.json#architecture_knowledge.global_owner"
+      },
+      {
+        "source": "DonkeyJJLove/writeups",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "DEPENDS_ON",
+        "evidence_ref": "DonkeyJJLove/writeups:cyber-lion.repository.json#architecture_knowledge.repository_dependencies"
+      },
+      {
+        "source": "DonkeyJJLove/writeups",
+        "target": "DonkeyJJLove/ai_platform",
+        "relation": "GLOBAL_ARCHITECTURE_OWNER",
+        "evidence_ref": "DonkeyJJLove/writeups:cyber-lion.repository.json#architecture_knowledge.global_owner"
+      }
+    ]
+  },
+  "observation_vector": {
+    "source": {
+      "attachment_path": "26_FEDERATION_SOURCE_VECTOR.json",
+      "pointer": "$",
+      "attachment_sha256": "a6fda1d42a957d5c8ac7e549b38ef6683501fe3d29ea8167c9b4a45ce1400f83",
+      "classification": "IMPORTED_SOURCE_CLAIM",
+      "runtime_verified_here": false
+    },
+    "record": {
+      "schema": "analysis.source-vector/v1",
+      "atomic": false,
+      "deployment_vector": false,
+      "read_started_at": "2026-10-04T16:09:47.525112+00:00",
+      "read_finished_at": "2026-10-04T16:09:49.538029+00:00",
+      "repositories": [
+        {
+          "repository": "DonkeyJJLove/ai_platform",
+          "branch": "master",
+          "head": "0e24fd481697bf85fd5c4a4fdb93c39a757ff463",
+          "tree": "6d4e04fd6327b4e1130c7baf86090789d701b815",
+          "observed_at": "2026-10-04T16:09:47.996866+00:00"
+        },
+        {
+          "repository": "DonkeyJJLove/swarm",
+          "branch": "master",
+          "head": "7c9baa0daa17d5c9c38a5e26e4e352ccd86614f8",
+          "tree": "1397c784edaa9b1c543871f5a5ee1e4fcf5b5e09",
+          "observed_at": "2026-10-04T16:09:48.007622+00:00"
+        },
+        {
+          "repository": "DonkeyJJLove/chunk-chunk",
+          "branch": "master",
+          "head": "fd31c1732fd58f28534062c35a563a440b64f4ba",
+          "tree": "623e986cc3bde8e535d90068c6fb2379dafe726f",
+          "observed_at": "2026-10-04T16:09:48.038190+00:00"
+        },
+        {
+          "repository": "DonkeyJJLove/glitchlab",
+          "branch": "master",
+          "head": "0afffd9ac6e0d346735615352fba9a43791cb017",
+          "tree": "14ca52d8271f8df948155e6adfe3b8408f3e2d95",
+          "observed_at": "2026-10-04T16:09:48.416035+00:00"
+        },
+        {
+          "repository": "DonkeyJJLove/HA2D",
+          "branch": "master",
+          "head": "c14aa0f1f72f976a55057cc3ad2b50cdee5944f5",
+          "tree": "c78a7e2d3c6fffdfb9340d190418569259bd16ea",
+          "observed_at": "2026-10-04T16:09:48.415842+00:00"
+        },
+        {
+          "repository": "DonkeyJJLove/hipotezy_nadawcze_LLM",
+          "branch": "main",
+          "head": "53d3a27014c1417ce540185c5b5554c1000357af",
+          "tree": "5ae20dd58314ef48bcad9a404a1e0cb2d9c1e7b4",
+          "observed_at": "2026-10-04T16:09:48.437835+00:00"
+        },
+        {
+          "repository": "DonkeyJJLove/mosaic_lab_pro.py",
+          "branch": "main",
+          "head": "94c141c9f0bd8830bb9b93f11561056c629a5607",
+          "tree": "9154393fc954ccf9b6fec1d988868489ab8a275a",
+          "observed_at": "2026-10-04T16:09:49.069495+00:00"
+        },
+        {
+          "repository": "DonkeyJJLove/sbom",
+          "branch": "main",
+          "head": "d22e141bb32b7f44112824ae67404a7d0e482da4",
+          "tree": "30f7ffbe6cce846a3959fe2b260c0b1945172eac",
+          "observed_at": "2026-10-04T16:09:49.069248+00:00"
+        },
+        {
+          "repository": "DonkeyJJLove/SymulacjaKaskadySieciowej",
+          "branch": "main",
+          "head": "0a9413f36ee8cf7684bcb77f42abcaffcf59a60d",
+          "tree": "5d6396c52013657e36fdc296044b59cbd0d26bb1",
+          "observed_at": "2026-10-04T16:09:49.069069+00:00"
+        },
+        {
+          "repository": "DonkeyJJLove/writeups",
+          "branch": "master",
+          "head": "ee6aa2eefcf2bdb538de4860054ce44c77314252",
+          "tree": "bc67ed1ba63a4fa051d279ef2e790b2fde48ae05",
+          "observed_at": "2026-10-04T16:09:49.537633+00:00"
+        }
+      ]
+    }
+  },
+  "semantic_owners": {
+    "source": {
+      "attachment_path": "LION_ATLAS_R3_WORK/inputs/source_transfer/ai_platform/LION/architecture/v1_5/semantic_owners.json",
+      "pointer": "$",
+      "attachment_sha256": "8a19c4bfc573d10039866b11f4c20d01cb1ea1811dba4b0a94a0e1f42b7acfb2",
+      "classification": "IMPORTED_SOURCE_CLAIM",
+      "runtime_verified_here": false
+    },
+    "baseline_head": "ae1be9ba0a966f53e83e743ce518e11549a07299",
+    "currentness": "CANDIDATE_SOURCE_BOUND",
+    "records": [
+      {
+        "concept": "BeanFactory",
+        "primary": "cyber_lion/TARGET_ARCHITECTURE.md#bean-factory",
+        "secondary": [
+          "cyber_lion/contracts/bean.py",
+          "cyber_lion/contracts/capability_need.py",
+          "cyber_lion/contracts/bean_composition.py",
+          "cyber_lion/enterprise/bean_composition.py",
+          "cyber_lion/contracts/mosaic.py",
+          "cyber_lion/tests/experiments/bean_generativity.py",
+          "cyber_lion/tests/test_r22f_factory_falsifier.py"
+        ],
+        "source_pointer": "$/owners/0"
+      },
+      {
+        "concept": "CommunicationEnvelope",
+        "primary": "cyber_lion/contracts/communication_envelope.py",
+        "secondary": [
+          "cyber_lion/mission_control/operator_control.py",
+          "cyber_lion/contracts/group_channel.py",
+          "LION/architecture/v1_5/COGNITIVE_EVOLUTION_INTEGRATION.md"
+        ],
+        "source_pointer": "$/owners/1"
+      },
+      {
+        "concept": "CognitiveInvocation",
+        "primary": "cyber_lion/contracts/cognitive_invocation.py",
+        "secondary": [
+          "LION/architecture/v1_5/COGNITIVE_EVOLUTION_INTEGRATION.md"
+        ],
+        "source_pointer": "$/owners/2"
+      },
+      {
+        "concept": "EvidenceBoundLearningEpisode",
+        "primary": "cyber_lion/contracts/evidence_bound_learning_episode.py",
+        "secondary": [
+          "cyber_lion/contracts/evolutionary_rnd.py",
+          "LION/architecture/v1_5/COGNITIVE_EVOLUTION_INTEGRATION.md"
+        ],
+        "source_pointer": "$/owners/4"
+      },
+      {
+        "concept": "ModelCallV2",
+        "primary": "cyber_lion/contracts/model_call_v2.py",
+        "secondary": [
+          "cyber_lion/mission_control/model_calls.py"
+        ],
+        "source_pointer": "$/owners/5"
+      },
+      {
+        "concept": "ModelRelease",
+        "primary": "cyber_lion/contracts/model_release.py",
+        "secondary": [
+          "cyber_lion/contracts/model_plane_adapter.py"
+        ],
+        "source_pointer": "$/owners/6"
+      },
+      {
+        "concept": "RAG",
+        "primary": "LION/rag/RAG_BOOTSTRAP.json",
+        "secondary": [
+          "LION/architecture/v1_5/RAG_V15_FEDERATED_ARCHITECTURE_SOURCE_SET.json",
+          "LION/architecture/v1_4/history_and_supersession.md"
+        ],
+        "source_pointer": "$/owners/7"
+      },
+      {
+        "concept": "action_model",
+        "primary": "cyber_lion/contracts/action_ir.py",
+        "secondary": [
+          "cyber_lion/contracts/action_runtime_binding.py",
+          "docs/architecture/action-ir/R19P_ACTIONPROPOSAL_CANONICAL_PDP_HANDOFF.md",
+          "LION/architecture/v1_4/current_state.json"
+        ],
+        "source_pointer": "$/owners/8"
+      },
+      {
+        "concept": "architecture",
+        "primary": "cyber_lion/architecture_projection/full_architecture.py",
+        "secondary": [
+          "LION/architecture/v1_5/CODE_DERIVED_ARCHITECTURE.json",
+          "LION/architecture/v1_5/FEDERATED_ARCHITECTURE_AS_IS.md",
+          "LION/architecture/v1_5/FEDERATED_ARCHITECTURE_TARGET.md",
+          "cyber_lion/TARGET_ARCHITECTURE.md"
+        ],
+        "source_pointer": "$/owners/9"
+      },
+      {
+        "concept": "architecture_knowledge",
+        "primary": "cyber_lion/architecture_projection/architecture_knowledge.py",
+        "secondary": [
+          "LION/architecture/v1_5/ARCHITECTURE_DOCUMENT_CENSUS.json",
+          "LION/architecture/v1_5/ARCHITECTURE_DOCUMENT_GRAPH.json",
+          "LION/architecture/v1_5/ARCHITECTURE_RECONCILIATION.json"
+        ],
+        "source_pointer": "$/owners/10"
+      },
+      {
+        "concept": "authority",
+        "primary": "cyber_lion/enterprise/authority_source.py",
+        "secondary": [
+          "cyber_lion/enterprise/authority_grant.py",
+          "cyber_lion/enterprise/live_authority_admission.py",
+          "cyber_lion/enterprise/README.md"
+        ],
+        "source_pointer": "$/owners/11"
+      },
+      {
+        "concept": "autonomy",
+        "primary": "cyber_lion/enterprise/GENERATION_EVOLUTION_PROTOCOL.md",
+        "secondary": [
+          "cyber_lion/TARGET_ARCHITECTURE.md",
+          "LION/architecture/v1_4/current_state.json",
+          "cyber_lion/tests/test_r22f_factory_falsifier.py"
+        ],
+        "source_pointer": "$/owners/12"
+      },
+      {
+        "concept": "currentness",
+        "primary": "LION/architecture/canonical-state-v1-3-candidate.json",
+        "secondary": [
+          "cyber_lion/architecture_projection/truth_plane.py",
+          "LION/architecture/v1_4/federation_current_vector.json",
+          "LION/architecture/v1_5/DOCUMENTATION_CURRENTNESS_MODEL.json",
+          "LION/architecture/v1_4/current_state.json"
+        ],
+        "source_pointer": "$/owners/15"
+      },
+      {
+        "concept": "formalization",
+        "primary": "cyber_lion/contracts/formalization_registry.py",
+        "secondary": [
+          "LION/architecture/v1_5/FORMALIZATION_REGISTRY_FEDERATION_R1.json",
+          "cyber_lion/contracts/architecture_formalization_manifest.py",
+          "cyber_lion/contracts/federated_formalization_binding.py",
+          "cyber_lion/contracts/formalization_closure.py"
+        ],
+        "source_pointer": "$/owners/20"
+      },
+      {
+        "concept": "process_contract_plane",
+        "primary": "LION/architecture/v1_4/LION_PROCESS_CONTRACT_PLANE.md",
+        "secondary": [
+          "cyber_lion/contracts/phase_execution_contract.py",
+          "docs/architecture/process-language/LPCL_V1_2_PROCESS_CONTRACTS.md",
+          "cyber_lion/process_language/lpcl_run_1_2.ebnf"
+        ],
+        "source_pointer": "$/owners/24"
+      },
+      {
+        "concept": "process_language",
+        "primary": "cyber_lion/contracts/process_ir.py",
+        "secondary": [
+          "cyber_lion/contracts/process_action.py",
+          "cyber_lion/enterprise/process_semantics.py",
+          "cyber_lion/enterprise/process_outcome_evidence.py",
+          "cyber_lion/process_language/lpcl.py",
+          "docs/architecture/process-language/LPCL_V1_CANDIDATE.md"
+        ],
+        "source_pointer": "$/owners/25"
+      },
+      {
+        "concept": "reconciliation",
+        "primary": "cyber_lion/enterprise/runtime_reconciliation.py",
+        "secondary": [
+          "cyber_lion/contracts/runtime_reconciliation.py",
+          "cyber_lion/enterprise/fleet_reconciliation.py"
+        ],
+        "source_pointer": "$/owners/27"
+      },
+      {
+        "concept": "repository_roles",
+        "primary": "cyber_lion/registry/repositories.json",
+        "secondary": [
+          "LION/architecture/v1_5/REPOSITORY_ROLE_MATRIX.json",
+          "peer cyber-lion.repository.json manifests"
+        ],
+        "source_pointer": "$/owners/28"
+      },
+      {
+        "concept": "runtime",
+        "primary": "cyber_lion/enterprise/runtime_enforcement.py",
+        "secondary": [
+          "cyber_lion/contracts/action_runtime_binding.py",
+          "cyber_lion/enterprise/runtime_execution.py",
+          "cyber_lion/enterprise/live_runtime_evidence_plane.py"
+        ],
+        "source_pointer": "$/owners/30"
+      },
+      {
+        "concept": "MissionIntent",
+        "primary": "cyber_lion/contracts/mission_intent.py",
+        "secondary": [
+          "cyber_lion/contracts/communication_envelope.py",
+          "LION/architecture/v1_5/SEMANTIC_CLOUD_INTEGRATION_TARGET.md"
+        ],
+        "source_pointer": "$/owners/42"
+      },
+      {
+        "concept": "QueryPlan",
+        "primary": "cyber_lion/contracts/query_plan.py",
+        "secondary": [
+          "cyber_lion/contracts/mission_intent.py",
+          "LION/architecture/v1_5/SEMANTIC_CLOUD_INTEGRATION_TARGET.md"
+        ],
+        "source_pointer": "$/owners/43"
+      },
+      {
+        "concept": "RagContextEnvelope",
+        "primary": "cyber_lion/contracts/rag_context_envelope.py",
+        "secondary": [
+          "LION/rag/RAG_BOOTSTRAP.json",
+          "LION/architecture/v1_5/SEMANTIC_CLOUD_INTEGRATION_TARGET.md"
+        ],
+        "source_pointer": "$/owners/44"
+      },
+      {
+        "concept": "SemanticScaffold",
+        "primary": "cyber_lion/contracts/semantic_scaffold.py",
+        "secondary": [
+          "LION/architecture/v1_4/SEMANTIC_INFERENCE_COMPILER_TARGET.md",
+          "DonkeyJJLove/writeups:badania/semantic_compilers/sfc_v1.prompt"
+        ],
+        "source_pointer": "$/owners/45"
+      },
+      {
+        "concept": "SemanticRelevance",
+        "primary": "cyber_lion/contracts/semantic_relevance.py",
+        "secondary": [
+          "cyber_lion/contracts/semantic_scaffold.py",
+          "DonkeyJJLove/writeups:badania/lion-semantic-cloud/README.md"
+        ],
+        "source_pointer": "$/owners/46"
+      }
+    ]
+  },
+  "architecture_projection": {
+    "source": {
+      "attachment_path": "LION_ATLAS_R3_WORK/inputs/source_transfer/ai_platform/LION/architecture/v1_5/CODE_DERIVED_ARCHITECTURE.json",
+      "pointer": "$",
+      "attachment_sha256": "29a27622ec0715b959d9a85167ffbc17171bdf902ee1d4661d87e4244039a67a",
+      "classification": "IMPORTED_SOURCE_CLAIM",
+      "runtime_verified_here": false
+    },
+    "projection_input_tree": "bfc726f4e79ce92438dbba67f157deaf7d6fa8f5",
+    "runtime_evidence": "NONE",
+    "layers": [
+      "SYSTEM_CONTEXT",
+      "CONSTITUTION_AND_GOVERNANCE",
+      "EVIDENCE_AND_EPISTEMIC_PLANE",
+      "EVOLUTIONARY_EPOCH",
+      "GOVERNED_SELF_IMPLEMENTATION",
+      "AUTHORITY_AND_EFFECT",
+      "REPOSITORY_MUTATION",
+      "FLEET_AND_SWARM",
+      "TRUSTED_RUNTIME",
+      "OBSERVABILITY_AND_RECONCILIATION",
+      "CODE_PERCEPTION",
+      "ARCHITECTURE_PROJECTION",
+      "STARTUP_EVOLUTION",
+      "TARGET_BEAN_FACTORY",
+      "QUARANTINED_AND_NONCANONICAL"
+    ],
+    "elements": [
+      {
+        "element_id": "architecture-knowledge",
+        "layer": "ARCHITECTURE_PROJECTION",
+        "label": "Federated architecture knowledge projection",
+        "status": {
+          "status": "IMPLEMENTED",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Federated architecture knowledge projection",
+          "source_path": "cyber_lion/architecture_projection/architecture_knowledge.py",
+          "symbol": "FederatedArchitectureKnowledge",
+          "source_digest": "c7a7e1e799f8b5c6c4b85d83d74bf33ccc32877490b35462679bb8c7c002c606"
+        },
+        "source_path": "cyber_lion/architecture_projection/architecture_knowledge.py",
+        "symbol": "FederatedArchitectureKnowledge",
+        "target_ref": "",
+        "source_pointer": "$/elements/0"
+      },
+      {
+        "element_id": "architecture-projection",
+        "layer": "ARCHITECTURE_PROJECTION",
+        "label": "Canonical architecture projection",
+        "status": {
+          "status": "VERIFIED_REFERENCE",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Canonical architecture projection",
+          "source_path": "cyber_lion/architecture_projection/extractor.py",
+          "symbol": "ArchitectureProjectionExtractor",
+          "source_digest": "cad73953df9456833056e4d86755dd75f5d8872edd1e610ffc43b86b76a1d12e"
+        },
+        "source_path": "cyber_lion/architecture_projection/extractor.py",
+        "symbol": "ArchitectureProjectionExtractor",
+        "target_ref": "",
+        "source_pointer": "$/elements/1"
+      },
+      {
+        "element_id": "authority-effect",
+        "layer": "AUTHORITY_AND_EFFECT",
+        "label": "Authority and effect boundary",
+        "status": {
+          "status": "VERIFIED_REFERENCE",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Authority and effect boundary",
+          "source_path": "cyber_lion/enterprise/policy_gate.py",
+          "symbol": "CanonicalPolicyDecisionPoint",
+          "source_digest": "4c5acc3573a6043b8202ff207a3155713ce1a5faa54af454129ddbd4045dc4d2"
+        },
+        "source_path": "cyber_lion/enterprise/policy_gate.py",
+        "symbol": "CanonicalPolicyDecisionPoint",
+        "target_ref": "",
+        "source_pointer": "$/elements/2"
+      },
+      {
+        "element_id": "bean-factory",
+        "layer": "TARGET_BEAN_FACTORY",
+        "label": "Target Bean Factory",
+        "status": {
+          "status": "TARGET_ONLY",
+          "evidence_class": "TARGET_ARCHITECTURE",
+          "rationale": "target-only E005 classification for Target Bean Factory",
+          "source_path": "",
+          "symbol": "",
+          "source_digest": ""
+        },
+        "source_path": "",
+        "symbol": "",
+        "target_ref": "cyber_lion/TARGET_ARCHITECTURE.md#bean-factory",
+        "source_pointer": "$/elements/3"
+      },
+      {
+        "element_id": "code-perception",
+        "layer": "CODE_PERCEPTION",
+        "label": "Deterministic code perception",
+        "status": {
+          "status": "VERIFIED_REFERENCE",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Deterministic code perception",
+          "source_path": "cyber_lion/enterprise/code_perception.py",
+          "symbol": "build_code_graph",
+          "source_digest": "4f385f32bb19e008bd7cd805e315108e75640ee666cd7e44f85c879d933d8a5f"
+        },
+        "source_path": "cyber_lion/enterprise/code_perception.py",
+        "symbol": "build_code_graph",
+        "target_ref": "",
+        "source_pointer": "$/elements/4"
+      },
+      {
+        "element_id": "cognitive-invocation",
+        "layer": "EVOLUTIONARY_EPOCH",
+        "label": "Cognitive invocation domain",
+        "status": {
+          "status": "CONTRACT_ONLY",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Cognitive invocation domain",
+          "source_path": "cyber_lion/contracts/cognitive_invocation.py",
+          "symbol": "CognitiveProvider",
+          "source_digest": "8cd96c3f98e41b79263d71cad233bc3b9c3819b7de60fa0002cd8b7ea16d3268"
+        },
+        "source_path": "cyber_lion/contracts/cognitive_invocation.py",
+        "symbol": "CognitiveProvider",
+        "target_ref": "",
+        "source_pointer": "$/elements/5"
+      },
+      {
+        "element_id": "communication-envelope",
+        "layer": "FLEET_AND_SWARM",
+        "label": "Transport-independent communication semantic identity",
+        "status": {
+          "status": "CONTRACT_ONLY",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Transport-independent communication semantic identity",
+          "source_path": "cyber_lion/contracts/communication_envelope.py",
+          "symbol": "CommunicationEnvelope",
+          "source_digest": "e426874d50a6a21f29a1f2b913f0d4780ec4c482a6fcf54df5e2c10af5684017"
+        },
+        "source_path": "cyber_lion/contracts/communication_envelope.py",
+        "symbol": "CommunicationEnvelope",
+        "target_ref": "",
+        "source_pointer": "$/elements/6"
+      },
+      {
+        "element_id": "evidence-bound-learning",
+        "layer": "EVIDENCE_AND_EPISTEMIC_PLANE",
+        "label": "Evidence-bound learning episode",
+        "status": {
+          "status": "CONTRACT_ONLY",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Evidence-bound learning episode",
+          "source_path": "cyber_lion/contracts/evidence_bound_learning_episode.py",
+          "symbol": "EvidenceBoundLearningEpisode",
+          "source_digest": "6001f3ffcea62d41aa0a1e4bd17a175fb001efde9db46cce343cb763bd037bf5"
+        },
+        "source_path": "cyber_lion/contracts/evidence_bound_learning_episode.py",
+        "symbol": "EvidenceBoundLearningEpisode",
+        "target_ref": "",
+        "source_pointer": "$/elements/9"
+      },
+      {
+        "element_id": "evolutionary-epoch",
+        "layer": "EVOLUTIONARY_EPOCH",
+        "label": "Evolutionary epoch",
+        "status": {
+          "status": "VERIFIED_REFERENCE",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Evolutionary epoch",
+          "source_path": "cyber_lion/enterprise/evolutionary_epoch.py",
+          "symbol": "EvolutionaryEpochEngine",
+          "source_digest": "6c1e6586e29e9f3c0cc2eba3f79e1c4050a757c879ec2076318d78118ef1f960"
+        },
+        "source_path": "cyber_lion/enterprise/evolutionary_epoch.py",
+        "symbol": "EvolutionaryEpochEngine",
+        "target_ref": "",
+        "source_pointer": "$/elements/11"
+      },
+      {
+        "element_id": "fleet-mission-ir",
+        "layer": "FLEET_AND_SWARM",
+        "label": "LPCL fleet mission execution topology",
+        "status": {
+          "status": "IMPLEMENTED",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for LPCL fleet mission execution topology",
+          "source_path": "cyber_lion/process_language/fleet_mission.py",
+          "symbol": "FleetMissionIR",
+          "source_digest": "a7219b93c0337409aa37919244551c7d07998fb18df4ddd6286c6f40af5d3078"
+        },
+        "source_path": "cyber_lion/process_language/fleet_mission.py",
+        "symbol": "FleetMissionIR",
+        "target_ref": "",
+        "source_pointer": "$/elements/13"
+      },
+      {
+        "element_id": "formalization-kernel",
+        "layer": "ARCHITECTURE_PROJECTION",
+        "label": "Architecture formalization kernel",
+        "status": {
+          "status": "IMPLEMENTED",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Architecture formalization kernel",
+          "source_path": "cyber_lion/contracts/formalization_closure.py",
+          "symbol": "FormalizationClosureRecord",
+          "source_digest": "6a3a0d0a91b98202bbe998ac969979b4b99f47d2b3c16b480b2edc00e3431afc"
+        },
+        "source_path": "cyber_lion/contracts/formalization_closure.py",
+        "symbol": "FormalizationClosureRecord",
+        "target_ref": "",
+        "source_pointer": "$/elements/15"
+      },
+      {
+        "element_id": "governed-self-implementation",
+        "layer": "GOVERNED_SELF_IMPLEMENTATION",
+        "label": "Governed self-implementation",
+        "status": {
+          "status": "VERIFIED_REFERENCE",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Governed self-implementation",
+          "source_path": "cyber_lion/contracts/governed_change_proposal.py",
+          "symbol": "GovernedChangeProposal",
+          "source_digest": "573ad71df1fa39bf2c3abea8ade073ddac627f818c64cb5824162c1095c865a4"
+        },
+        "source_path": "cyber_lion/contracts/governed_change_proposal.py",
+        "symbol": "GovernedChangeProposal",
+        "target_ref": "",
+        "source_pointer": "$/elements/16"
+      },
+      {
+        "element_id": "mission-intent",
+        "layer": "EVOLUTIONARY_EPOCH",
+        "label": "Immutable non-effectful mission intent",
+        "status": {
+          "status": "CONTRACT_ONLY",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Immutable non-effectful mission intent",
+          "source_path": "cyber_lion/contracts/mission_intent.py",
+          "symbol": "MissionIntent",
+          "source_digest": "1cca9c43a4f8705eedaad2e31cdc93ce0d6ecc605860a206665c3fc95076e6c5"
+        },
+        "source_path": "cyber_lion/contracts/mission_intent.py",
+        "symbol": "MissionIntent",
+        "target_ref": "",
+        "source_pointer": "$/elements/17"
+      },
+      {
+        "element_id": "model-call-v2",
+        "layer": "FLEET_AND_SWARM",
+        "label": "Model call v2 provenance",
+        "status": {
+          "status": "CONTRACT_ONLY",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Model call v2 provenance",
+          "source_path": "cyber_lion/contracts/model_call_v2.py",
+          "symbol": "ModelCallV2",
+          "source_digest": "c8886f2962adbe1859f4181b69abcdf1c6198087a80e475b4f2f22c7b3a3425f"
+        },
+        "source_path": "cyber_lion/contracts/model_call_v2.py",
+        "symbol": "ModelCallV2",
+        "target_ref": "",
+        "source_pointer": "$/elements/18"
+      },
+      {
+        "element_id": "model-release",
+        "layer": "TRUSTED_RUNTIME",
+        "label": "Immutable model release identity",
+        "status": {
+          "status": "CONTRACT_ONLY",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Immutable model release identity",
+          "source_path": "cyber_lion/contracts/model_release.py",
+          "symbol": "ModelRelease",
+          "source_digest": "13ce5534e3951151e61f0756633a1503018c3fe6d0a05069c3449d1bc07ed791"
+        },
+        "source_path": "cyber_lion/contracts/model_release.py",
+        "symbol": "ModelRelease",
+        "target_ref": "",
+        "source_pointer": "$/elements/19"
+      },
+      {
+        "element_id": "observability-reconciliation",
+        "layer": "OBSERVABILITY_AND_RECONCILIATION",
+        "label": "Observability and reconciliation",
+        "status": {
+          "status": "VERIFIED_REFERENCE",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Observability and reconciliation",
+          "source_path": "cyber_lion/enterprise/runtime_reconciliation.py",
+          "symbol": "RuntimeReconciler",
+          "source_digest": "8c1f9fff073a71480709073067e5078b0f7ef32a747181fef5ab7ba478004d59"
+        },
+        "source_path": "cyber_lion/enterprise/runtime_reconciliation.py",
+        "symbol": "RuntimeReconciler",
+        "target_ref": "",
+        "source_pointer": "$/elements/20"
+      },
+      {
+        "element_id": "process-contract-language",
+        "layer": "EVOLUTIONARY_EPOCH",
+        "label": "LION Process Contract Language",
+        "status": {
+          "status": "IMPLEMENTED",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for LION Process Contract Language",
+          "source_path": "cyber_lion/contracts/process_ir.py",
+          "symbol": "CanonicalProcessIR",
+          "source_digest": "be76382240e6ac0f874e122583a12340c5f92d0a92c3ced3ca6e9e23e3297529"
+        },
+        "source_path": "cyber_lion/contracts/process_ir.py",
+        "symbol": "CanonicalProcessIR",
+        "target_ref": "",
+        "source_pointer": "$/elements/21"
+      },
+      {
+        "element_id": "query-plan",
+        "layer": "EVOLUTIONARY_EPOCH",
+        "label": "Intent-bound non-effectful query plan",
+        "status": {
+          "status": "CONTRACT_ONLY",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Intent-bound non-effectful query plan",
+          "source_path": "cyber_lion/contracts/query_plan.py",
+          "symbol": "QueryPlan",
+          "source_digest": "21f3afd63516c8d50dadde295a806e7b822bb07ead22602b3cd01d2b19c5967d"
+        },
+        "source_path": "cyber_lion/contracts/query_plan.py",
+        "symbol": "QueryPlan",
+        "target_ref": "",
+        "source_pointer": "$/elements/24"
+      },
+      {
+        "element_id": "rag-context-envelope",
+        "layer": "EVIDENCE_AND_EPISTEMIC_PLANE",
+        "label": "Source/currentness-bound retrieved context",
+        "status": {
+          "status": "CONTRACT_ONLY",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Source/currentness-bound retrieved context",
+          "source_path": "cyber_lion/contracts/rag_context_envelope.py",
+          "symbol": "RagContextEnvelope",
+          "source_digest": "91d4e0567752bc73eb440eb8352911fdf581cb349d85d41e865fa6038daaa8fc"
+        },
+        "source_path": "cyber_lion/contracts/rag_context_envelope.py",
+        "symbol": "RagContextEnvelope",
+        "target_ref": "",
+        "source_pointer": "$/elements/25"
+      },
+      {
+        "element_id": "semantic-relevance",
+        "layer": "EVIDENCE_AND_EPISTEMIC_PLANE",
+        "label": "Semantic atoms, deltas, relevance graph and projections",
+        "status": {
+          "status": "CONTRACT_ONLY",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Semantic atoms, deltas, relevance graph and projections",
+          "source_path": "cyber_lion/contracts/semantic_relevance.py",
+          "symbol": "RelevanceGraph",
+          "source_digest": "1382ce4980d697d792c652fd616c8b2faccac2efe6b91726a6a5c16586f52553"
+        },
+        "source_path": "cyber_lion/contracts/semantic_relevance.py",
+        "symbol": "RelevanceGraph",
+        "target_ref": "",
+        "source_pointer": "$/elements/28"
+      },
+      {
+        "element_id": "semantic-scaffold",
+        "layer": "EVIDENCE_AND_EPISTEMIC_PLANE",
+        "label": "Semantic Inference Compiler scaffold IR",
+        "status": {
+          "status": "CONTRACT_ONLY",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Semantic Inference Compiler scaffold IR",
+          "source_path": "cyber_lion/contracts/semantic_scaffold.py",
+          "symbol": "SemanticScaffoldIR",
+          "source_digest": "cc7b8a107bc6eb712e9da2e416285675bc16aa93d4a0fec41ee8e7c4ac207862"
+        },
+        "source_path": "cyber_lion/contracts/semantic_scaffold.py",
+        "symbol": "SemanticScaffoldIR",
+        "target_ref": "",
+        "source_pointer": "$/elements/29"
+      },
+      {
+        "element_id": "trusted-runtime",
+        "layer": "TRUSTED_RUNTIME",
+        "label": "Trusted runtime enforcement",
+        "status": {
+          "status": "PARTIALLY_IMPLEMENTED",
+          "evidence_class": "LIVE_CODE",
+          "rationale": "source-bound E005 classification for Trusted runtime enforcement",
+          "source_path": "cyber_lion/enterprise/runtime_enforcement.py",
+          "symbol": "RuntimeAdmissionEngine",
+          "source_digest": "a77497e312ac9450ea7c8f46d7c8e8ceb433f81450646e1766d6731cc280b086"
+        },
+        "source_path": "cyber_lion/enterprise/runtime_enforcement.py",
+        "symbol": "RuntimeAdmissionEngine",
+        "target_ref": "",
+        "source_pointer": "$/elements/32"
+      }
+    ]
+  },
+  "additional_sources": [
+    {
+      "id": "atlas-r3",
+      "attachment_path": "LION_ATLAS_R3_WORK/deliverables/R3_ROZWINIECIE_ZRODLOWE.md",
+      "attachment_sha256": "a95e15398ea95e841bcaf86cd16519b3cb498a5194a253ab7119137a08338a49",
+      "ref": "R3-2026-10-14",
+      "classification": "ATTACHMENT_SOURCE_SNAPSHOT"
+    },
+    {
+      "id": "composition-spec",
+      "attachment_path": "LION_ATLAS_R3_WORK/inputs/source_transfer/ai_platform/cyber_lion/contracts/bean_composition.py",
+      "attachment_sha256": "5f188b2d229616f02975f330b531caeb9011d40df8290c2a11deb72554b75e20",
+      "ref": "0e24fd481697bf85fd5c4a4fdb93c39a757ff463",
+      "classification": "ATTACHMENT_SOURCE_SNAPSHOT"
+    },
+    {
+      "id": "bean-spec",
+      "attachment_path": "LION_ATLAS_R3_WORK/inputs/source_transfer/ai_platform/cyber_lion/contracts/bean.py",
+      "attachment_sha256": "df9e69df78f4aeb480130de49ccee0a3cc928bc0c11c513488155c7c118173b2",
+      "ref": "0e24fd481697bf85fd5c4a4fdb93c39a757ff463",
+      "classification": "ATTACHMENT_SOURCE_SNAPSHOT"
+    },
+    {
+      "id": "mosaic-cell",
+      "attachment_path": "LION_ATLAS_R3_WORK/inputs/source_transfer/ai_platform/cyber_lion/contracts/mosaic.py",
+      "attachment_sha256": "05f777e75d8023e442c28eb7a1d463dca64c0ebe36796a93d5982e5f81e3a093",
+      "ref": "0e24fd481697bf85fd5c4a4fdb93c39a757ff463",
+      "classification": "ATTACHMENT_SOURCE_SNAPSHOT"
+    },
+    {
+      "id": "semantic-cloud-target",
+      "attachment_path": "LION_ATLAS_R3_WORK/inputs/source_transfer/ai_platform/LION/architecture/v1_5/SEMANTIC_CLOUD_INTEGRATION_TARGET.md",
+      "attachment_sha256": "111695fabae3b079a3b7a7a3a9036f1f0b31ecc4487e27392397fcf3fea81785",
+      "ref": "0e24fd481697bf85fd5c4a4fdb93c39a757ff463",
+      "classification": "ATTACHMENT_SOURCE_SNAPSHOT"
+    }
+  ],
+  "known_boundaries": [
+    {
+      "id": "ATLAS-DATA-02",
+      "finding": "No cyber_lion/architecture_projection Python implementation is present; generated models and references are present. Implementation claims cannot be reverified from this package alone."
+    },
+    {
+      "id": "ATLAS-DATA-03",
+      "finding": "Repository role matrix and source vector contain 10 different heads for 10 repositories. Preserve snapshot identity instead of silently joining into one deployment vector."
+    },
+    {
+      "id": "ATLAS-DATA-04",
+      "finding": "CODE_DERIVED_ARCHITECTURE element labels LIVE_CODE/IMPLEMENTED are imported source claims. Top-level runtime_evidence=NONE and R3 runtime_reobserved=false."
+    },
+    {
+      "id": "ATLAS-DATA-05",
+      "finding": "ARCHITECTURE_RECONCILIATION has 0 contradictions at federation c93af..., while ARCHITECTURE_CONTRADICTION_REGISTER has 7 at daaee... . These are different source subjects; the editor must scope findings by source digest."
+    },
+    {
+      "id": "ATLAS-DATA-06",
+      "finding": "CodePerception CALLS means STATIC_CALL_EVIDENCE and runtime_target_state=UNRESOLVED even when a lexical target_node_id exists. RuntimeCallTargetProof is a separate evidence type and its validation does not authenticate the observer."
+    }
+  ]
+}

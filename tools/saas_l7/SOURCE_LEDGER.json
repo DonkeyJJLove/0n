@@ -1,0 +1,44 @@
+[
+  {
+    "path": "analysis/r9_2/upstream/browser.cjs",
+    "sha256": "f35870a6163c93fbd78c2b9e8708e868f597c0b1749c9b16bf093d5e63c03948",
+    "read_range": "FULL",
+    "status": "READ_ANALYZED",
+    "qualification": "LOCAL_SOURCE_SNAPSHOT_NOT_LIVE_RUNTIME"
+  },
+  {
+    "path": "analysis/r9_2/upstream/canonical-conversation-consumer.cjs",
+    "sha256": "8e54b08c36546414897e470c11c09c7e3d2468ca67ed98057f850a35be850fe1",
+    "read_range": "FULL",
+    "status": "READ_ANALYZED",
+    "qualification": "LOCAL_SOURCE_SNAPSHOT_NOT_LIVE_RUNTIME"
+  },
+  {
+    "path": "analysis/r9_3/upstream/pinned-browser-main.cjs",
+    "sha256": "bbfe06a6829d202b60584f7ec9f4a4f8d531593f14a0f244830e356c829cac8e",
+    "read_range": "FULL",
+    "status": "READ_ANALYZED",
+    "qualification": "LOCAL_SOURCE_SNAPSHOT_NOT_LIVE_RUNTIME"
+  },
+  {
+    "path": "development/0n_studio_r9_3/tools/browser_bridge/session-control.cjs",
+    "sha256": "c3fd5e0dc94864b7fb9493f6919a6270b6e3513fd2316e04f00c8360e1eb4c78",
+    "read_range": "FULL",
+    "status": "READ_ANALYZED",
+    "qualification": "LOCAL_SOURCE_SNAPSHOT_NOT_LIVE_RUNTIME"
+  },
+  {
+    "path": "project_sources/09-08_COMMUNICATION_AND_CONVERSATIONS.md",
+    "sha256": "e61a7a2ec6f54b7bd44df427df948f6e2e2cdd336218de539d5dbd40d0c19e80",
+    "read_range": "FULL",
+    "status": "READ_ANALYZED",
+    "qualification": "LOCAL_SOURCE_SNAPSHOT_NOT_LIVE_RUNTIME"
+  },
+  {
+    "path": "project_sources/10-09_SAAS_LOCAL_COOPERATION.md",
+    "sha256": "9b316465b1293c8dd7a9ec2b8e6d10a49c554bd07f68a650e6269366d11075af",
+    "read_range": "FULL",
+    "status": "READ_ANALYZED",
+    "qualification": "LOCAL_SOURCE_SNAPSHOT_NOT_LIVE_RUNTIME"
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "schema": "lion.function-spec/v1",
+  "name": "affine",
+  "source_path": "docs/model/examples/affine.py",
+  "symbol": "affine",
+  "inputs": [
+    {
+      "name": "x",
+      "type": "number"
+    }
+  ],
+  "output": {
+    "type": "number"
+  },
+  "operation": "affine",
+  "parameters": {
+    "factor": 2,
+    "offset": 1
+  },
+  "summary": "Przykład: przeskalowanie i przesunięcie wartości.",
+  "lineage": []
+}

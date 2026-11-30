@@ -1,0 +1,52 @@
+{
+  "repository": "DonkeyJJLove/ai_platform",
+  "master_commit": "d367e47cf4f72e450cc212908b2cdfed14ceb805",
+  "panel_commit": "3aaaf2e97a71193cab604d0b033e9a2f46d931cb",
+  "license": "Apache-2.0",
+  "copyright": "2026 DonkeyJJLove",
+  "panel_note": "conversation_domain.py is the panel revision, preserving its atomic bridge checks. Schema, attachment contracts and extracted chat persistence functions match both revisions.",
+  "files": [
+    {
+      "path": "cyber_lion/app_coordination/conversation_domain.py",
+      "target": "conversation_domain.py",
+      "source_git_blob": "9f6de2d2e064d57771756951bbfcd38f509daaea",
+      "mode": "exact"
+    },
+    {
+      "path": "cyber_lion/app_coordination/conversation_schema.py",
+      "target": "conversation_schema.py",
+      "source_git_blob": "1229ad3b4ec87d83379efdf2a14bedc3278c2c8c",
+      "mode": "exact"
+    },
+    {
+      "path": "cyber_lion/contracts/attachment_projection.py",
+      "target": "attachment_projection.py",
+      "source_git_blob": "932fddc7cb61c727a61fc6328e7b3259f7249430",
+      "mode": "exact"
+    },
+    {
+      "path": "cyber_lion/contracts/cognitive_continuity.py",
+      "target": "cognitive_continuity.py",
+      "source_git_blob": "ed5894bdd918fe3bbcbf388dfafe520d909ba6e4",
+      "mode": "exact"
+    },
+    {
+      "path": "LICENSE",
+      "target": "LICENSE.txt",
+      "source_git_blob": "9eb053548a32333bcc8568cf95a658006e821c46",
+      "mode": "exact"
+    },
+    {
+      "path": "cyber_lion/app_coordination/attachment_ingestion.py",
+      "target": "attachment_ingestion.py",
+      "source_git_blob": "3476638dbcc7ca7cf04dc833fbdbd9b2ae522844",
+      "mode": "one package-relative import and notice"
+    },
+    {
+      "path": "cyber_lion/app_coordination/conversation_chat.py",
+      "target": "offline_chat.py",
+      "source_git_blob": "9f8a9f00a610d6c7ccdb4d3c421436db7a7d46cc",
+      "mode": "selected original offline function bodies; package-relative imports"
+    }
+  ]
+}

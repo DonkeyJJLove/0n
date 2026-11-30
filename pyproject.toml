@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lion-polyhedral-studio"
+version = "0.16.9.post49"
+description = "3D mosaic architecture studio with indexed sources and independent LION runtime adapters"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+lion-polyhedral-demo = "lion_polyhedral.demo:main"
+lion-polyhedral-studio = "lion_studio.server:main"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["lion_studio", "lion_studio.*", "lion_polyhedral", "lion_polyhedral.*"]
+namespaces = false
+
+[tool.setuptools.cmdclass]
+build_py = "lion_studio._public_build.PublicBuildPy"
+
+[tool.setuptools.package-data]
+lion_studio = [
+    "web/*.html", "web/*.js", "web/*.css",
+    "data/*.json", "data/ai_platform_architecture.public.json.gz", "data/*.txt",
+    "data/*.yaml", "data/*.js", "data/*.cjs", "data/*.mjs", "data/*.py",
+    "_vendor/acorn/acorn.cjs", "_vendor/acorn/LICENSE", "_vendor/acorn/PROVENANCE.json",
+]
+"lion_studio.r24_ledger" = ["LICENSE.txt", "SOURCE.json"]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["ai_platform_architecture.json.gz", "reviewed-preclick-incident.json", "deployment-bindings.local.json", "browser-owner-helper.local.py"]

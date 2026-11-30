@@ -1,0 +1,49 @@
+# Architektura 0!n
+
+Studio łączy edytor sceny 3D, wersjonowany magazyn artefaktów oraz panel pracy z modelami. Wybrany na scenie obiekt wskazuje przedmiot operacji. Operator może obejrzeć jego źródło, poprosić o objaśnienie, przygotować program rozwoju albo sprawdzić wynik wcześniejszego wykonania. Rozmowę z modelem, zapis artefaktu i zmianę pliku obsługują odrębne moduły. Dowód ukończenia trzeba odczytać u właściciela konkretnej operacji.
+
+## Od uruchomienia do otwarcia projektu
+
+Wejście katalogu projektu to [run_studio.py](../../run_studio.py). Zwykły start z PyCharma sprawdza działającą instancję na porcie 18765. Uznaje ją za właściwą po odpowiedzi zdrowia, korzeniu źródłowym i ścieżce domyślnej bazy. Wtedy otwiera jej adres. Przy jawnym wyborze parametrów przekazuje argumenty do serwera.
+
+[StudioHTTPServer](../../src/lion_studio/server.py) tworzy usługę na interfejsie zwrotnym, inicjalizuje magazyn i diagnostykę, wiąże katalog źródłowy ze swoim modelem oraz sprawdza zapisane projekty. Dalsze usługi, m.in. rejestr i urządzenia komunikacyjne, tworzy za pośrednictwem właściwości przy pierwszym użyciu. Ustawieniami domyślnymi sterują `server.main`, profil w katalogu roboczym i flagi uruchomieniowe. Kod interfejsu ładuje się z [web](../../src/lion_studio/web). [pyproject.toml](../../pyproject.toml) określa dystrybucję Pythona, a odpowiedź `GET /api/health` identyfikuje aktywny proces Studio. Wydania historyczne i aktualizacje fragmentów kodu mają własne oznaczenia.
+
+## Gdzie szukać implementacji
+
+| Obszar | Główne wejście i wynik |
+| --- | --- |
+| Geometria i symulacja | [lion_polyhedral](../../src/lion_polyhedral) zawiera model, protokół, ewolucję i demonstrację. [model.py](../../src/lion_studio/model.py) normalizuje i waliduje dokument Studio. [structural_geometry.py](../../src/lion_studio/structural_geometry.py) analizuje układ i relacje. Widok rysuje [renderer.js](../../src/lion_studio/web/renderer.js). |
+| Projekty i samomodelowanie | [store.py](../../src/lion_studio/store.py) zapisuje dokument, rewizję i zdarzenie. [self_workspace.py](../../src/lion_studio/self_workspace.py) wiąże źródła z projektem początkowym, a [self_model.py](../../src/lion_studio/self_model.py) odczytuje podmiot i jego kontekst. |
+| Katalog i rejestr artefaktów | [catalog_store.py](../../src/lion_studio/catalog_store.py) przechowuje rewizje katalogów. [artifact_registry.py](../../src/lion_studio/artifact_registry.py) odpowiada za tożsamość, historię i relacje artefaktów. [artifact_analysis.py](../../src/lion_studio/artifact_analysis.py) udostępnia raporty i materiał dowodowy. |
+| Źródła i dokumentacja | [source_workspace.py](../../src/lion_studio/source_workspace.py) obsługuje operacje na skonfigurowanym drzewie źródeł. [source_model.py](../../src/lion_studio/source_model.py) tworzy reprezentację odczytanego kodu. [documentation_model.py](../../src/lion_studio/documentation_model.py) wiąże dokumenty ze źródłami. Przy analizie trzeba uwzględnić limity katalogu i listę pominiętych plików. |
+| LPCL i sterowanie | [lpcl.py](../../src/lion_studio/lpcl.py) korzysta z przypiętego kompilatora w [_vendor/lion_canonical](../../src/lion_studio/_vendor/lion_canonical). Wynikiem kompilacji jest reprezentacja programu i wynik kontroli wstępnej. [control_plane.py](../../src/lion_studio/control_plane.py) kieruje późniejszą dyspozycję do zarejestrowanej operacji. |
+| Przygotowanie i wykonanie misji | [branch_development.py](../../src/lion_studio/branch_development.py) składa usługi modelu, urządzeń, rejestru i źródeł. [problem_solving.py](../../src/lion_studio/problem_solving.py) prowadzi stan problemu i rozlicza warunki zakończenia. [problem_control.py](../../src/lion_studio/problem_control.py) obsługuje decyzje dotyczące kontynuacji. [help_mission.py](../../src/lion_studio/help_mission.py) obsługuje fazy programu. |
+| Help | [help_service.py](../../src/lion_studio/help_service.py) wiąże generację objaśnienia z podmiotem i epoką, przechowuje obserwacje oraz publikuje opis. |
+| Komunikacja i wykonawcy | [communication_devices.py](../../src/lion_studio/communication_devices.py) wersjonuje urządzenia, kontrakty, powiązania i funkcje. [holomosaic.py](../../src/lion_studio/holomosaic.py) prowadzi stan konkretnej wymiany, a [canonical_saas.py](../../src/lion_studio/canonical_saas.py) adaptuje ścieżkę SaaS. [runtime_bridge.py](../../src/lion_studio/runtime_bridge.py) komunikuje się m.in. z bramką i Mission Control. |
+| Rozmowy R24 | [r24_conversations.py](../../r24_conversations.py) udostępnia odczyt rozmowy SQLite i zapis w dedykowanej bazie lokalnej. [SOURCE.json](../../src/lion_studio/r24_ledger/SOURCE.json) wskazuje pochodzenie plików i rewizje. Zdarzenie `PERSISTED` potwierdza lokalne utrwalenie. |
+
+## Droga wiadomości
+
+Funkcja w Brokerze wskazuje wersję powiązania. Powiązanie wskazuje urządzenie i kontrakt danych. Utworzenie sesji przypina te odniesienia. Plan określa treść, kontekst, adresata, identyfikator żądania i skrót planu. Po poleceniu wykonania transport prowadzi wymianę pod tym samym identyfikatorem. Studio sprawdza zwróconą treść względem schematu wyjścia. Wynik można ponownie odczytać z historii tej sesji.
+
+W przeprowadzonym teście funkcja **Rozmowa LOCAL** rozwiązała działanie 23 + 19. Po ponownym odczycie sesji historia zawierała wynik 42, stan aplikacyjny `COMPLETED` i stan transportu `DELIVERED`. Aby powtórzyć próbę, trzeba najpierw podłączyć model do własnego profilu. Odbiór misji rozwojowej wymaga dodatkowo sprawdzenia jej celu i skutku.
+
+## Co działa w samym Studio, a co wymaga integracji
+
+Po sklonowaniu kodu można uruchomić lokalny edytor, sprawdzić jego tożsamość, tworzyć projekty, obserwować rewizje i korzystać z kompilatora LPCL. Wbudowany katalog przedstawia sześć plików publicznego pakietu `src/lion_polyhedral`. Po wejściu w ten pakiet na scenie można prześledzić importy, klasy, metody i ich położenie w kodzie. Przykład daje się odtworzyć z [generatora atlasu](../../tools/build_public_atlas.py). Atlas własnego projektu powstaje po wskazaniu odpowiedniego źródła. Wydanie publiczne przechowuje kod adapterów. Dołączenie prawdziwego urządzenia, modelu lub sesji wymaga konfiguracji w środowisku operatora.
+
+| Składnik | Rola | Jak sprawdzić w swojej instalacji |
+| --- | --- | --- |
+| Studio | Proces Pythona udostępnia interfejs i API na pętli zwrotnej, domyślnie na porcie 18765. | Odczytać zdrowie aplikacji i lokalizację jej bazy. |
+| Model LOCAL | Osobny serwer inferencji rozwiązuje zadanie przesłane przez urządzenie lokalne. | Odczytać gotowość modelu, a następnie wynik nowej rozmowy LOCAL. |
+| Bramka wykonawcza | Adapter łączy domenę rozmów i operacje runtime z przygotowanym wydaniem bramki. | Sprawdzić wersję źródła i gotowość usługi wybranej w profilu. |
+| Most i połączenie SaaS | Osobny transport wymaga ważnej sesji providera. | Sprawdzić gotowość sesji, a po wysłaniu odczytać to samo żądanie. |
+| Mission Control, ingress i MCP | Integracje środowiskowe obsługują przyjęcie dyspozycji, przekazanie oraz powrót odpowiedzi. | Sprawdzić właściciela każdej usługi w danym wdrożeniu i identyfikatory rzeczywistej operacji. |
+
+[runtime_gateway.py](../../tools/runtime_gateway.py) sprawdza przypięte wydanie bramki przed jego załadowaniem. Oczekiwane wydanie oraz lokalizacja źródła zależą od profilu. Moduł R24 zapewnia lokalną obsługę rozmowy. Pełna integracja z bramką wymaga uruchomionego wykonawcy i właściwego powiązania. Przy przenoszeniu środowiska osobno rozlicza się kod Studio, dane robocze, wydanie bramki, proces modelu i sesje providerów.
+
+## Zakres indeksu źródeł
+
+[Indeks źródeł i API](indeks-zrodel-api.json) jest wygenerowany z publicznego drzewa dystrybucji. Pola `scope`, `count`, `python` i `parse_errors` podają zakres i wyniki analizy. Wykaz obejmuje oba pakiety pod `src`, katalog `tools` oraz wybrane wejścia z katalogu głównego. Dla każdego pliku zapisano ścieżkę względną, rozmiar i SHA-256. Pola `classes` i `module_functions` obejmują publiczne definicje najwyższego poziomu w Pythonie. Prywatny katalog roboczy, treść rozmów oraz dane operatora znajdują się poza zakresem indeksu.
+
+Indeks odtwarza [generuj_indeks.py](generuj_indeks.py). Z katalogu głównego projektu można zapisać nowy wynik poleceniem `python docs/podrecznik/generuj_indeks.py . nowy-indeks.json` i porównać go z poprzednim. Sumy dotyczą dokładnych bajtów lokalnych, więc konwersja końców linii przez Git może zmienić hash na innym systemie.

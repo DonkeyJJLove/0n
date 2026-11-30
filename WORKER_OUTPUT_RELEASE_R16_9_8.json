@@ -1,0 +1,53 @@
+{
+  "activation": "FRESH_EXPLICIT_OWNER_START;ONLY_UNFINISHED_WORKER_WORK;NO_OUTLINE_OR_SAAS_PLAN_REPLAY",
+  "change_scope": [
+    "FINITE_WORKER_OUTPUT_FRAMES",
+    "EXACT_LOCAL_INVOCATION_READBACK",
+    "PRESERVED_WORKER_CONTINUATION",
+    "TASK_AND_DRAFT_EVIDENCE",
+    "VISIBLE_OUTPUT_BUDGET_AND_FAILURE_CLASSIFICATION"
+  ],
+  "compatible_source_baselines": [
+    "R16.9.7"
+  ],
+  "cookie_profile_change": "NONE",
+  "files": {
+    "CHECKPOINT.json": "a21f14413e12578b82fde1fc378815957f2fa06a15a8f0bb78637f691863acb5",
+    "README.md": "094abaad519bd579183c0782e2b5c819d935e9ec0b8dd08278f3d10db5fd3547",
+    "docs/R16_9_8_INSTALL_PL.md": "ccc83ea4adea81812f43bb06da756b2e6d45fd7ac020fec78d4802dd52aa516e",
+    "docs/R16_9_8_WORKER_OUTPUT_PL.md": "fd06f6602796f363d8c7c53aff3df125e09383683207d5890ce856f5a3c25210",
+    "pyproject.toml": "287a3011578ec31b46e054c6b3f2c3c2ab7536b151659330023975040eb1a1a9",
+    "reports/r16_9_8/validation.json": "8da435c54811f3806c15f45546044052e61717cf53e42afb102409e16ec23244",
+    "src/lion_studio/branch_development.py": "ed74acd06b30859199cc722bb2d63914d5341fc692283ec46fe880331e5a29ca",
+    "src/lion_studio/development_fleet.py": "6cb0579f2ba8e1803c40b19eaf03d883f348a1efc430dd6b768e955b2ecffc98",
+    "src/lion_studio/development_worker.py": "06f8d369e345f80bf3c3638198cfd5a01b919f5f409d8c1e9bd432847f3df48a",
+    "src/lion_studio/development_worker_continuation.py": "3f99f9c555386fdf6c44b381d2aa6a34e46270a518cc426499e58ab3e0e22034",
+    "src/lion_studio/development_worker_frames.py": "499d59d0b560cb453357c836f494917d774b01d9ec0b4313375a9b58a1a2f626",
+    "src/lion_studio/local_model_invocations.py": "8e863a442eed99f0bb12851faec6748560f47949cef3c926dbefae4abb109e41",
+    "src/lion_studio/server.py": "0db3bd5437215e20dcb0557e93be2e3846e73795d6aea64d9ce3097bf466cacf",
+    "src/lion_studio/web/branch-development.js": "c03116b9a1c2649708337763089f44efb8bc065a9257a908e60a13128301c382",
+    "tests/fixtures/worker_output_ui_r16_9_8.cjs": "1a56eaec1a0607cd2b13da5020924ae5fe472a2f10ec50489425256f09a1cc78",
+    "tests/fixtures/worker_truncated_r16_9_8.json": "d36283a79fdcdef0f32f73d32521630f8652774aa9fe34fb2e43f73e5339a7e9",
+    "tests/fleet_fixture_r16_7.py": "d3c19de1020941b8c210a1ab54706d197c8009041c9e8af15dcfa3fa0769ba6a",
+    "tests/test_coordination_e2e_r16_8.py": "e25beaa88e3922003b486671254b41d7f218db4f4bc230a2d7fb1263ae7b09e4",
+    "tests/test_fleet_r16_7.py": "056aa73136e3a38038f4222e1c9e1d6bf4c88e6c94951206296df9baa3f43e19",
+    "tests/test_plan_requirements_chain_r16_9_4.py": "19b84230cf76264917e67248d9c231ff72c666ecd47a5c3fc9e80a3d77d115a5",
+    "tests/test_worker_continuation_r16_9_8.py": "6d706fa2a7488d0a24c0087962c46a55b24e55106e05f7e2e1171e0ecb94fb58",
+    "tests/test_worker_flow_r16_9_8.py": "7709c03fbbe711f62f5126ac36448ded68631ecd48a41aa65e8226bc5903b409",
+    "tests/test_worker_frames_r16_9_8.py": "07434bf360d9dc6308a8df1602af9ea57eb6644f25d6c7a2f29fa3d323290f63",
+    "tests/test_worker_output_ui_r16_9_8.py": "af35d2824093ad4ee048914f2a0ef7864398a596cdeca16d53ab77f40dbb8b4b"
+  },
+  "installer_model_sends": 0,
+  "local_model_configuration_change": "NONE",
+  "new_live_saas_roundtrip": "NOT_PERFORMED",
+  "old_missions_deleted_or_replayed": false,
+  "qualification": "CAPTURED_REAL_EMPTY_LENGTH_RESPONSE;REAL_LOCAL_PROPOSAL_PROBE;PRODUCTION_OWNERS_WITH_CONTROLLED_HTTP_PROVIDERS;ISOLATED_SOURCE_WRITES;NOT_NEW_LIVE_SAAS",
+  "release": "R16.9.8",
+  "required_prior_source_release": "R16.9.7",
+  "runtime_profile_change_from_r16_9_7": "NONE",
+  "schema": "lion.worker-output-release/v1",
+  "ui_version": "16.9.8-rc1",
+  "version": "0.16.9.post8",
+  "worker_continuation_policy": "SAVED_WORKER_CONTINUATION_V1",
+  "worker_output_policy": "FINITE_WORKER_FRAMES_V1"
+}

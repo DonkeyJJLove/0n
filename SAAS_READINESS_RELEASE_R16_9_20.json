@@ -1,0 +1,43 @@
+{
+  "activation": "PREPARE_NEW_CHILD_THEN_EXPLICIT_START",
+  "changes": [
+    "READINESS_BEFORE_SEND_ADMISSION",
+    "VALIDATED_NATIVE_THREAD_IDENTITY",
+    "BOUNDED_SAFE_READINESS_DIAGNOSTICS",
+    "EXPLICIT_SAVED_CANDIDATE_UNSENT_REVIEW",
+    "NO_PLAN_OR_LOCAL_REPLAY",
+    "MISSING_PROOF_REMAINS_BEFORE_APPLY",
+    "EXACT_KNOWN_PROFILE_MIGRATION"
+  ],
+  "main_sha256": "3fd0c7962632dbd81e44e754258d6982f53e4b7e77375d7ca78bf267f44e4c2d",
+  "mission_deadlines_extended": false,
+  "model_configuration_changed": false,
+  "new_live_saas_roundtrip": "NOT_VERIFIED",
+  "old_missions_deleted_or_replayed": false,
+  "old_no_send_admission": "PRESERVED_TERMINAL;NOT_REARMED",
+  "preserved_observed_launcher_sha256": "42a02ca3d15baba14485e54e769fe0ee41912cd942c569bb20a33feba42eb316",
+  "profile_digest": "4f52e20635343a0cfa79e968be2946cf1e153419c62c1372d8e2058a13f8e032",
+  "readiness_max_seconds": 65,
+  "readiness_revision": "EXACT_CONVERSATION_READINESS_V1",
+  "release": "R16.9.20",
+  "required_prior_source_release": "R16.9.19",
+  "schema": "lion.saas-readiness-upgrade/v1",
+  "send_reserve_seconds": 20,
+  "source_changes": {
+    "src/lion_studio/canonical_runtime.py": "a76aa96cac4240bd3158e96e57c1bf38cdabd62b6fc5adcb58ddba61a4b0e474",
+    "src/lion_studio/communication_hub.py": "2d5d28d86c14586fcdb058eb013423746376dd80bda01a057a442b3e80e675ef",
+    "src/lion_studio/development_verification_continuation.py": "adaaf3bae713db9a5d3881bae46ac019c2694d50ce5e299729e796886c7f38df",
+    "src/lion_studio/runtime_bootstrap.py": "405c4ebbe50a6dace430dbdb9c02a1f6f71095e08e04ab75c65b617e908b1125",
+    "src/lion_studio/web/branch-development.js": "13a36cae9409b3655b6c548db6717475b7c7d2fd4746db18b81824e09d8e9568",
+    "tests/fixtures/saas_readiness_incident_r16_9_20.json": "e059ea891cdf5a29d7c381d83197f85857fb7a272ca958a969f9813d01dfad3c",
+    "tests/fixtures/saas_readiness_r16_9_20.cjs": "bb44922d4c05b1e18225e10516170285dfd2eabf228563e9f2c374d8042d6ee9",
+    "tests/fixtures/unsent_review_ui_r16_9_20.cjs": "5b199fc0ba496a4e739030a1329ec931fe2cce318f95deed1d636f849a1afeec",
+    "tests/test_readiness_profile_r16_9_20.py": "d7a403db0a4014ec14b78dad2f8f1113d183970d5636d461a968ace2931266ea",
+    "tests/test_readiness_recheck_r16_9_20.py": "e0c82e4de04cd5bdb287f1277d6ec36d7f0230bea04595b9247996dbc7e04777",
+    "tests/test_saas_readiness_r16_9_20.py": "844bd2ae480bb59fe85b91319527327c46f523b78057f78a7f78b303328e1a9f",
+    "tests/test_studio_r8_2_conversations.py": "440a34b41f9d5cbe0b643551a3891fbee506913081a8eaf8a1c2cf55b3a1bf4b",
+    "tests/test_unsent_review_r16_9_20.py": "ee0708131d157e4f2cdd4ead70b47f3057190cec51f53d30fc1d5f3b1a212268",
+    "tests/test_unsent_review_ui_r16_9_20.py": "08a7b65037278417974a8039f3306a692ee4aec56a2504ebe903b9f26fe926fd"
+  },
+  "version": "0.16.9.post20"
+}

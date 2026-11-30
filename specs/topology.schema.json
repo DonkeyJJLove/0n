@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:lion:schema:topology:v1",
+  "title": "LION declarative topology metadata v1",
+  "description": "Opcjonalne metadata.topology artefaktu lub relacji. Wyższy rank oznacza wyższą abstrakcję w tej samej ramie. Brak lub null całego rozszerzenia oznacza UNKNOWN.",
+  "$comment": "Deklaratywny kształt danych; nie porównuje endpointów, nie generuje ostrzeżeń i nie wykonuje law. Walidacja międzyobiektowa oraz statusy UNKNOWN/DECLARED należą do lion_studio.topology. JSON zgodny ze standardem nie zawiera NaN ani Infinity; Python dodatkowo kontroluje skończoność liczb.",
+  "type": ["object", "null"],
+  "properties": {
+    "level": {"anyOf": [{"$ref": "#/$defs/level"}, {"type": "null"}]},
+    "level_relation": {"enum": ["peer", "defines", "realizes", "refines", null]},
+    "distance": {"anyOf": [{"$ref": "#/$defs/distance"}, {"type": "null"}]},
+    "strength": {"anyOf": [{"$ref": "#/$defs/strength"}, {"type": "null"}]},
+    "dynamics": {"anyOf": [{"$ref": "#/$defs/dynamics"}, {"type": "null"}]}
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "nonblankText": {"type": "string", "minLength": 1, "pattern": "\\S"},
+    "nullableText": {"type": ["string", "null"]},
+    "nonnegativeValue": {"type": ["number", "null"], "minimum": 0},
+    "level": {
+      "type": "object",
+      "required": ["id", "rank", "frame_ref"],
+      "properties": {
+        "id": {"$ref": "#/$defs/nonblankText"},
+        "rank": {"type": "integer"},
+        "frame_ref": {"$ref": "#/$defs/nonblankText"}
+      },
+      "additionalProperties": true
+    },
+    "distance": {
+      "type": "object",
+      "description": "Niepełny opis pomiaru jest dozwolony jako UNKNOWN; liczba bez metryki/jednostki/metody/źródła powoduje ostrzeżenie walidatora Python.",
+      "properties": {
+        "metric": {"$ref": "#/$defs/nullableText"},
+        "value": {"$ref": "#/$defs/nonnegativeValue"},
+        "unit": {"$ref": "#/$defs/nullableText"},
+        "method": {"$ref": "#/$defs/nullableText"},
+        "source_ref": {"$ref": "#/$defs/nullableText"}
+      },
+      "additionalProperties": true
+    },
+    "strength": {
+      "type": "object",
+      "description": "Waga nie jest automatycznie prawdopodobieństwem. Normalized i probability mają zakres [0,1]; pozostałe jednostki wymagają jawnej interpretacji.",
+      "properties": {
+        "value": {"$ref": "#/$defs/nonnegativeValue"},
+        "unit": {"$ref": "#/$defs/nullableText"},
+        "meaning": {"$ref": "#/$defs/nullableText"},
+        "source_ref": {"$ref": "#/$defs/nullableText"}
+      },
+      "allOf": [
+        {
+          "if": {"required": ["unit"], "properties": {"unit": {"enum": ["normalized", "probability"]}}},
+          "then": {"properties": {"value": {"type": ["number", "null"], "minimum": 0, "maximum": 1}}}
+        }
+      ],
+      "additionalProperties": true
+    },
+    "dynamics": {
+      "type": "object",
+      "description": "Mode event/continuous bez niepustego prawa i jednostki czasu pozostaje UNKNOWN z ostrzeżeniem Python. Law jest wyłącznie danymi.",
+      "properties": {
+        "mode": {"enum": ["static", "event", "continuous", null]},
+        "law": {"type": ["string", "object", "null"], "additionalProperties": true},
+        "time_unit": {"$ref": "#/$defs/nullableText"}
+      },
+      "additionalProperties": true
+    }
+  }
+}

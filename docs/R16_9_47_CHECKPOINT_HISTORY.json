@@ -1,0 +1,29 @@
+{
+  "accepted_cases": [
+    "ui-counter-local",
+    "new-python-module",
+    "data-mean",
+    "ui-counter-local-repeat"
+  ],
+  "compatible_manifest_variants": 8,
+  "compatible_predecessors": [
+    "R16.9.29"
+  ],
+  "current_validation": "reports/r16_9_47/validation.json",
+  "incomplete_or_failed_cases": [],
+  "initial_ui_plan": "PASS_SCOPED_ACTUAL_MODEL",
+  "live_local": "PASS_SCOPED_CASES",
+  "new_live_saas_roundtrip": "NOT_VERIFIED_CURRENT",
+  "old_missions_deleted_or_replayed": false,
+  "old_missions_replayed": false,
+  "preserved_launcher_sha256": "42a02ca3d15baba14485e54e769fe0ee41912cd942c569bb20a33feba42eb316",
+  "release": "R16.9.47",
+  "schema": "lion.studio-checkpoint/v1",
+  "scope": "CURRENT_FROZEN_REGRESSION_AND_ACTUAL_UNSEEDED_UI_PLAN_CASES",
+  "source_root_deployed": false,
+  "status": "TEST_READY_WITH_FAILED_AUTONOMOUS_ACCEPTANCE",
+  "validation_path": "reports/r16_9_30/validation.json",
+  "validation_sha256": "7107b214b90237159893a6b057cb1cd3f11007e3c0b9750ae6b11493fd299c27",
+  "version": "0.16.9.post47",
+  "whole_application_status": "NOT_CLAIMED"
+}

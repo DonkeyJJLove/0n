@@ -1,0 +1,13 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><title>Functional sources regression</title>
+<style>html{color-scheme:dark;background:#071722;color:#dce9ef;font:13px system-ui}body{margin:0;padding:12px}button,select,textarea{font:inherit}#host{max-width:850px;margin:auto}</style>
+<link rel="stylesheet" href="../../src/lion_studio/web/branch-development.css"><div id="host"></div>
+<script type="module">
+import {mountBranchDevelopment} from '../../src/lion_studio/web/branch-development.js';
+const context={project_id:'fixture',object_id:'run_studio.py',artifact_id:'run_studio.py',selection_type:'artifact',label:'run_studio.py',digest:'pin',subject:{ref:{kind:'SOURCE_FILE',id:'run_studio.py'},context:{}}};
+window.calls={prepare:[],starts:0,discover:0};let current;
+const client={async list(){return {items:[]}},async prepare(args){window.calls.prepare.push(args);current={id:args.id,digest:'program',description:args.description,state:'PREPARED',execution_mode:'IMPLEMENT',branch:{nodes:[]}};return current},async start(run){window.calls.starts++;current={...run,state:'NEEDS_SOURCE',reason:'Plan wymaga uzupełnienia źródeł funkcjonalności.',result:{title:'Statystyki wykonania',summary:'Brakuje rejestru i widoku statystyk.',steps:[],unknowns:['Potrzebne źródła rejestru.'],changes:[],worker_tasks:[]}};return current},async observe(){return current},async discoverSources(){window.calls.discover++;return {candidates:[{path:'run_studio.py',sha256:'a'.repeat(64),bytes:420,reason:'SELECTED_SOURCE',matches:[],symbols:[],excerpt:{content:'from lion_studio.server import main',start_line:1,end_line:1,complete:true}},{path:'src/lion_studio/development_observations.py',sha256:'b'.repeat(64),bytes:16000,reason:'QUERY_AND_SOURCE_MATCH',matches:['count','timing'],symbols:[{name:'view',line:120}],excerpt:{content:'def view(run):\n    return counts',start_line:120,end_line:121,complete:false}}],recommended:['src/lion_studio/development_observations.py'],coverage:{qualification:'BOUNDED'}}}};
+window.controller=mountBranchDevelopment({host:document.querySelector('#host'),context,client});
+const goal=document.querySelector('#bd-goal');goal.value='Stwórz podsumowanie wykonania programu, takie ogólne statystyki';goal.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#bd-start').click();
+for(let i=0;i<100&&!document.querySelector('#bd-resolve-source-gap');i++)await new Promise(r=>setTimeout(r,20));
+window.fixtureReady=Boolean(document.querySelector('#bd-resolve-source-gap'));
+</script></html>
