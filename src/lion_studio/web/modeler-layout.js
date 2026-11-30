@@ -1,4 +1,5 @@
 /* Modeler chrome owns presentation only. Panels and commands retain their owners. */
+import {saasReplyIndicator, clearSaasObservation, startSaasObservation, observeSaasTimeline} from './saas-indicator.js';
 import {setWindowControl} from './workspace-shell.js';
 
 const $=s=>document.querySelector(s);
@@ -98,18 +99,24 @@ export function projectIndicators(runtime,debug){
  rows.push({id:'session',name:'Sesja',state:observed==='COMPOSER_OBSERVED'?'ok':observed==='AUTH_OR_UI_REQUIRED'?'error':'unknown',detail:'Sesja: '+(observed||'NOT_OBSERVED')+'. Widoczność edytora nie potwierdza odpowiedzi SaaS.'});
  const recorder=debug?.recorder;
  rows.push({id:'recorder',name:'Dziennik',state:recorder?.storage_error?'error':recorder?.enabled===true?'ok':recorder?.enabled===false?'off':'unknown',detail:'Rejestrator: '+(recorder?.storage_error|| (recorder?String(recorder.errors||0)+' błędów w zachowanym dzienniku':'brak obserwacji'))});
- rows.push({id:'saas',name:'SaaS E2E',state:'unknown',detail:'Pełny obieg SaaS nie jest sprawdzany przez panel wskaźników.'});
+ const route=debug?.runtime;
+ const ready=route?.status==='READY', blocked=route?.status==='BLOCKED';
+ rows.push({id:'saas-route',name:'Most SaaS',state:ready?'port':blocked?'error':'unknown',
+  label:ready?'dostępny lokalnie':blocked?'niedostępny':'niezweryfikowany',
+  detail:ready?'Studio potwierdziło gotowość lokalnego mostu i sesji.':blocked?'Bieżąca blokada mostu: '+(route.reason||'brak kodu')+'.':'Brak bieżącej obserwacji mostu.'});
+ rows.push({id:'saas',name:'SaaS E2E',...saasReplyIndicator()});
  return rows;
 }
 function paintIndicators(rows,{stale=false,at=null}={}){
  const host=$('#modeler-service-status');if(!host)return;
  for(const row of rows){
   const b=host.querySelector('[data-indicator="'+row.id+'"]'),state=stale?'unknown':row.state;
-  b.dataset.status=state;b.querySelector('i').textContent=glyphs[state];b.querySelector('small').textContent=labels[state];
+  const label=stale?labels.unknown:row.label||labels[state];
+  b.dataset.status=state;b.querySelector('i').textContent=glyphs[state];b.querySelector('small').textContent=label;
   const description=row.detail+(stale?' Odczyt nieaktualny.':'')+(at?' Odczyt: '+new Date(at).toLocaleTimeString('pl-PL')+'.':'');
-  b.title=description;b.setAttribute('aria-label',row.name+': '+labels[state]+'. '+description);
+  b.title=description;b.setAttribute('aria-label',row.name+': '+label+'. '+description);
  }
- host.dataset.currentness=stale?'STALE':at?'OBSERVED':'NOT_OBSERVED';
+ if(rows.length>1)host.dataset.currentness=stale?'STALE':at?'OBSERVED':'NOT_OBSERVED';
 }
 async function readProjection(path){
  const abort=new AbortController(),deadline=setTimeout(()=>abort.abort(),9000);
@@ -152,6 +159,7 @@ function mount(){
   const icon=document.createElement('i'),name=document.createElement('span'),state=document.createElement('small');icon.setAttribute('aria-hidden','true');name.textContent=row.name;b.append(icon,name,state);services.append(b);
  }
  $('#sidebar-body').prepend(services);paintIndicators(projectIndicators(null,null));
+ window.addEventListener('lion:saas-indicator',()=>paintIndicators([{id:'saas',name:'SaaS E2E',...saasReplyIndicator()}],{stale:document.hidden}));
  // Remove the static caption; it never represented actual model availability.
  $('.scene-top .mode-label')?.remove();
  const max=makeButton('',()=>setMaximized(!maximized),{id:'scene-maximize','aria-controls':'canvas-wrap','aria-pressed':'false'});$('.scene-top').append(max);
@@ -186,6 +194,7 @@ function mount(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden){diagnosticEpoch++;paintIndicators(projectIndicators(null,null),{stale:true});clearTimeout(timer);}else refreshIndicators();});
  window.addEventListener('lion:statechange',()=>{if(!timer&&!polling)refreshIndicators();},{once:true});
  sync();if(window.LionStudio)refreshIndicators();
- window.LionModelerLayout=Object.freeze({showPanel,togglePanel,dismissDrawer,setMaximized,refreshIndicators,get maximized(){return maximized;},get preferences(){return {...preferences};}});
+ window.LionModelerLayout=Object.freeze({showPanel,togglePanel,dismissDrawer,setMaximized,refreshIndicators,
+  saasObservation:Object.freeze({start:startSaasObservation,read:observeSaasTimeline,clear:clearSaasObservation}),get maximized(){return maximized;},get preferences(){return {...preferences};}});
 }
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();}

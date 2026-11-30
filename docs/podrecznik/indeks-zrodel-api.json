@@ -5,7 +5,7 @@
     "src/lion_polyhedral",
     "tools"
   ],
-  "count": 421,
+  "count": 422,
   "python": 284,
   "parse_errors": 0,
   "routes": 314,
@@ -3083,8 +3083,8 @@
     },
     {
       "path": "src/lion_studio/web/communication-devices.js",
-      "bytes": 58205,
-      "sha256": "2d34b71f9fedd991d8293c5d806fcfed3a3a664169b2df2a4da3094210f96363"
+      "bytes": 58468,
+      "sha256": "8a63a97f31d91a93752140bc202b12b9cbf4a4b610742159745aa9d553a134be"
     },
     {
       "path": "src/lion_studio/web/control-deck.css",
@@ -3148,8 +3148,8 @@
     },
     {
       "path": "src/lion_studio/web/modeler-layout.js",
-      "bytes": 15302,
-      "sha256": "ba926d57dc6b0d27427bfb4dcf39d7bd0640b914e7a1f218cf2f2ecc3bcf2dbe"
+      "bytes": 16135,
+      "sha256": "fe748f48436309976c032bf032772988c7d7bfce620db85362b43e051b25026e"
     },
     {
       "path": "src/lion_studio/web/modeling-actions.css",
@@ -3190,6 +3190,11 @@
       "path": "src/lion_studio/web/renderer.js",
       "bytes": 56408,
       "sha256": "22a175531994b8052f245a44667e29da0e69802b5b4997ac15ebebb5f977a2f9"
+    },
+    {
+      "path": "src/lion_studio/web/saas-indicator.js",
+      "bytes": 4360,
+      "sha256": "165f3b8c79364bf901360ce84fdbe745cc86c0218097525297719cc598c78be7"
     },
     {
       "path": "src/lion_studio/web/scene-clarity-geometry.js",
