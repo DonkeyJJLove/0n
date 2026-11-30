@@ -3793,9 +3793,93 @@ class ProblemSolving:
                     perspective_call_id=call['id'],perspective_status=call['status'],
                     original_budget_unchanged=True,authority_effect='NONE')
 
+    def _settle_unsent_shutdown(self, run, call, refusal):
+        """Close a stopped preparation only after reading its exact broker owner.
+
+        Old Studio persisted this local refusal without the broker receipt when
+        the stop event was set. Its text or the broker's absence alone cannot
+        distinguish preparation from an uncertain send after a process crash.
+        """
+        reason = 'CANONICAL_CONNECTION_CANCELLED: Studio jest zamykane; nie utworzono żądania SaaS'
+        # Match the entire retained legacy envelope, not text from a model,
+        # a later transport failure, or a refusal of a different generation.
+        if (type(call) is not dict or type(refusal) is not dict
+                or refusal.get('status') != 'REJECTED' or refusal.get('reason') != reason
+                or type(refusal.get('inference_count')) is not int or refusal['inference_count'] != 0
+                or refusal.get('qualification') != 'THIS_REQUEST_PREPARATION_FAILED_BEFORE_EXECUTE;NO_TRANSPORT_REPLAY'
+                or set(refusal) != {'status','reason','inference_count','qualification'}
+                or call.get('provider') != 'SAAS' or call.get('status') != 'ADMISSION_PENDING'
+                or call.get('dispatch_started') is not True or run.get('active_call') != call['id']
+                or call.get('completed_unix') or call.get('result')
+                or not isinstance(call.get('context_digest'), str) or not re.fullmatch('[0-9a-f]{64}', call['context_digest'])):
+            return False
+        # Reconstruct the stored context from the original LPCL, not the
+        # active browser tab or the brief UI projection.
+        from .cognitive_prompt import prompt_data
+        contract = call.get('prompt_contract') or {}
+        prompt = call.get('prompt')
+        if (type(prompt) is not str or contract.get('provider') != 'SAAS'
+                or sha256(prompt.encode('utf-8')).hexdigest() != contract.get('source_digest')):
+            return False
+        try:
+            if digest({'data':prompt_data(prompt),'contract':contract}) != call['context_digest']:
+                return False
+        except (ValueError, KeyError, TypeError):
+            return False
+        descriptor = call.get('cognitive_resource_input')
+        if descriptor is not None:
+            from .resource_transport import validate_binding
+            try:
+                validate_binding(descriptor, run, call)
+            except (ValueError, KeyError, TypeError):
+                return False
+        stage = call.get('provider_preparation') or {}
+        if (stage.get('phase') != 'PREPARING_CONNECTION'
+                or stage.get('qualification') != 'PREPARATION_ONLY;NOT_ADMITTED_OR_SENT'
+                or type(stage.get('external_send_count')) is not int or stage['external_send_count'] != 0):
+            return False
+        try:
+            self.o.devices.broker.get(call['id'])
+        except KeyError as missing:
+            if missing.args != (call['id'],):
+                return 'READBACK_UNAVAILABLE'
+        except Exception:
+            return 'READBACK_UNAVAILABLE'
+        else:
+            return False
+        receipt = {'request_id':call['id'], 'invocation_context_digest':call['context_digest'],
+                   'broker_state':'NOT_FOUND', 'external_send_count':0,
+                   'authority_effect':'NONE', 'qualification':'EXACT_PREPARATION_CANCELLATION_NO_EXECUTE'}
+        ended = time.time()
+        call.update(status='NOT_SUBMITTED', completed_unix=ended,
+                    duration_seconds=round(ended-call['started_unix'],3),
+                    result={'status':'NOT_SUBMITTED','refusal':deepcopy(refusal),'receipt':receipt},
+                    outcome_summary={'status':'NOT_SUBMITTED','reason':'STUDIO_CLOSED_BEFORE_SAAS_ADMISSION',
+                                     'receipt':receipt})
+        run['active_call'] = None
+        if run['state'] not in kernel.TERMINAL:
+            if ended > run['deadline_unix']:
+                run.update(state='TIMED_OUT', reason='PROBLEM_GLOBAL_TIME_BUDGET_EXHAUSTED')
+            else:
+                run.pop('reason', None)
+                run.pop('blockage', None)
+                kernel.defer(run, 'STUDIO_CLOSED_BEFORE_SAAS_ADMISSION', receipt)
+        self._event(run, 'PROVIDER', 'Zamknięto Studio przed wysłaniem pytania do SaaS',
+                    call_id=call['id'], status='NOT_SUBMITTED', external_send_count=0,
+                    context_digest=call['context_digest'])
+        return True
+
     def advance(self, identifier, *, readback_only=False, exact_response_readback=False):
         with self.o.lock:
             record = self._load(identifier); run = deepcopy(record['payload'])
+            if run['state'] == 'OUTCOME_UNKNOWN' and run.get('active_call'):
+                historical_call = next((row for row in run['calls'] if row['id'] == run['active_call']), None)
+                if historical_call:
+                    closed = self._settle_unsent_shutdown(run, historical_call, historical_call.get('last_observation'))
+                    if closed is True:
+                        return self.view(self._save(run))
+                    if closed == 'READBACK_UNAVAILABLE':
+                        return self.view(record)  # Keep the original refusal for the next exact read.
             if run['state'] == 'PREPARED' or run['state'] in kernel.TERMINAL: return self.view(record)
             if run['state'] == 'WAITING_META_SBOM':
                 if time.time() > run['deadline_unix']:
@@ -3912,6 +3996,14 @@ class ProblemSolving:
         with self.o.lock:
             latest = deepcopy(self._load(identifier)['payload'])
             stored = next(c for c in latest['calls'] if c['id'] == call['id'])
+            closed = self._settle_unsent_shutdown(latest, stored, value)
+            if closed is True:
+                return self.view(self._save(latest))
+            if closed == 'READBACK_UNAVAILABLE':
+                stored['last_observation'] = deepcopy(value)
+                if latest['state'] not in kernel.TERMINAL:
+                    latest.update(state='OUTCOME_UNKNOWN', reason='PROBLEM_STUDIO_SHUTDOWN_EXACT_READBACK_REQUIRED')
+                return self.view(self._save(latest))
             if self.stop_event.is_set() and latest['state'] not in kernel.TERMINAL:
                 latest.update(state='OUTCOME_UNKNOWN', reason='PROBLEM_STUDIO_SHUTDOWN_EXACT_READBACK_REQUIRED')
                 stored['last_observation'] = deepcopy(value)
@@ -4947,6 +5039,12 @@ class ProblemSolving:
                 return self.view(self._reconcile_publication(historical))
             call = next((c for c in historical['calls'] if c['id'] == historical.get('active_call')), None)
             archive_only = historical['state'] in kernel.TERMINAL and call is not None
+            if archive_only:
+                closed = self._settle_unsent_shutdown(historical, call, call.get('last_observation'))
+                if closed is True:
+                    return self.view(self._save(historical))
+                if closed == 'READBACK_UNAVAILABLE':
+                    return self.view(record)
         if archive_only:
             # Historical observation is legal after the execution deadline.
             # It cannot reserve another action, reactivate or publish a result.

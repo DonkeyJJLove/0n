@@ -118,9 +118,10 @@ export function problemExecution(run={}) {
   const elapsed=Number.isFinite(externalWait?wait.elapsed_seconds:null)?Math.max(0,Math.floor(wait.elapsed_seconds)):Number.isFinite(started)?Math.max(0,Math.floor(Date.now()/1000-started)):null;
   const waitingText=transportWait?(wait.send_admission==='ADMISSION_PENDING'?'Przekazywanie żądania do SaaS'+(wait.paused?' · upłynął czas obserwacji przekazania':' · trwa odczyt etapu dopuszczenia'):
     (wait.send_admission==='NOT_ADMITTED'?'Transport SaaS · pytanie nie zostało jeszcze wysłane':'Transport SaaS · nie można potwierdzić bieżącego stanu żądania')+(wait.paused?' · wstrzymano kontynuację':' · oczekiwanie na zwolnienie poprzedniej tury'))+' · '+(wait.reason||''):
-    preparationWait?'Przygotowanie połączenia SaaS · pytanie nie zostało jeszcze wysłane'+(elapsed===null?'':' · '+Math.floor(elapsed/60)+' min '+elapsed%60+' s'):
+    preparationWait?'Przygotowanie połączenia SaaS · pytanie nie zostało jeszcze wysłane'+(elapsed===null?'':' · '+Math.floor(elapsed/60)+' min '+elapsed%60+' s')+'. Pozostaw Studio otwarte. Uruchomienie usług może potrwać kilka minut.':
     (call?.status==='IN_PROGRESS'||externalWait)&&['REASONING','OPERATING'].includes(run.state)?'Oczekiwanie na odpowiedź · '+(call?.role||call?.purpose||wait?.purpose||'model')+' / '+(call?.provider||wait?.provider||'UNKNOWN')+' · wywołanie '+run.active_call+(elapsed===null?'':' · czas wywołania '+Math.floor(elapsed/60)+' min '+elapsed%60+' s'):null;
-  const explanations={OBSERVATIONS_DID_NOT_REDUCE_UNCERTAINTY:'Kolejne działania nie przyniosły postępu.',
+  const explanations={STUDIO_CLOSED_BEFORE_SAAS_ADMISSION:'Zamknięto Studio podczas przygotowania połączenia. Pytanie nie zostało wysłane. Cel i historia pozostały zapisane.',
+    OBSERVATIONS_DID_NOT_REDUCE_UNCERTAINTY:'Kolejne działania nie przyniosły postępu.',
     NO_ADMISSIBLE_PROGRESS:'Nie udało się uzyskać poprawnego następnego działania.',
     PROVIDER_INPUT_BLOCKED:'Wiadomość przekracza limit transportu SaaS. Nie wysłano pytania i nie ponowiono nieskutecznej pracy LOCAL. Szczegóły zawierają rozmiar dokumentu i limit; potrzebny jest podział kontekstu.',
     PROVIDER_CONTEXT_BLOCKED:'Wejście nie mieści się w kontekście modelu nawet po redukcji powielonych metadanych. Nie wykonano inferencji; potrzebny jest większy kontekst modelu lub mniejszy zakres wejścia.',
@@ -140,7 +141,7 @@ export function problemExecution(run={}) {
 const purposes={REASON:'Wybiera następne działanie i analizuje obserwacje.',PLAN_REVIEW:'Sprawdza pokrycie celu i spójność przyszłego planu.',
   PLAN_REPAIR:'Koryguje plan na podstawie oceny i diagnostyki walidatora.',SOURCE_WORKER:'Przygotowuje propozycję zmiany kodu.',
   REVIEW:'Ocenia kandydata i zakres dowodów.',REVIEW_CLARIFICATION:'Wyjaśnia brakujące warunki oceny.'};
-const callStates={COMPLETED:'Odpowiedź odebrana',ACCEPTED_FOR_EXECUTION:'Propozycja dopuszczona do wykonania',
+const callStates={NOT_SUBMITTED:'Pytanie nie zostało wysłane',COMPLETED:'Odpowiedź odebrana',ACCEPTED_FOR_EXECUTION:'Propozycja dopuszczona do wykonania',
   REJECTED_PROPOSAL:'Propozycja odrzucona',IN_PROGRESS:'Oczekiwanie na odpowiedź',ADMISSION_PENDING:'Oczekiwanie na dopuszczenie',
   WAITING_TRANSPORT:'Transport oczekuje · brak odpowiedzi modelu',TRUNCATED:'Odpowiedź ucięta',FAILED:'Błąd wykonania',REJECTED:'Odmowa wykonawcy',UNKNOWN:'Stan nieoznaczony'};
 

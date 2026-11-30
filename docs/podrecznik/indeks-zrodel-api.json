@@ -2300,8 +2300,8 @@
     },
     {
       "path": "src/lion_studio/problem_solving.py",
-      "bytes": 384773,
-      "sha256": "399c235154b42f993fc6c42173b79109ed02506ae2fb50487fbb3f934642ea19",
+      "bytes": 390717,
+      "sha256": "71ac6fb082240049a440644fc7615c2318cc5aa4c38ece2f80cddebbfba3f136",
       "classes": [
         "ProblemModels",
         "ProblemSolving"
@@ -3163,8 +3163,8 @@
     },
     {
       "path": "src/lion_studio/web/problem-solving.js",
-      "bytes": 82317,
-      "sha256": "4d66a7602e6d3995d2f4c3d8302bbdbfec24b0e7a7ca61a0648ef3c2a0f5750e"
+      "bytes": 82604,
+      "sha256": "05d9b4af570c40b08c4f07f63d49327462d2d958b10af5bffd4060beac72c9e5"
     },
     {
       "path": "src/lion_studio/web/process-graph-view.js",
