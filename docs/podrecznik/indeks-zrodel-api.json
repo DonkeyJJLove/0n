@@ -1268,8 +1268,8 @@
     },
     {
       "path": "src/lion_studio/diagnostics.py",
-      "bytes": 11703,
-      "sha256": "840b44a750938fba2c1a7feb5c7e0a924f57b209c15fddeec3dd660b3ab5f95a",
+      "bytes": 11847,
+      "sha256": "6b057a680c7f3cca724cffa19671e04936fbf3e6d554ab9403ab01196d6a417b",
       "classes": [
         "FlightRecorder",
         "UnavailableRecorder"
@@ -1401,8 +1401,8 @@
     },
     {
       "path": "src/lion_studio/holomosaic.py",
-      "bytes": 29929,
-      "sha256": "19f21f711580d46498742d3f9a29f023dc71d3efeabb2458f25a151bd4377f50",
+      "bytes": 30847,
+      "sha256": "98fe1125735dc608f618cb9f0c40b723d5eb7615818507533c5446d55c4dbb46",
       "classes": [
         "HolomosaicBroker"
       ],
@@ -3015,8 +3015,8 @@
     },
     {
       "path": "src/lion_studio/supervision_activity.py",
-      "bytes": 4614,
-      "sha256": "45ba34fae72e1ead64c214a9b134e6168c56ca2faf059003ac3fc021adc72bf6",
+      "bytes": 5309,
+      "sha256": "d98f8624c56dc61dba6b237032833a25c99b61471ce9fe252129240fdfc9963d",
       "classes": [],
       "module_functions": [
         "recent_activity"
@@ -3055,8 +3055,8 @@
     },
     {
       "path": "src/lion_studio/supervision_probes.py",
-      "bytes": 16565,
-      "sha256": "c402258222095dbe5a339db6515febc432b38154bd467df8ab334227f514b84d",
+      "bytes": 16767,
+      "sha256": "93fce79e1e76a148f0488bb125c94b7a96b58299304047aec04d74a5a3bd3042",
       "classes": [
         "SaaSProbe"
       ],
@@ -3398,8 +3398,8 @@
     },
     {
       "path": "src/lion_studio/web/supervision-ui.js",
-      "bytes": 16000,
-      "sha256": "273af90ade712e29ec2ef425a0618b2e6905b4deed23b9ea9c1e6a57ce2c7b2f"
+      "bytes": 17376,
+      "sha256": "29bcf292487fc75e89fb6e5d5e13ce688b4d04303545cf0c9aafe8ff07da1517"
     },
     {
       "path": "src/lion_studio/web/ui-inspector.css",

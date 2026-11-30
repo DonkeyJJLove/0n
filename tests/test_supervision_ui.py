@@ -37,6 +37,8 @@ class SupervisionBrowserTests(unittest.TestCase):
                    analysis=dict(status='PASS', summary='Priorytet', evidence={'roles':['LOCAL_TRIAGE']}))
         protected_calls = []
         writes = []
+        incident = dict(component_id='saas_e2e', trace_id='trace-19', event='REQUEST_FAILED',
+                        code='TIMEOUT', events=[{'event':'REQUEST_FAILED'}])
         catalog_requests = []
         prefs = {'auto_saas': False}
         def fixture(route):
@@ -49,8 +51,7 @@ class SupervisionBrowserTests(unittest.TestCase):
             if path == '/api/supervision':
                 result = run
             elif path == '/api/supervision/activity':
-                result = {'status':'OBSERVED','incidents':[dict(component_id='saas_e2e', trace_id='trace-19',
-                    event='REQUEST_FAILED', code='TIMEOUT', events=[{'event':'REQUEST_FAILED'}])]}
+                result = {'status':'OBSERVED','incidents':[incident]}
             elif path == '/api/supervision/preferences':
                 if req.method == 'POST':
                     prefs.update(req.post_data_json)
@@ -129,3 +130,29 @@ class SupervisionBrowserTests(unittest.TestCase):
                 self.assertIn('/api/supervision/events', protected_calls)
                 self.assertIn('/api/supervision/preferences', protected_calls)
                 self.assertIn(('/api/supervision/saas-retest',{}), writes)
+
+                # The dedicated challenge passed before an independent exchange failed.
+                run['components'][-1]['evidence'] = {
+                    'request_id':'startup-saas-check', 'hub_request_id':'studio-hmk-check',
+                    'transport_state':'DELIVERED', 'challenge_matched':True,
+                    'delivered_at':'2026-01-01T10:01:05Z'}
+                incident.update(request_id='request-development-review', at='2026-01-01T10:01:08Z')
+                page.reload()
+                expect(indicator).to_contain_text('potwierdzono · błąd innego żądania')
+                expect(indicator).not_to_have_attribute('data-incident','')
+                expect(indicator.locator('i')).to_have_text('✓')
+                indicator.click()
+                panel.locator('summary').filter(has_text='błąd innego żądania').click()
+                expect(panel.get_by_text('request-development-review',exact=False)).to_be_visible()
+
+                # A prior error on the hub alias has a later verified delivery.
+                incident.update(request_id='studio-hmk-check', at='2026-01-01T10:01:04Z')
+                page.reload()
+                expect(indicator).to_contain_text('potwierdzono · błąd przed dostarczeniem')
+                expect(indicator).not_to_have_attribute('data-incident','')
+
+                for request_id in ('startup-saas-check', None):
+                    incident.update(request_id=request_id, at='2026-01-01T10:01:08Z')
+                    page.reload()
+                    expect(indicator).to_have_attribute('data-incident','')
+                    expect(indicator.locator('i')).to_have_text('!')

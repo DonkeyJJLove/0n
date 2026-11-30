@@ -27,6 +27,18 @@ class ActivityTests(unittest.TestCase):
             active.configure(False)
             self.assertEqual('PAUSED', recent_activity(active)['status'])
 
+    def test_distinct_failed_requests_and_routes_share_a_trace(self):
+        with tempfile.TemporaryDirectory() as work:
+            active = FlightRecorder(work)
+            active.record('studio', 'STARTUP')
+            for request, route in [('mission-review', 'SAAS'), ('worker-step', 'WORKER'), ('local-call', 'LOCAL')]:
+                active.record('transport', 'EXCHANGE_STATE', trace_id='shared', request_id=request,
+                              provider_route=route, state='FAILED')
+            items = recent_activity(active)['incidents']
+            self.assertEqual([(i['request_id'], i['component_id'], i['provider_route']) for i in items],
+                             [('local-call', 'local', 'LOCAL'), ('worker-step', 'missions', 'WORKER'),
+                              ('mission-review', 'saas_e2e', 'SAAS')])
+
     def test_full_report_and_partial_read_do_not_start_runtime(self):
         with tempfile.TemporaryDirectory() as work:
             probe = lambda: dict(status='FAIL', summary='test', evidence={'test_code': 55})

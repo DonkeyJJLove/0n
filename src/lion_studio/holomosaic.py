@@ -41,6 +41,13 @@ def identifier(x):
     if not isinstance(x,str) or not 1<=len(x)<=192 or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_:.' for c in x): raise ValueError('HM_IDENTIFIER_REQUIRED')
     return x
 
+class _ExchangeConnection(sqlite3.Connection):
+    """Pending flight-recorder notifications belong to this database transaction."""
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.transitions = []
+
+
 class HolomosaicBroker:
     def __init__(self,workspace,source_root,*,saas_transport=TRANSPORT,saas_plan=None):
         self.saas_transport=saas_transport;self.saas_plan=saas_plan
@@ -52,6 +59,7 @@ class HolomosaicBroker:
             CREATE TABLE IF NOT EXISTS hm_artifacts(id TEXT PRIMARY KEY,kind TEXT NOT NULL,body TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS hm_relations(id TEXT PRIMARY KEY,body TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS hm_events(seq INTEGER PRIMARY KEY,exchange_id TEXT,body TEXT NOT NULL);''')
+            db.execute("BEGIN IMMEDIATE")
             for row in db.execute("SELECT id,body FROM hm_exchanges WHERE state IN ('CLAIMED','SUBMIT_INTENT','REPLY_OBSERVED','LOCAL_SUBMITTING')").fetchall():
                 doc=json.loads(row['body'])
                 error='BROWSER_RESTART_READBACK_REQUIRED' if doc['route']=='SAAS' else 'LOCAL_OUTCOME_UNKNOWN'
@@ -59,11 +67,16 @@ class HolomosaicBroker:
             self._artifact(db,'urn:0n:broker:predecessor-lessons:r10-r1','EXPERIENCE',{'lessons':LESSONS,'authority_effect':'NONE','qualification':'SOURCE_DERIVED_EXPERIENCE_NOT_LIVE_STATE'})
     @contextmanager
     def db(self):
-        db=sqlite3.connect(self.path,timeout=10);db.row_factory=sqlite3.Row
+        db=sqlite3.connect(self.path,timeout=10,factory=_ExchangeConnection);db.row_factory=sqlite3.Row
         db.execute('PRAGMA busy_timeout=10000');db.execute('PRAGMA journal_mode=WAL');db.execute('PRAGMA synchronous=FULL')
         try:yield db;db.commit()
         except BaseException:db.rollback();raise
         finally:db.close()
+        if db.transitions:
+            from .diagnostics import recorder
+            owner = recorder(self.workspace)
+            for item in db.transitions:
+                owner.record('transport', 'EXCHANGE_STATE', **item)
     def _artifact(self,db,key,kind,body):
         old=db.execute('SELECT body FROM hm_artifacts WHERE id=?',(key,)).fetchone()
         raw=canonical(body)
@@ -71,11 +84,18 @@ class HolomosaicBroker:
         db.execute('INSERT OR IGNORE INTO hm_artifacts VALUES(?,?,?)',(key,kind,raw));return key
     def _rel(self,db,source,kind,target,exchange):
         body={'source':source,'type':kind,'target':target,'exchange_id':exchange,'authority_effect':'NONE'};key='relation-'+sha(canonical(body));db.execute('INSERT OR IGNORE INTO hm_relations VALUES(?,?)',(key,canonical(body)))
-    def _save(self,db,doc):
-        from .diagnostics import recorder
-        recorder(self.workspace).record('transport','EXCHANGE_STATE',request_id=doc.get('id'),state=doc.get('state'),conversation_id=doc.get('conversation_id'),binding_epoch=doc.get('binding_epoch'))
-        db.execute('UPDATE hm_exchanges SET state=?,body=? WHERE id=?',(doc['state'],canonical(doc),doc['id']))
-        db.execute('INSERT INTO hm_events(exchange_id,body) VALUES(?,?)',(doc['id'],canonical({'at':now(),'state':doc['state'],'error':doc.get('error')})))
+    def _save(self, db, doc, *, created=False):
+        rid, state, body = doc['id'], doc['state'], canonical(doc)
+        # Compare against the durable row while acquiring the SQLite write lock.
+        change = db.execute('UPDATE hm_exchanges SET state=?,body=? WHERE id=? AND state<>?',
+                            (state, body, rid, state))
+        if not change.rowcount and not created:
+            db.execute('UPDATE hm_exchanges SET body=? WHERE id=? AND body<>?', (body, rid, body))
+            return
+        db.execute('INSERT INTO hm_events(exchange_id,body) VALUES(?,?)',
+                   (rid, canonical({'at': now(), 'state': state, 'error': doc.get('error')})))
+        db.transitions.append({'request_id': rid, 'state': state, 'provider_route': doc['route'],
+                               'conversation_id': doc.get('conversation_id'), 'binding_epoch': doc.get('binding_epoch')})
     def conversation(self,name='Rozmowa SaaS',binding=None):
         doc={'schema':'0n.holomosaic.conversation/v1','id':'hm-conv-'+uuid4().hex,'name':str(name)[:200],'binding_epoch':1,'native_thread_ref':None,'native_url':None,'project_url':PROJECT,'transport':self.saas_transport,'created_at':now(),'mission_binding':'UNBOUND','authority_effect':'NONE'}
         if binding:
@@ -127,7 +147,7 @@ class HolomosaicBroker:
             self._rel(db,'urn:0n:broker:predecessor-lessons:r10-r1','INFORMS_TRANSPORT',rid,rid)
             for item in normalized:
                 aid='artifact:'+item['sha256'];self._artifact(db,aid,'TEXT',{'content':item['content'],'encoding':'utf-8','sha256':item['sha256']});self._rel(db,aid,'INPUT_TO',rid,rid)
-            self._save(db,doc)
+            self._save(db,doc,created=True)
             return doc
     def get(self,rid):
         with self.db() as db:

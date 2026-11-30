@@ -242,6 +242,9 @@ class SaaSProbe:
                 if state == 'DELIVERED':
                     self.pending = None
                     matched = _delivered(row, plan, marker)
+                    if matched:
+                        evidence.update(delivered_at=row.get('completed_at'),
+                                        hub_request_id=row.get('canonical_hub_request_id'))
                     return result(matched, 'Sprawdzenie powiązania odpowiedzi SaaS, rozmowy i jednorazowego ciągu.', **evidence, challenge_matched=matched)
                 if state in {'FAILED', 'CANCELLED', 'PLANNED'}:
                     self.pending = None

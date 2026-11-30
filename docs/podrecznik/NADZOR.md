@@ -51,7 +51,7 @@ $env:PYTHONPATH = (Resolve-Path .\src).Path
 & .\.venv\Scripts\python.exe -m lion_studio.supervision_report --workspace .\workspace
 ```
 
-Działający serwer udostępnia poniższe operacje dla panelu. Panel przekazuje token sesji Studio przy odczycie historii, zdarzeń, incydentów i preferencji oraz przy żądaniach zmieniających stan. Błędy powiązanej operacji można odtworzyć z rejestratora Studio w `diagnostics.sqlite3`, śledząc jej `trace_id`. W widoku incydentów sprawdź stan rejestratora, zakres czasu i ślady. Stan `PAUSED` oznacza wstrzymaną rejestrację, a `UNAVAILABLE` brak dostępu do danych. Gdy stan to `OBSERVED`, incydent jest sygnałem do otwarcia śladu. Sam wpis nie zmienia decyzji startowej. Po naprawie ponów test, aby uzyskać nową decyzję. [Odczyt incydentów](../../src/lion_studio/supervision_activity.py)
+Działający serwer udostępnia poniższe operacje dla panelu. Panel przekazuje token sesji Studio przy odczycie historii, zdarzeń, incydentów i preferencji oraz przy żądaniach zmieniających stan. Błędy powiązanej operacji można odtworzyć z rejestratora Studio w `diagnostics.sqlite3`, śledząc jej `trace_id`. W widoku incydentów sprawdź stan rejestratora, zakres czasu i ślady. Stan `PAUSED` oznacza wstrzymaną rejestrację, a `UNAVAILABLE` brak dostępu do danych. Przy SaaS E2E panel porównuje identyfikator żądania z potwierdzeniem próby. Incydent innej rozmowy pozostaje dostępny z jej identyfikatorem i czasem. Ponowny odczyt tego samego stanu wymiany nie tworzy nowego incydentu. Gdy stan to `OBSERVED`, incydent jest sygnałem do otwarcia śladu. Sam wpis nie zmienia decyzji startowej. Po naprawie ponów test, aby uzyskać nową decyzję. [Odczyt incydentów](../../src/lion_studio/supervision_activity.py)
 
 | Wywołanie | Wynik lub skutek |
 | --- | --- |

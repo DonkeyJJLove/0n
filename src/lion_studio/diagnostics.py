@@ -18,7 +18,7 @@ _LOCK = threading.RLock()
 _OWNERS = {}
 ID = re.compile(r'^[A-Za-z0-9_.:-]{1,180}$')
 CODE = re.compile(r'^[A-Z][A-Z0-9_]{0,159}$')
-FIELDS = {'method','route','operation','status','http_status','duration_ms','request_id','mission_id',
+FIELDS = {'method','route','provider_route','operation','status','http_status','duration_ms','request_id','mission_id',
           'conversation_id','binding_epoch','run_id','project_id','pid','error_code','error_type',
           'source_sha256','profile_digest','panel_visible','login_window_visible','event_id','count',
           'target','state','reason','stage','component','parent_trace_id','stack','version'}
@@ -31,7 +31,10 @@ def safe_fields(fields):
     result = {}
     for key, value in fields.items():
         if key not in FIELDS or value is None: continue
-        if key == 'stack' and isinstance(value, list):
+        if key == 'provider_route':
+            if value in ('LOCAL', 'SAAS', 'WORKER'):
+                result[key] = value
+        elif key == 'stack' and isinstance(value, list):
             result[key] = [{k:v for k,v in frame.items() if k in {'file','line','function'}} for frame in value[:12]]
         elif type(value) in (int,float,bool):
             if type(value) is float and not (-1e12 < value < 1e12): continue

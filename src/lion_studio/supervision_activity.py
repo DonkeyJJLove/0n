@@ -26,8 +26,14 @@ def _event(row):
     code = next((_token(fields.get(k)) for k in ('error_code', 'reason', 'state', 'status')
                  if _token(fields.get(k))), '')
     owner = fields.get('stage') if row['component'] == 'service' else row['component']
+    route = fields.get('provider_route')
+    component = COMPONENTS.get(owner, 'studio')
+    if owner == 'transport':
+        component = {'LOCAL': 'local', 'WORKER': 'missions', 'SAAS': 'saas_e2e'}.get(route, component)
     return {'at': datetime.fromtimestamp(row['created'], timezone.utc).isoformat(),
-            'component': _token(row['component']), 'component_id': COMPONENTS.get(owner, 'studio'),
+            'request_id': _token(fields.get('request_id')),
+            'provider_route': route if route in ('SAAS', 'LOCAL', 'WORKER') else None,
+            'component': _token(row['component']), 'component_id': component,
             'event': _token(row['event']), 'operation': _token(fields.get('operation') or fields.get('stage')),
             'code': code or _token(row['event'])}
 
@@ -64,7 +70,8 @@ def recent_activity(recorder):
             for row in rows:
                 trace = row['trace']
                 scoped_trace = trace != recorder.session_id
-                key = trace if scoped_trace else row['seq']
+                sample = _event(row)
+                key = (trace, sample['request_id']) if scoped_trace else row['seq']
                 if key in seen:
                     continue
                 seen.add(key)
@@ -73,12 +80,15 @@ def recent_activity(recorder):
                     related = list(reversed(db.execute(
                         "SELECT * FROM events WHERE seq >= ? AND created >= ? AND trace=? ORDER BY seq DESC LIMIT 16",
                         (since_seq, cutoff, trace)).fetchall()))
-                sample = _event(row)
                 events = [_event(item) for item in related]
                 if sample['component_id'] == 'studio':
                     owner = next((e for e in reversed(events) if e['component_id'] != 'studio'), None)
                     if owner:
                         sample['component_id'] = owner['component_id']
+                        # An encompassing HTTP trace can span more than one exchange.
+                        request_ids = {e['request_id'] for e in events if e['request_id']}
+                        if not sample['request_id'] and len(request_ids) == 1:
+                            sample['request_id'] = request_ids.pop()
                 incidents.append({**sample, 'trace_id': _token(trace), 'events': events})
                 if len(incidents) == LIMIT:
                     break

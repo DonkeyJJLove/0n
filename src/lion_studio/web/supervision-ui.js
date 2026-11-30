@@ -41,6 +41,18 @@ function followUp(row) {
 function statusLabel(row) {
  return followUp(row)?.label || verdict(row?.status)[1];
 }
+function incidentScope(row, incident) {
+ if(row?.id!=='saas_e2e' || row.status!=='PASS')return 'active';
+ const proof=row.evidence || {};
+ if(!proof.challenge_matched || proof.transport_state!=='DELIVERED' || !proof.request_id || !incident.request_id)return 'active';
+ if(incident.request_id!==proof.request_id && incident.request_id!==proof.hub_request_id) {
+  // Older receipts carry only the Studio request ID. The hub's alias may still refer to that request.
+  return incident.request_id.startsWith('studio-hmk-') && !proof.hub_request_id ? 'active' : 'other';
+ }
+ const at=Date.parse(incident.at), delivery=Date.parse(proof.delivered_at);
+ return Number.isFinite(at) && Number.isFinite(delivery) && at<delivery ? 'before' : 'active';
+}
+const incidentLabels={active:'incydent', other:'błąd innego żądania', before:'błąd przed dostarczeniem'};
 function json(value) { return JSON.stringify(value,null,2); }
 function update(node,value) { if(node.textContent!==value) node.textContent=value; }
 function listOptions(select, entries, value) {
@@ -153,10 +165,14 @@ export function mountSupervision(sidebar,onGateChange) {
   update(toggle,message); toggle.title='Otwórz diagnostykę nadzoru';
   for(const row of snapshot?.components||[])register(row.id,names[row.id]||row.id);
   for(const [id,{b,glyph,status,name}] of buttons) {
-   const row=snapshot?.components.find(c=>c.id===id),v=row?.status||'UNKNOWN',incident=feed?.incidents?.find(i=>i.component_id===id);
-   b.dataset.status=v; b.toggleAttribute('data-incident',!!incident);
-   update(glyph,incident?'!':verdict(v)[0]); update(status,statusLabel(row)+(incident?' · incydent':''));
-   b.title=name+' · '+statusLabel(row)+(row?.summary?' · '+row.summary:'')+(incident?' · '+incident.code:'');
+   const row=snapshot?.components.find(c=>c.id===id),v=row?.status||'UNKNOWN';
+   const issues=(feed?.incidents||[]).filter(i=>i.component_id===id);
+   const incident=issues.find(i=>incidentScope(row,i)==='active') || issues[0];
+   const scope=incident && incidentScope(row,incident), alarm=scope==='active';
+   b.dataset.status=v; b.toggleAttribute('data-incident',alarm);
+   update(glyph,alarm?'!':verdict(v)[0]); update(status,statusLabel(row)+(incident?' · '+incidentLabels[scope]:''));
+   b.title=[name,statusLabel(row),row?.summary,incident && incidentLabels[scope],incident?.code,
+    incident?.request_id,incident?.at && stamp(incident.at)].filter(Boolean).join(' · ');
    b.setAttribute('aria-label',b.title+'. Otwórz diagnostykę.');
   }
   showFollowUp();
@@ -182,12 +198,16 @@ export function mountSupervision(sidebar,onGateChange) {
   const recent=(feed?.incidents||[]).filter(i=>!selected||i.component_id===selected);
   const traces=[el('h3','Ostatnie incydenty')];
   for(const i of recent) {
-   const d=el('details'), label=(names[i.component_id]||i.component_id||'Studio')+' · '+(i.code||i.event)+' · '+stamp(i.at);
-   d.append(el('summary',label),el('pre',json({trace_id:i.trace_id,operation:i.operation,events:i.events})));
+   const scope=incidentScope(rows.find(r=>r.id===i.component_id),i);
+   const d=el('details'), label=[names[i.component_id]||i.component_id||'Studio',i.code||i.event,
+    scope!=='active' && incidentLabels[scope],stamp(i.at)].filter(Boolean).join(' · ');
+   d.append(el('summary',label),el('pre',json({request_id:i.request_id,provider_route:i.provider_route,
+    trace_id:i.trace_id,operation:i.operation,events:i.events})));
    traces.push(d);
   }
   if(!recent.length)traces.push(el('p',feed?.status==='OBSERVED'?'Brak zarejestrowanych incydentów w odczytanym okresie.':feed?.status==='PAUSED'?'Rejestrator jest wstrzymany.':'Brak odczytu rejestratora.'));
-  const fingerprint=JSON.stringify([selected,feed]);
+  const proof=rows.find(r=>r.id==='saas_e2e');
+  const fingerprint=JSON.stringify([selected,feed,proof?.status,proof?.evidence]);
   if(activityView!==fingerprint){activity.replaceChildren(...traces);activityView=fingerprint;}
   const a=snapshot?.analysis;
   update(analysisBody,a ? [verdict(a.status)[1],a.summary,json(a.evidence||{})].filter(Boolean).join('\n') : 'Brak analizy.');
