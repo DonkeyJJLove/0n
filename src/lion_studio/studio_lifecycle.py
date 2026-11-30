@@ -206,6 +206,9 @@ class Scope:
                 current = self.instance_ref(state)
                 if not expected_instance or not current or not secrets.compare_digest(expected_instance, current):
                     return {**state, "reason": "INSTANCE_CONFIRMATION_MISMATCH"}, False
+            if action == "start":
+                from .repository_sync import sync_configured
+                sync_configured(self.workspace)
             child = None
             if state["owner"] == "SCHEDULED":
                 from .windows_task_control import operate_task
