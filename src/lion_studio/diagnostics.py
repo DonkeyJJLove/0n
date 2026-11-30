@@ -200,7 +200,7 @@ def http_trace(fn):
             with span(owner,'http',self.command,route=path): return fn(self)
         finally:
             owner.record('http','RESPONSE',route=path,http_status=self.debug_http_status,
-                level='ERROR' if self.debug_http_status>=500 else 'WARN' if self.debug_http_status>=400 else 'INFO')
+                level='ERROR' if self.debug_http_status>=500 and not getattr(self,'startup_admission_refusal',False) else 'WARN' if self.debug_http_status>=400 else 'INFO')
             TRACE.reset(token)
             self.debug_trace_id=None
     return wrapped

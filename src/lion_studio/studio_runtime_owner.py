@@ -9,12 +9,14 @@ from __future__ import annotations
 from contextvars import ContextVar
 from copy import deepcopy
 import hashlib
+from http.client import HTTPConnection, HTTPException
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
 import time
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from . import browser_source_capsule as capsule
@@ -111,6 +113,62 @@ class StudioServiceSupervisor(ServiceSupervisor):
                 observation['dependencies'] = {dep for sid in order for dep in services[sid]['dependencies']}
             return config
         return super()._config()
+
+    def _row(self, service):
+        if service['id'] != 'ingress':
+            return super()._row(service)
+        # Status is a fresh owner observation. Keep credentials inside the same
+        # HTTP request which supplies the typed proof consumed by supervision.
+        row = {'id': service['id'], 'name': service['name'], 'health_url': service['health_url'],
+               'dependencies': service['dependencies'], 'start_configured': bool(service.get('start')),
+               'host_scope': 'LOCAL_LOOPBACK', 'observed_at': pinned._now(), 'connected': False}
+        try:
+            url = urlsplit(pinned._health_url(service['health_url']))
+        except ValueError:
+            return {**row, 'status': 'HEALTH_ORIGIN_INVALID'}
+        headers = {'Accept': 'application/json'}
+        if service.get('token_file'):
+            path = Path(service['token_file'])
+            try:
+                if pinned._linked(path) or not path.is_file() or path.stat().st_size > 8192:
+                    raise ValueError()
+                token = path.read_text(encoding='utf-8-sig').strip()
+                header = service.get('token_header', 'Authorization')
+                if (header not in ('Authorization', 'X-Lion-Broker-Token', 'X-LION-Token') or not token
+                        or not token.isascii() or any(ord(char) < 32 or ord(char) == 127 for char in token)):
+                    raise ValueError()
+                headers[header] = 'Bearer ' + token if header == 'Authorization' else token
+            except (OSError, ValueError):
+                return {**row, 'status': 'CREDENTIAL_UNAVAILABLE'}
+        # HTTPConnection does not forward credentials through a proxy or redirect.
+        client = HTTPConnection(url.hostname, url.port, timeout=service.get('health_timeout', .6))
+        try:
+            client.request('GET', url.path, headers=headers)
+            response = client.getresponse()
+            row['http_status'] = response.status
+            if response.status != 200:
+                status = {401: 'AUTH_REQUIRED', 403: 'AUTH_REQUIRED', 404: 'HEALTH_ROUTE_NOT_FOUND'}
+                return {**row, 'status': status.get(response.status, 'HEALTH_HTTP_ERROR')}
+            raw = response.read(65537)
+            if len(raw) > 65536:
+                raise ValueError()
+            value = json.loads(raw.decode('utf-8-sig'))
+            if not isinstance(value, dict):
+                raise ValueError()
+        except (OSError, HTTPException):
+            return {**row, 'status': 'UNAVAILABLE'}
+        except (ValueError, RecursionError):
+            return {**row, 'status': 'HEALTH_RESPONSE_INVALID'}
+        finally:
+            client.close()
+        if (value.get('ok') is not True or value.get('service') != 'lion-turn-ingress-node'
+                or not all(type(value.get(k)) is int and value[k] >= 0 for k in ('seq', 'turns'))):
+            return {**row, 'status': 'INGRESS_HEALTH_CONTRACT_MISMATCH'}
+        if not all(type(value.get(k)) is type(v) and value[k] == v
+                   for k, v in (service.get('health_equals') or {}).items()):
+            return {**row, 'status': 'HEALTH_NOT_READY'}
+        return {**row, 'status': 'READY', 'connected': True,
+                'ingress_health': {key: value[key] for key in ('service', 'seq', 'turns')}}
 
     def _health(self, service):
         health = super()._health(service)

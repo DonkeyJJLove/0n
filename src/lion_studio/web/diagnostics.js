@@ -14,7 +14,7 @@ window.fetch=async function(input,init){
  request=new Request(input instanceof Request?input:u.href,init);const headers=new Headers(request.headers);traceId=crypto.randomUUID().replaceAll('-','');headers.set('X-Lion-Trace',traceId);request=new Request(request,{headers});path=u.pathname;
  }catch{return nativeFetch(input,init);}
  const started=performance.now();
- try{const response=await nativeFetch(request);if(!response.ok)record('HTTP_ERROR',{trace_id:response.headers.get('X-Lion-Trace')||traceId,route:path,http_status:response.status,duration_ms:Math.round(performance.now()-started)});return response;}
+ try{const response=await nativeFetch(request);const frozen=response.status===503&&response.headers.get('X-Lion-Admission')==='frozen';if(!response.ok&&!frozen)record('HTTP_ERROR',{trace_id:response.headers.get('X-Lion-Trace')||traceId,route:path,http_status:response.status,duration_ms:Math.round(performance.now()-started)});return response;}
  catch(error){record('FETCH_FAILED',{trace_id:traceId,route:path,error_type:error?.name||'Error',error_code:'NETWORK_REQUEST_FAILED'});throw error;}
 };
 addEventListener('error',event=>record('UI_ERROR',{error_type:event.error?.name||'ResourceError',error_code:'USER_INTERFACE_ERROR'}));

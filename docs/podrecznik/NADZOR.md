@@ -29,12 +29,14 @@ Przy niedostępnym LOCAL dziennik zachowuje pomiary pozostałych elementów. Wyn
 | LOCAL | Czy rzeczywisty model odpowiada na nowe żądanie z treścią kontrolną i czy odpowiedź ma dowód inferencji powiązany z tym żądaniem. |
 | Gateway | Czy bramka obsługuje wymagany kontrakt i odczyt listy rozmów. |
 | Misje | Czy Mission Control obsługuje odczyt ostatnich misji. Sonda nie uruchamia zadania użytkownika. |
-| Ingress | Czy skonfigurowane wejście zwraca swoją tożsamość oraz prawidłowe liczniki zdarzeń i tur. |
+| Ingress | Czy właściciel usługi uzyskał HTTP 200 na skonfigurowanym adresie i potwierdził tożsamość Ingress oraz liczniki zdarzeń i tur. W profilu z uwierzytelnieniem właściciel dołącza nagłówek do tego samego żądania. |
 | Broker | Czy uwierzytelniony odczyt brokera zwraca oczekiwany kontrakt. |
 | Sesja | Czy właściciel sesji widzi gotową powierzchnię wprowadzania wiadomości. |
 | Dziennik | Czy łańcuchy zdarzeń projektu przechodzą kontrolę oraz czy rejestrator potrafi zapisać i ponownie odczytać znacznik bieżącego testu. |
 | Most SaaS | Czy właściciel mostu potwierdza gotowość transportu. |
 | SaaS E2E | Czy syntetyczna wiadomość przeszła przez połączenie SaaS i została odczytana z odpowiedzią w prawidłowej rozmowie. |
+
+Wynik u dołu panelu wymienia elementy, które blokują pracę. Jeśli przy SaaS E2E widzisz „oczekuje na zgodę”, możesz wysłać próbę bezpośrednio z panelu. Gdy widzisz „oczekuje na odpowiedź”, wybierz odczyt istniejącej próby. Panel otwiera katalog projektu po osiągnięciu `READY`. Rejestrator oznacza odmowę operacji podczas kwalifikacji kodem `STUDIO_SUPERVISION_FROZEN`.
 
 Przy ustawieniach domyślnych pierwszy rozruch wymaga decyzji o wysłaniu diagnostycznej wiadomości do SaaS. Wybierz **Wyślij próbę do SaaS i powtórz testy**, aby dokończyć kwalifikację w nowym przebiegu. Jeśli kolejne starty mają w pełni samodzielnie sprawdzać połączenie, włącz **Testuj SaaS E2E przy każdym starcie**. Studio zapisuje tę zgodę w `supervision-preferences.json` w katalogu danych. Zgoda obejmuje syntetyczną próbę E2E. Wyłączenie opcji przywraca ręczne uruchamianie tej wysyłki. Studio czeka na odpowiedź do trzech minut. Gdy odpowiedź nadejdzie później, zwykłe ponowienie może jeszcze odczytać tę samą próbę w ciągu dziesięciu minut od wysłania. Szczegóły powrotu odpowiedzi odczytasz w wierszu SaaS E2E.
 

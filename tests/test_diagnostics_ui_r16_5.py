@@ -26,19 +26,23 @@ async function nativeFetch(input,options){const request=input instanceof Request
  if(path==='/api/state')return Response.json({token:'LOCAL_TEST_TOKEN'});
  if(path==='/api/debug/report')return Response.json(report);
  if(path==='/api/debug/events')return Response.json({items:[{at:'2026-10-20T09:00:00.000Z',trace_id:'b'.repeat(32),component:'http',event:'EXCEPTION',level:'ERROR',details:{error_code:'SOURCE_CHANGED'}}]});
+ if(path==='/api/guarded')return Response.json({error:'STUDIO_SUPERVISION_FROZEN'},{status:503,headers:{'X-Lion-Admission':'frozen'}});
+ if(path==='/api/offline')return Response.json({error:'UPSTREAM_UNAVAILABLE'},{status:503});
  if(path==='/api/failure')return Response.json({error:'PRIVATE_PAYLOAD'},{status:400});
  return Response.json({status:'RECORDED'});
 }
 const context={window:null,document,location:{href:'http://127.0.0.1:18765/',origin:'http://127.0.0.1:18765'},fetch:nativeFetch,URL,URLSearchParams,Request,Response,Headers,Blob,crypto:require('node:crypto').webcrypto,performance,addEventListener:(k,v)=>listeners[k]=v,setInterval:f=>intervals.push(f),setTimeout:()=>{},console};context.window=context;vm.runInNewContext(fs.readFileSync(process.argv[1],'utf8'),context);
 (async()=>{
  listeners.DOMContentLoaded();
+ await context.fetch('/api/guarded');
+ await context.fetch('/api/offline');
  await context.fetch('/api/failure',{method:'POST',body:'PRIVATE_PROMPT'});
  assert.match(calls.find(c=>c.path==='/api/failure').trace,/^[a-f0-9]{32}$/);
  listeners.error({error:{name:'TypeError',message:'PRIVATE_KEY'}});
  listeners.unhandledrejection({reason:{name:'Error',message:'PRIVATE_KEY'}});
  intervals[0](); await new Promise(r=>setTimeout(r,30));
  const captured=calls.find(c=>c.path==='/api/debug/client');assert(captured);
- assert(!captured.body.includes('PRIVATE'));assert(captured.body.includes('UI_ERROR'));assert(captured.body.includes('HTTP_ERROR'));
+ assert(!captured.body.includes('/api/guarded'));assert(captured.body.includes('/api/offline'));assert(!captured.body.includes('PRIVATE'));assert(captured.body.includes('UI_ERROR'));assert(captured.body.includes('HTTP_ERROR'));
  await top.children.find(n=>n.id==='diagnostics-button').click();
  const dialog=body.children.find(n=>n.id==='studio-diagnostics');assert(dialog.open);
  const cards=dialog.children.find(n=>n.className==='debug-topology');assert.equal(cards.children.length,7);

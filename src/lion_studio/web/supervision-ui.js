@@ -29,6 +29,18 @@ function stamp(value) {
  return value && Number.isFinite(date.getTime()) ? date.toLocaleString('pl-PL') : '—';
 }
 function verdict(status) { return verdicts[status] || verdicts.UNKNOWN; }
+const saasFollowUp = {
+ OPERATOR_DIAGNOSTIC_SEND_REQUIRED: {label:'oczekuje na zgodę', action:'Wyślij próbę do SaaS', send:true},
+ EXACT_NO_ATTEMPT: {label:'próba niewysłana', action:'Wyślij próbę do SaaS', send:true},
+ CHALLENGE_EXPIRED: {label:'próba wygasła', action:'Wyślij nową próbę do SaaS', send:true},
+ AWAITING_EXACT_READBACK: {label:'oczekuje na odpowiedź', action:'Odczytaj odpowiedź SaaS', send:false}
+};
+function followUp(row) {
+ return row?.id==='saas_e2e' && row.status==='UNKNOWN' ? saasFollowUp[row.evidence?.reason] : null;
+}
+function statusLabel(row) {
+ return followUp(row)?.label || verdict(row?.status)[1];
+}
 function json(value) { return JSON.stringify(value,null,2); }
 function update(node,value) { if(node.textContent!==value) node.textContent=value; }
 function listOptions(select, entries, value) {
@@ -62,7 +74,7 @@ export function mountSupervision(sidebar,onGateChange) {
  const saasTest=button('Wyślij próbę do SaaS i powtórz testy',()=>restart(true));
  saasTest.title='Tworzy osobną rozmowę diagnostyczną i wysyła jedną próbę bez treści projektu.';
  controls.append(retest,saasTest,button('Ślady aplikacji',()=>window.LionDiagnostics?.open()));
- modal.append(header,state,info,labelled('Element',component),report,prefs,activity,analysis,logs,connections,controls);
+ modal.append(header,state,controls,info,labelled('Element',component),report,prefs,activity,analysis,logs,connections);
  document.body.append(modal);
  let prefVersion=0,activityView='',detailView='';
  let snapshot=null,feed=null,selected='',timer,requestVersion=0,busy=false,retesting=false,token=null,
@@ -77,6 +89,21 @@ export function mountSupervision(sidebar,onGateChange) {
   listOptions(component,[['','Wszystkie elementy'],...Array.from(buttons,([key,row])=>[key,row.name])],selected);
  }
  for(const [id,name] of Object.entries(names)) register(id,name);
+ const actionLabel=el('span'), shortcut=button('',()=>{
+  const action=followUp(snapshot?.components.find(row=>row.id==='saas_e2e'));
+  if(snapshot?.state!=='BLOCKED'||!action)return;
+  open('saas_e2e');
+  void restart(action.send);
+ });
+ const arrow=el('i','→');arrow.setAttribute('aria-hidden','true');
+ shortcut.append(arrow,actionLabel,el('small','i powtórz testy'));
+ function showFollowUp() {
+  const action=followUp(snapshot?.components.find(row=>row.id==='saas_e2e'));
+  if(snapshot?.state!=='BLOCKED'||!action){shortcut.remove();return;}
+  update(actionLabel,action.action);
+  shortcut.title=action.send?saasTest.title:'Ponownie sprawdza istniejące żądanie diagnostyczne SaaS.';
+  if(!shortcut.isConnected)compact.append(shortcut);
+ }
  async function request(path,body,protectedRead=false) {
   const abort=new AbortController(), deadline=setTimeout(()=>abort.abort(),12000);
   try {
@@ -105,7 +132,9 @@ export function mountSupervision(sidebar,onGateChange) {
   if(!snapshot) return 'Brak odczytu nadzoru · praca wstrzymana';
   if(snapshot.state==='READY') return 'Studio gotowe · '+passed+'/'+rows.length+' testów';
   if(snapshot.state==='TESTING') return 'Test startowy · '+passed+'/'+rows.length+' · praca wstrzymana';
-  return 'Praca wstrzymana · potwierdzono '+passed+'/'+rows.length;
+  const blockers=rows.filter(c=>c.status!=='PASS').map(c=>names[c.id]||c.id);
+  const scope=blockers.slice(0,2).join(', ')+(blockers.length>2?' +'+(blockers.length-2):'');
+  return 'Praca wstrzymana · '+passed+'/'+rows.length+(scope?' · '+scope:'');
  }
  function gate() {
   const next=snapshot?.state||'UNKNOWN',prev=studio.dataset.supervision;
@@ -126,10 +155,11 @@ export function mountSupervision(sidebar,onGateChange) {
   for(const [id,{b,glyph,status,name}] of buttons) {
    const row=snapshot?.components.find(c=>c.id===id),v=row?.status||'UNKNOWN',incident=feed?.incidents?.find(i=>i.component_id===id);
    b.dataset.status=v; b.toggleAttribute('data-incident',!!incident);
-   update(glyph,incident?'!':verdict(v)[0]); update(status,verdict(v)[1]+(incident?' · incydent':''));
-   b.title=name+' · '+verdict(v)[1]+(row?.summary?' · '+row.summary:'')+(incident?' · '+incident.code:'');
+   update(glyph,incident?'!':verdict(v)[0]); update(status,statusLabel(row)+(incident?' · incydent':''));
+   b.title=name+' · '+statusLabel(row)+(row?.summary?' · '+row.summary:'')+(incident?' · '+incident.code:'');
    b.setAttribute('aria-label',b.title+'. Otwórz diagnostykę.');
   }
+  showFollowUp();
   if(!modal.open)return;
   update(state,notice?message+' · '+notice:message);
   update(info,[snapshot?.run_id,stamp(snapshot?.started_at),snapshot?.error_code].filter(Boolean).join(' · '));
@@ -138,7 +168,7 @@ export function mountSupervision(sidebar,onGateChange) {
   const rows=snapshot?.components||[], targets=selected?rows.filter(c=>c.id===selected):rows;
   const items=[];
   for(const row of targets) {
-   const article=el('article'),heading=el('strong',(names[row.id]||row.id)+' · '+verdict(row.status)[1]);
+   const article=el('article'),heading=el('strong',(names[row.id]||row.id)+' · '+statusLabel(row));
    article.append(heading,el('p',row.summary || 'Oczekiwanie na wynik.'));
    if(selected) {
     if(row.duration_ms!=null) article.append(el('small','Czas testu '+row.duration_ms+' ms'));
@@ -247,7 +277,7 @@ export function mountSupervision(sidebar,onGateChange) {
  history.addEventListener('change',loadEvents);
  logs.addEventListener('toggle',()=>{if(logs.open)void loadHistory();});
  const setup=el('details'), setupHeader=el('summary','Sprawdź lub uruchom połączenie SaaS / LOCAL');
- setup.append(setupHeader,connections); controls.before(setup);
+ setup.append(setupHeader,connections); modal.append(setup);
  setup.addEventListener('toggle',()=>{if(setup.open&&!connection){connection=mountConnection(connections);connection.open();}});
  modal.addEventListener('close',()=>{if(connection){connection.destroy();connection=null;}setup.open=false;});
  document.addEventListener('visibilitychange',()=>{

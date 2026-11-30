@@ -8,8 +8,6 @@ import re
 from threading import Lock
 from time import monotonic
 from uuid import uuid4
-from urllib.parse import urlsplit
-from ipaddress import ip_address
 
 from .canonical_runtime import BACKGROUND_REVISION, READBACK_REVISION
 from .diagnostics import error_code
@@ -100,25 +98,17 @@ def _missions(app):
 
 
 def _ingress(app):
-    healthy, service = _service(app, 'ingress')
-    if not healthy:
-        return result(False, 'Usługa wejściowa nie potwierdziła gotowości.', health=code(service.get('status')))
-    url = urlsplit(service.get('health_url', ''))
-    if (url.scheme != 'http' or url.username or url.password or url.query or url.fragment
-            or not url.hostname or not ip_address(url.hostname).is_loopback):
-        return result(False, 'Profil nie wskazuje lokalnego adresu diagnostyki Ingress.', reason='INGRESS_HEALTH_ORIGIN')
-    connection = HTTPConnection(url.hostname, url.port, timeout=3)
-    try:
-        connection.request('GET', url.path or '/')
-        response = connection.getresponse()
-        raw = response.read(8193)
-        data = json.loads(raw) if response.status == 200 and len(raw) <= 8192 else {}
-        ok = (isinstance(data, dict) and data.get('ok') is True and data.get('service') == 'lion-turn-ingress-node'
-              and all(type(data.get(k)) is int and data[k] >= 0 for k in ('seq', 'turns')))
-        return result(ok, 'Odczyt tożsamości Ingress i liczników zdarzeń oraz tur.',
-                      http_status=response.status, sequence=data['seq'] if ok else None, turns=data['turns'] if ok else None)
-    finally:
-        connection.close()
+    healthy, row = _service(app, 'ingress')
+    proof = row.get('ingress_health')
+    ok = (healthy and row.get('http_status') == 200 and isinstance(proof, dict)
+          and proof.get('service') == 'lion-turn-ingress-node'
+          and all(type(proof.get(k)) is int and proof[k] >= 0 for k in ('seq', 'turns')))
+    if not ok:
+        return result(False, 'Brak potwierdzenia tożsamości i liczników Ingress od właściciela usługi.',
+                      reason=code(row.get('status')) if not healthy else 'INGRESS_HEALTH_PROOF_MISSING',
+                      http_status=row.get('http_status'))
+    return result(True, 'Właściciel usługi potwierdził tożsamość Ingress oraz liczniki zdarzeń i tur.',
+                  http_status=200, sequence=proof['seq'], turns=proof['turns'])
 
 
 def _broker(app):

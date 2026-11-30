@@ -88,6 +88,16 @@ class GateTest(unittest.TestCase):
             with self.subTest(path=path):
                 status, error = self.request(path, body)
                 self.assertEqual((status, error['error']), (503, 'STUDIO_SUPERVISION_FROZEN'))
+        with closing(HTTPConnection('127.0.0.1', self.server.server_port, timeout=5)) as http:
+            http.request('GET', '/api/self-model/catalog')
+            response = http.getresponse()
+            self.assertEqual('frozen', response.getheader('X-Lion-Admission'))
+            self.assertEqual('STUDIO_SUPERVISION_FROZEN', json.loads(response.read())['error'])
+            trace_id = response.getheader('X-Lion-Trace')
+        events = self.server.diagnostics.events(trace_id=trace_id)['items']
+        self.assertTrue(any(row['event'] == 'REJECTED' and row['level'] == 'WARN' for row in events))
+        self.assertFalse(any(row['level'] == 'ERROR' for row in events))
+        self.assertEqual(self.request('/api/supervision/activity')[1]['incidents'], [])
         self.assertIsNone(self.server._development)
         self.assertIsNone(self.server._holomosaic)
         self.assertEqual(self.request('/api/supervision/saas-retest', {})[0], 409)

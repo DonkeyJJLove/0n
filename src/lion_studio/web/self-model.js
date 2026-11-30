@@ -117,8 +117,12 @@ function scan(){
   if(!observationTimer)observationTimer=setTimeout(()=>{observationTimer=null;report({force:false}).catch(error=>message('Obserwacja UI niedostępna: '+error.message,true));},200);
 }
 function scheduleScan(){if(!scanQueued){scanQueued=true;queueMicrotask(scan);}}
+function supervisionFrozen(){
+  const state=document.querySelector('#studio')?.dataset?.supervision;
+  return !!state && state!=='READY';
+}
 async function report({force=true}={}){
-  if(observing)return lastReport;observing=true;
+  if(supervisionFrozen()||observing)return lastReport;observing=true;
   try{
     // Report current and unmounted instances. A report is client evidence only,
     // never proof that a backend worker or external SaaS action was executed.
@@ -292,6 +296,10 @@ function renderSelfInspector({project,selection}){
   host.append(el('p',record.description||'Reprezentacja źródłowo rozpoznanego komponentu.'),el('p','Definicja, instancja i źródło mają odrębne tożsamości. Pozycja na scenie nie nadaje uprawnień.',{class:'self-note'}),button('Help',()=>openHelpForSelection(selection)),button('Zlokalizuj w UI',()=>locate(meta),{disabled:!meta.component_id}),button('Relacje i źródła',()=>openHelpForSelection(selection,{relations:true})),detail('Tożsamości i stany',record,true));
 }
 async function mount(){
+  if(supervisionFrozen()){
+    window.addEventListener('lion:supervision-ready',mount,{once:true});
+    return;
+  }
   const dialog=el('dialog',null,{id:'self-help-dialog','aria-labelledby':'self-help-title'}),header=el('header',null,{class:'self-help-header'});
   header.append(el('h2','Help',{id:'self-help-title'}),button('×',()=>dialog.close(),{id:'self-help-close','aria-label':'Zamknij Help'}));dialog.append(header,el('main',null,{id:'self-help-body'}),el('p','',{id:'self-help-status',role:'status','aria-live':'polite'}));document.body.append(dialog);
   dialog.addEventListener('close',()=>{if(!dialog.dataset.selfSuspended)helpToken++;});

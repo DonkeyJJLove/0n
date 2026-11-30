@@ -1,11 +1,9 @@
 """Fresh startup evidence through the production canonical broker and communication hub."""
 from copy import deepcopy
 from pathlib import Path
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import json
 import re
 import tempfile
-from threading import Event, Thread
+from threading import Event
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
@@ -75,29 +73,14 @@ class ProbeTests(unittest.TestCase):
             finally:
                 broker.close()
 
-    def test_ingress_identity_and_live_counters(self):
-        data = {'ok': True, 'service': 'lion-turn-ingress-node', 'seq': 12, 'turns': 5}
-        class Ingress(BaseHTTPRequestHandler):
-            def log_message(self, *args):
-                pass
-            def do_GET(self):
-                self.send_response(200)
-                self.end_headers()
-                self.wfile.write(json.dumps(data).encode())
-        server = ThreadingHTTPServer(('127.0.0.1', 0), Ingress)
-        thread = Thread(target=server.serve_forever)
-        thread.start()
-        self.addCleanup(thread.join)
-        self.addCleanup(server.server_close)
-        self.addCleanup(server.shutdown)
+    def test_unqualified_service_row_does_not_confirm_ingress(self):
         control = Mock()
         control.dispatch.return_value = {'configured': True, 'services': [
-            {'id': 'ingress', 'connected': True, 'status': 'READY',
-             'health_url': f'http://127.0.0.1:{server.server_port}/health'}]}
+            {'id': 'ingress', 'connected': True, 'status': 'READY'}]}
         probe = build_probes(SimpleNamespace(control=control))['ingress']
-        self.assertEqual(probe()['evidence']['turns'], 5)
-        data['service'] = 'another-service'
-        self.assertEqual(probe()['status'], 'FAIL')
+        self.assertEqual(probe()['evidence']['reason'], 'INGRESS_HEALTH_PROOF_MISSING')
+
+    def test_model_name_strips_local_directory(self):
         self.assertEqual(reported_model_name(r'C:\Models\fixture.gguf'), 'fixture.gguf')
 
     def test_expired_or_foreign_proof_cannot_release_gate(self):

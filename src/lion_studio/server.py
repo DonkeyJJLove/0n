@@ -729,6 +729,7 @@ class Handler(BaseHTTPRequestHandler):
         _safe_console(f"[HTTP] {command} {route} {status}")
 
     def allowed_request(self):
+        self.startup_admission_refusal = False
         port = self.server.server_port
         allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
         if self.headers.get("Host", "") not in allowed_hosts:
@@ -754,6 +755,8 @@ class Handler(BaseHTTPRequestHandler):
         self.debug_http_status = status
         self.send_response(status)
         if getattr(self,'debug_trace_id',None): self.send_header('X-Lion-Trace',self.debug_trace_id)
+        if getattr(self, "startup_admission_refusal", False) and status == 503:
+            self.send_header("X-Lion-Admission", "frozen")
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
@@ -765,11 +768,15 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def send_frozen(self, refusal):
+        self.startup_admission_refusal = True
+        return self.send_json(refusal.payload, 503)
+
     def send_json(self, data, status=200):
         if isinstance(data,dict):
             run = data.get('run') if isinstance(data.get('run'),dict) else data
             if status >= 400:
-                self.server.diagnostics.record('http','REJECTED',level='ERROR' if status>=500 else 'WARN',
+                self.server.diagnostics.record('http','REJECTED',level='ERROR' if status>=500 and not getattr(self,'startup_admission_refusal',False) else 'WARN',
                     error_code=error_code(ValueError(str(data.get('error','HTTP_REJECTED')))),http_status=status)
             elif run.get('state') and run.get('id'):
                 self.server.diagnostics.record('mission','HTTP_RESULT',request_id=run['id'],state=run['state'],reason=run.get('reason'))
@@ -1158,7 +1165,7 @@ class Handler(BaseHTTPRequestHandler):
                 content_type = "text/javascript"
             return self.send_data(path.read_bytes(), content_type + ("; charset=utf-8" if path.suffix in {".html", ".css", ".js"} else ""))
         except Frozen as exc:
-            self.send_json(exc.payload, 503)
+            self.send_frozen(exc)
         except ConflictError as exc:
             self.send_json({"error": str(exc)}, 409)
         except (KeyError, ValueError, TypeError, IntegrityError) as exc:
@@ -1203,7 +1210,7 @@ class Handler(BaseHTTPRequestHandler):
         if worker_route and self.server.admission is not None:
             snapshot = self.server.admission.snapshot()
             if snapshot['state'] != 'READY':
-                return self.send_json(Frozen(snapshot).payload, 503)
+                return self.send_frozen(Frozen(snapshot))
         if worker_route:
             valid = secrets.compare_digest(self.headers.get('X-Lion-Broker-Token','').encode('utf-8'), self.server.holomosaic.worker_token.encode('ascii'))
         else:
@@ -1346,7 +1353,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"project": result, "events": store.events(result["project_id"], 80)})
             return self.send_json({"error": "Nie ma takiej operacji"}, 404)
         except Frozen as exc:
-            self.send_json(exc.payload, 503)
+            self.send_frozen(exc)
         except ValidationFailure as exc:
             self.send_json({"error": str(exc), "issues": exc.issues}, 422)
         except ConflictError as exc:
