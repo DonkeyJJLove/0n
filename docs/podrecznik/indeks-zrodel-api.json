@@ -1784,8 +1784,8 @@
     },
     {
       "path": "src/lion_studio/problem_delivery.py",
-      "bytes": 4747,
-      "sha256": "eeaeb41fe4e03012035c7e9df91bfb27b8f34694c1882d4c899a21087bcd6151",
+      "bytes": 5357,
+      "sha256": "b43622f2be5d830061bb2c743ea88a60f09925b375a5de963540ed397968a7dd",
       "classes": [],
       "module_functions": [
         "view",

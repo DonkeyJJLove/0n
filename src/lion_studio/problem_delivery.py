@@ -58,6 +58,14 @@ def resolve_mode(requested, goal):
     if evidence_request:
         mutation = mutation or bool(re.search(r'\b(?:popraw|skoryguj|dopisz|uzupelnij|przepisz|przywroc)\b', value))
         analytic = True
+    # A standalone description of the selection is a report. A destination
+    # or an additional instruction can instead request a documentation edit.
+    description = (r'opisz\s+(?:mi\s+)?(?:(?:ten|wybrany|wskazany|biezacy)\s+)?(?:artefakt|plik|moduł)'
+                   r'|(?:stworz|utworz|przygotuj|sporzadz)\s+opis\s+'
+                   r'(?:(?:tego|wybranego|wskazanego|biezacego)\s+)?(?:artefaktu|pliku|modułu)')
+    if re.fullmatch(r'\s*(?:' + description + r')(?:\s+i\s+jego\s+(?:role|roli|działanie|działania|zaleznosci))?'
+                    r'\s*[.!?]?\s*', value):
+        analytic = True
     mode=('SOURCE_CHANGE' if mutation else 'ANALYSIS' if analytic else
           'DESIGN' if re.search(r'\b(?:zaplanuj|zaprojektuj|specyfikacja|design|plan)\b',value) else
           'DATA' if re.search(r'\b(?:oblicz|policz|calculate|compute|aggregate)\b',value) else 'SOURCE_CHANGE')

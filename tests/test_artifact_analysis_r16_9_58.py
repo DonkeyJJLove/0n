@@ -90,6 +90,21 @@ class ArtifactAnalysisTests(TestCase):
         self.assertEqual(resolve_mode('AUTO', 'Zaplanuj audyt procesów')['mode'], 'DESIGN')
         self.assertEqual(resolve_mode('SOURCE_CHANGE', goal)['mode'], 'SOURCE_CHANGE')
 
+    def test_description_of_the_selection_is_a_report(self):
+        goal = 'Opisz artefakt'
+        _, _, run = self.prepare(description=goal)
+        self.assertEqual(run['product_resolution']['requested'], 'AUTO')
+        self.assertEqual(run['delivery_mode'], 'ANALYSIS')
+        for wording in ('Stwórz opis artefaktu.', 'Przygotuj opis wskazanego pliku i jego roli.',
+                        'Sporządź opis modułu.', 'Opisz mi wybrany artefakt.',
+                        'Opisz ten plik i jego rolę.', 'Opisz moduł i jego działanie.'):
+            self.assertEqual(resolve_mode('AUTO', wording)['mode'], 'ANALYSIS')
+        for wording in ('Opisz artefakt w pliku README.md', 'Opisz artefakt i popraw kod.',
+                        'Opisz artefakt i dodaj dokumentację.', 'Stwórz plik z opisem artefaktu.',
+                        'Stwórz opis artefaktu i zapisz go w README.md.'):
+            self.assertEqual(resolve_mode('AUTO', wording)['mode'], 'SOURCE_CHANGE')
+        self.assertEqual(resolve_mode('SOURCE_CHANGE', goal)['mode'], 'SOURCE_CHANGE')
+
     def test_local_catalog_namespace_maps_to_same_source_root_only(self):
         local=local_repository_id(self.h.root)
         rows,omitted=self.o.model._sources_for_records([{'sources':[{'path':'README.md','repo':local}]}])
