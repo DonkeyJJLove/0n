@@ -28,6 +28,12 @@ Powyższy widok pochodzi z osobnego projektu demonstracyjnego. Cel i tryb wprowa
 
 Na przykład kilku konstruktorów może mieć oddzielne identyfikatory dronów, zależności i zadania, a model dla wszystkich może obsługiwać jeden lokalny serwer. Taki układ występuje w programie floty z konstruktorami LOCAL. **Nowy dron logiczny** i **Nowy worker** w zakładce **Flota** dodają do sceny projekt wykonawcy. Uruchomione instancje sprawdzaj w obserwacji właściwej misji. [Definicja floty](../../src/lion_studio/development_fleet.py) · [Widok runtime](../../src/lion_studio/web/control-deck.js)
 
+### Kiedy Tiger używa modelu LOCAL
+
+W misji zmiany kodu z koordynatorem SaaS i polityką `COORDINATOR_WORK_V1` koordynator wskazuje wykonawcę w polu `provider` konkretnego zlecenia `source.worker`. Może wybrać `SAAS` lub `LOCAL`. Ustawienie `default_worker_provider=LOCAL` służy do automatycznego przydzielania zatwierdzonych prac w trybie `DECLARED_SOURCE_WORK_V1`. Recenzja planu i recenzja wyniku mają odrębne wywołania. Przy ustawieniu recenzenta `AUTO` sprawdź dostawcę każdego z nich.
+
+W **Wywołania modeli** odszukaj wiersz z dostawcą `LOCAL`, rolą i identyfikatorem wywołania. Przy dokładnej weryfikacji odczytaj odpowiadający mu rekord `runtime_local_model_invocations` w bazie Studio. Porównaj identyfikator, skrót kontekstu i skrót powiązania z lokalnym serwerem. Wykonaną inferencję potwierdza świadectwo `runtime_model_receipt.model_inference_observed`, a odebraną odpowiedź także jej stan i skrót bajtów. Osobne zapytanie do Ollamy lub odczyt listy modeli z `/v1/models` nie dopisuje wykonania do misji. [Kierowanie zleceń](../../src/lion_studio/problem_solving.py) · [Dziennik lokalnych wywołań](../../src/lion_studio/local_model_invocations.py)
+
 ## Jak połączyć drona, model i workera w Brokerze
 
 1. W **Manual → Urządzenia** sprawdź urządzenie wskazane przez bind. Urządzenie ma sterownik, np. natywny broker SaaS, istniejący model LOCAL lub **Zarejestrowany worker**. Dla workera wybór obejmuje `worker_ref` i obsługiwaną `capability`. Status `CONFIGURED_NOT_LIVE_ATTESTED` oznacza odczytaną konfigurację. Zewnętrzny adapter obliczeniowy wymaga działającej usługi zgodnej z `lion.studio-worker-compute/v1` oraz prywatnego wpisu w `workspace/communication-workers.json`.
