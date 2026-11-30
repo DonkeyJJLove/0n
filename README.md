@@ -25,6 +25,7 @@ Domyślny adres to `http://127.0.0.1:18765/`. Na skonfigurowanym stanowisku uruc
 | Dodać artefakt, wykonać symulację, rozmawiać z modelem lub uruchomić misję | [Podręcznik operatora](docs/podrecznik/OBSLUGA.md) |
 | Otworzyć, uruchomić lub zatrzymać Studio z ikony obok zegara | [Zasobnik Windows](docs/podrecznik/ZASOBNIK-WINDOWS.md) |
 | Przydzielić rolę i model, uruchomić misję, odczytać odmowę lub wznowić zadanie | [Praca z agentami](docs/podrecznik/AGENTY.md) · [Parytet agentów](docs/podrecznik/PARYTET-AGENTOW.md) |
+| Sprawdzić wynik rozruchu, przyczynę blokady lub analizę LOCAL | [Nadzór i test startowy](docs/podrecznik/NADZOR.md) |
 | Rozpoznać stan usług, zbadać nieudaną operację albo wykonać kopię danych | [Utrzymanie i diagnostyka](docs/podrecznik/UTRZYMANIE.md) |
 | Sprawdzić lub zatwierdzić konkretną zmianę plików Studio | [META-SBOM](docs/podrecznik/META-SBOM.md) |
 | Zrozumieć podział odpowiedzialności i zależności wykonawcze | [Architektura](docs/podrecznik/architektura.md) |

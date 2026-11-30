@@ -45,6 +45,13 @@ class NavigatorBrowserTests(unittest.TestCase):
                 }))
                 server.self_workspace.set_default(project["project_id"])
                 page = browser.new_page(viewport={"width": 1600, "height": 1000})
+                # Isolate Navigator behavior from the machine's live service topology.
+                page.route("**/api/supervision/session", lambda route: route.fulfill(json={"token":server.token}))
+                page.route("**/api/supervision", lambda route: route.fulfill(json={
+                    "run_id": "navigator-fixture", "state": "READY", "components": [
+                        {"id": "studio", "status": "PASS", "summary": "fixture", "evidence": {}}
+                    ]
+                }))
                 page.goto(f"http://127.0.0.1:{server.server_port}/")
                 page.wait_for_function("() => !!window.LionStudio?.state.project")
                 title = page.locator("#scope-title")

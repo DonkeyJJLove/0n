@@ -5,7 +5,7 @@ const nativeFetch=window.fetch.bind(window), queue=[];
 let token=null, flushing=false, opened=false, filter='', trace='', level='', report=null;
 const apiURL=p=>new URL(p,location.href);
 function record(event,details={}){queue.push({event,...details});if(queue.length>60)queue.shift();}
-async function auth(){if(!token){const r=await nativeFetch('/api/state');const s=await r.json();token=s.token;if(!token)throw Error('DEBUG_SESSION_TOKEN_REQUIRED');}return token;}
+async function auth(){if(!token){const supervised=document.querySelector('#studio')?.dataset?.supervision;const r=await nativeFetch(supervised?'/api/supervision/session':'/api/state');const s=await r.json();token=s.token;if(!token)throw Error('DEBUG_SESSION_TOKEN_REQUIRED');}return token;}
 async function call(path,body){const t=await auth();const r=await nativeFetch(path,{method:body===undefined?'GET':'POST',headers:{'X-Lion-Token':t,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});if(!r.ok){if(r.status===403)token=null;throw Error('DEBUG_HTTP_'+r.status);}return r.json();}
 async function flush(){if(flushing||!queue.length)return;flushing=true;const batch=queue.splice(0,30);try{await call('/api/debug/client',{events:batch});}catch{queue.unshift(...batch);queue.splice(60);}finally{flushing=false;}}
 window.fetch=async function(input,init){

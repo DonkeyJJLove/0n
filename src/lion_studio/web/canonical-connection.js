@@ -5,8 +5,10 @@ const subscribers=new Set(),reads=new Map();
 let observed=null,pending=null,timer=null,busy=false,lastAction='',panelNumber=0;
 const element=(tag,text='',attrs={})=>{const n=document.createElement(tag);n.textContent=text;for(const [k,v]of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
 async function api(path,body){
- if(window.LionStudio?.apiWorkbench)return window.LionStudio.apiWorkbench(path,body);
- const options=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Lion-Token':(await(await fetch('/api/state')).json()).token},body:JSON.stringify(body)};
+ const state=globalThis.document?.querySelector('#studio')?.dataset?.supervision;
+ const frozen=state && state!=='READY';
+ if(!frozen && window.LionStudio?.apiWorkbench)return window.LionStudio.apiWorkbench(path,body);
+ const options=body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json','X-Lion-Token':(await(await fetch(frozen?'/api/supervision/session':'/api/state')).json()).token},body:JSON.stringify(body)};
  const response=await fetch(path,options),value=await response.json();if(!response.ok)throw Error(value.error||response.statusText);return value;
 }
 export function connectionView(canonical={},runtime={}){

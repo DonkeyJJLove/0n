@@ -1,6 +1,6 @@
 # Pierwsze uruchomienie Studio 0!n
 
-Studio jest lokalną aplikacją z interfejsem przeglądarkowym. Możesz utworzyć projekt, zbudować graf artefaktów, zweryfikować połączenia i zapisać wynik na własnym komputerze. Rozmowy z modelami oraz wykonywanie misji wymagają dodatkowych usług. Ten przewodnik najpierw uruchamia edytor, a następnie pokazuje, jak sprawdzić dostępność wykonawców.
+Studio jest lokalną aplikacją z interfejsem przeglądarkowym. Możesz utworzyć projekt, zbudować graf artefaktów, zweryfikować połączenia i zapisać wynik na własnym komputerze. Rozmowy z modelami oraz wykonywanie misji wymagają dodatkowych usług. Ten przewodnik prowadzi przez start, test gotowości oraz utworzenie projektu po odblokowaniu pracy.
 
 ## Windows i PowerShell
 
@@ -21,9 +21,13 @@ Aby pracować ze skonfigurowanymi wcześniej usługami na własnym stanowisku, p
 
 W PyCharmie wybierz interpreter projektu `.venv\Scripts\python.exe`, plik `run_studio.py` i katalog projektu jako katalog roboczy. Zwykły **Run** bez dodatkowych argumentów rozpoznaje wcześniej uruchomioną instancję dla tego samego katalogu źródeł i domyślnej bazy. W takim przypadku launcher otwiera jej adres i może zakończyć się kodem 0 od razu. Na stanowisku ze środowiskiem projektu dostępny jest także skrypt `START_0N.ps1`.
 
+## Wynik testu startowego
+
+Po starcie otwórz **Projekt i pliki**. Wskaźniki pokazują postęp prób. Kliknij wskaźnik, by odczytać wynik i przyczynę blokady. Operacje robocze wymagają pozytywnego wyniku testu. Przy uruchomieniu z opcją `--no-runtime` usługi profilu muszą już działać, aby ich testy mogły się powieść. Do diagnostyki blokady możesz użyć interfejsu uruchomionego Studio. [Nadzór i test startowy](NADZOR.md)
+
 ## Osobny projekt demonstracyjny
 
-Wybierz **Nowy projekt**. W polu **Punkt wyjścia** wybierz szablon demonstracyjny `demo`, nadaj projektowi nazwę i zatwierdź. W drzewie zobaczysz „Etap A · producent”, „Etap B · plan ×2” i odbiorców warunkowych. Kliknij **Sprawdź model**, a potem **Symuluj**. Na dole przełącz się na **Walidacja** albo **Symulacja** i odczytaj wynik. **Zapisz** utrwala zmiany projektu. Historię i eksport omawia [podręcznik operatora](OBSLUGA.md).
+Po uzyskaniu `READY` wybierz **Nowy projekt**. W polu **Punkt wyjścia** wybierz szablon demonstracyjny `demo`, nadaj projektowi nazwę i zatwierdź. W drzewie zobaczysz „Etap A · producent”, „Etap B · plan ×2” i odbiorców warunkowych. Kliknij **Sprawdź model**, a potem **Symuluj**. Na dole przełącz się na **Walidacja** albo **Symulacja** i odczytaj wynik. **Zapisz** utrwala zmiany projektu. Historię i eksport omawia [podręcznik operatora](OBSLUGA.md).
 
 ![Scena projektu demonstracyjnego z bryłami, inspektorem obiektu i drzewem projektu](obrazy/scena.png)
 

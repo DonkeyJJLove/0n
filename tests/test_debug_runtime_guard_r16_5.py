@@ -29,7 +29,7 @@ class NodeDurableDebugTests(unittest.TestCase):
         root=Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as temp:
             staged=Path(temp)
-            for source,target in [('session-control-r16_5.cjs','session-control.cjs'),('scoped-dispatch.cjs','scoped-dispatch.cjs'),('exact-turn-lookup.cjs','exact-turn-lookup.cjs'),('exact-relay.cjs','exact-relay.cjs')]:
+            for source,target in [('session-control-r16_5.cjs','session-control.cjs'),('scoped-dispatch.cjs','scoped-dispatch.cjs'),('exact-turn-lookup.cjs','exact-turn-lookup.cjs'),('exact-relay.cjs','exact-relay.cjs'),('claim-clock.cjs','claim-clock.cjs')]:
                 (staged/target).write_bytes((root/'tools/browser_bridge'/source).read_bytes())
             script="""const fs=require('fs'),path=require('path');const {createSessionControl}=require(path.join(process.argv[1],'session-control.cjs'));const file=path.join(process.argv[1],'events.jsonl');const c=createSessionControl({browser:{inspect:async()=>({state:'AUTH_OR_UI_REQUIRED'})},contents:{isDestroyed:()=>false,getURL:()=>'',on:()=>{}},window:{isVisible:()=>false},projectUrl:'https://chatgpt.com/g/test/project',consumer:{},loginVisible:()=>false,debugFile:file});c.record('PANEL_SHOW_BLOCKED',{panel_visible:true});console.log(fs.readFileSync(file,'utf8'));"""
             result=subprocess.run(['node','-e',script,str(staged)],text=True,capture_output=True,timeout=10)

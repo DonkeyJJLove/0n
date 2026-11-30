@@ -24,7 +24,8 @@
     "configs/runtime-services.moon-r9.json",
     "docs/R9_BROKER_ARCHITECTURE_PL.md",
     "docs/R9_OPERATOR_PL.md",
-    "docs/R9_SOURCE_CONTRACTS_PL.md"
+    "docs/R9_SOURCE_CONTRACTS_PL.md",
+    "docs/podrecznik/NADZOR.md"
   ],
   "entrypoints": [
     {
@@ -43,6 +44,11 @@
     {
       "path": "run_core.py",
       "role": "internal_cli_bootstrap"
+    },
+    {
+      "path": "src/lion_studio/supervision_report.py",
+      "symbol": "main",
+      "role": "offline_supervision_report"
     }
   ],
   "semantic_axes": {
@@ -106,7 +112,11 @@
         "src/lion_studio/fleet.py",
         "src/lion_studio/documentation_model.py",
         "src/lion_studio/communication_hub.py",
-        "src/lion_studio/communication_profiles.py"
+        "src/lion_studio/communication_profiles.py",
+        "src/lion_studio/supervision.py",
+        "src/lion_studio/supervision_activity.py",
+        "src/lion_studio/supervision_report.py",
+        "src/lion_studio/supervision_preferences.py"
       ]
     },
     {
@@ -129,7 +139,9 @@
         "src/lion_studio/communication_workers.py",
         "src/lion_studio/runtime_bootstrap.py",
         "tools/browser_bridge",
-        "tools/communication_worker.py"
+        "tools/communication_worker.py",
+        "src/lion_studio/supervision_probes.py",
+        "src/lion_studio/supervision_agent.py"
       ]
     },
     {
@@ -151,7 +163,8 @@
       "paths": [
         "src/lion_studio/web",
         "src/lion_studio/server.py",
-        "src/lion_studio/navigation.py"
+        "src/lion_studio/navigation.py",
+        "src/lion_studio/supervision_http.py"
       ]
     }
   ],
@@ -247,6 +260,25 @@
       ],
       "effect": "EXPLICIT_PINNED_PLAN_MODEL_PROPOSAL_OR_NONEFFECT_COMPUTE",
       "binding": "DECLARATION_ONLY_NOT_IMPORTED"
+    },
+    {
+      "id": "studio.supervision",
+      "python_ref": "lion_studio.supervision:Supervisor",
+      "paths": [
+        "src/lion_studio/supervision.py",
+        "src/lion_studio/supervision_probes.py"
+      ],
+      "effect": "DIAGNOSTIC_PROBES_LOCAL_JOURNAL_AND_STARTUP_ADMISSION",
+      "binding": "DECLARATION_ONLY_NOT_IMPORTED"
+    },
+    {
+      "id": "studio.supervision.local",
+      "python_ref": "lion_studio.supervision_agent:analyze_local",
+      "paths": [
+        "src/lion_studio/supervision_agent.py"
+      ],
+      "effect": "ADVISORY_LOCAL_INFERENCE",
+      "binding": "DECLARATION_ONLY_NOT_IMPORTED"
     }
   ],
   "invariants": [
@@ -260,6 +292,7 @@
     "Synthetic source fragments are not independent source declarations to delete.",
     "A logical drone prompt profile is not a material worker instance.",
     "A queued communication request or browser composer observation is not a model response.",
-    "Unknown external attempts are reconciled and never blindly resent."
+    "Unknown external attempts are reconciled and never blindly resent.",
+    "Studio work admission requires current functional probe results and their durable local record. Diagnostic agent recommendations cannot change admission."
   ]
 }

@@ -9,6 +9,28 @@ def small_json(path):
     try: return json.loads(path.read_text(encoding='utf-8-sig'))
     except (OSError,ValueError): return {}
 
+def _supervision(server):
+    """Project the current boot's receipt. Reading a debug report cannot acquire a new one."""
+    admission = getattr(server, 'admission', None)
+    if admission is None:
+        return None
+    run = admission.snapshot()
+    rows = run['components']
+    saas = next((item for item in rows if item['id'] == 'saas_e2e'), {})
+    proof = saas.get('evidence', {})
+    verified = bool(run.get('run_id') and saas.get('status') == 'PASS'
+                    and proof.get('transport_state') == 'DELIVERED'
+                    and proof.get('challenge_matched') is True and proof.get('request_id'))
+    return {'run_id': run.get('run_id'), 'state': run['state'], 'error_code': run.get('error_code'),
+            'started_at': run.get('started_at'), 'finished_at': run.get('finished_at'),
+            'components': {item['id']: item['status'] for item in rows},
+            'analysis_status': (run.get('analysis') or {}).get('status'),
+            'saas_e2e': {'probe_status': saas.get('status', 'UNKNOWN'), 'challenge_verified': verified,
+                         'request_id': proof.get('request_id'), 'transport_state': proof.get('transport_state'),
+                         'source': 'CURRENT_SUPERVISION_PROBE_READBACK'},
+            'detail_endpoint': '/api/supervision'}
+
+
 def collect(server, version):
     from .canonical_runtime import BACKGROUND_REVISION, _template
     root=server.self_workspace.root; workspace=server.store.workspace
@@ -56,11 +78,17 @@ def collect(server, version):
     if session.get('panel_visible') is True: issues.append({'code':'TECHNICAL_PANEL_VISIBLE','component':'browser','action':'Sprawdź zdarzenie PANEL_SHOW_BLOCKED i wersję procesu.'})
     if session.get('session_observed')!='COMPOSER_OBSERVED': issues.append({'code':'SESSION_NOT_OBSERVED','component':'session',
         'action':'Najpierw uruchom właściwy broker; logowanie jest potrzebne dopiero gdy sesja wymaga uwierzytelnienia.'})
+    supervision = _supervision(server)
+    verified = supervision is not None and supervision['saas_e2e']['challenge_verified']
     return {'schema':'lion.debug-report/v1','recorder':server.diagnostics.status(),'versions':versions,'issues':issues,
         'runtime':{'status':observation.get('status'),'reason':observation.get('reason'),
             'components':observation.get('components',{}),'browser':safe_fields(browser),
             'session':{k:session[k] for k in ('session_observed','surface','panel_visible','login_window_visible','navigation_in_progress') if k in session},
             'last_start':safe_fields(observation.get('last_start',{})),
             'startup':safe_fields(server._canonical_start_state), 'login':safe_fields(server._canonical_login_state)},
-        'events':server.diagnostics.events(limit=500), 'scope':'LOCAL_OBSERVATION_NOT_ACCOUNT_OR_SAAS_ROUNDTRIP_PROOF',
-        'live_saas_roundtrip':'NOT_VERIFIED','external_send_performed':False,'payloads_included':False}
+        'events':server.diagnostics.events(limit=500), 'supervision':supervision,
+        'scope':('READ_ONLY_REPORT_WITH_SUPERVISION_RECEIPT' if verified
+                 else 'LOCAL_OBSERVATION_NOT_ACCOUNT_OR_SAAS_ROUNDTRIP_PROOF'),
+        'live_saas_roundtrip':'SCOPED_DELIVERY_VERIFIED' if verified else 'NOT_VERIFIED',
+        'external_send_performed':False, 'external_send_scope':'THIS_REPORT_COLLECTION',
+        'payloads_included':False}

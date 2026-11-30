@@ -8683,10 +8683,10 @@
     },
     {
       "component_id": "ui:studio.environment",
-      "definition_revision": 1,
+      "definition_revision": 2,
       "kind": "ui_component_definition",
       "name": "Wskaźniki środowiska",
-      "role": "Wskaźniki środowiska",
+      "role": "Pokazuje stan bieżącego testu startowego oraz otwiera diagnostykę wybranego elementu.",
       "boundary": "SECTION",
       "parent_component_id": "ui:studio.tree",
       "selectors": [
@@ -8698,41 +8698,77 @@
       },
       "source_refs": [
         {
-          "path": "src/lion_studio/web/index.html",
-          "role": "implementation",
-          "anchor": "id=\"canvas-wrap\""
-        },
-        {
-          "path": "src/lion_studio/web/renderer.js",
-          "role": "consumer"
-        },
-        {
-          "path": "src/lion_studio/model.py",
-          "role": "producer"
-        },
-        {
-          "path": "src/lion_studio/web/studio-theme.css",
-          "role": "implementation",
-          "anchor": "LION_STUDIO_DNA_V1"
-        },
-        {
-          "path": "src/lion_studio/web/workspace-shell.js",
-          "role": "implementation"
-        },
-        {
-          "path": "src/lion_studio/web/modeler-layout.js",
+          "path": "src/lion_studio/web/supervision-ui.js",
           "role": "implementation"
         },
         {
           "path": "src/lion_studio/web/modeler-layout.css",
           "role": "implementation"
+        },
+        {
+          "path": "src/lion_studio/supervision.py",
+          "role": "producer"
+        },
+        {
+          "path": "src/lion_studio/supervision_probes.py",
+          "role": "producer"
+        },
+        {
+          "path": "src/lion_studio/web/modeler-layout.js",
+          "role": "consumer"
         }
       ],
       "inputs": [
-        "Bieżąca perspektywa widoku i jawne działanie operatora"
+        "Stan nadzoru i obserwacje sond z bieżącego przebiegu"
       ],
       "outputs": [
-        "Wyłącznie prezentacja i wywołanie istniejących właścicieli poleceń"
+        "Wskaźniki poszczególnych sond i wybór elementu w panelu diagnostycznym"
+      ],
+      "claims_basis": "SOURCE_DECLARATION_NOT_EXECUTION",
+      "instance_observation": "CLIENT_REPORTED_MOUNT_WITH_EXPIRY"
+    },
+    {
+      "component_id": "ui:studio.supervision",
+      "definition_revision": 1,
+      "kind": "ui_component_definition",
+      "name": "Diagnostyka startowa",
+      "role": "Udostępnia obserwacje sond, lokalne dzienniki i analizę modelu LOCAL.",
+      "boundary": "DIALOG",
+      "parent_component_id": "ui:studio.environment",
+      "selectors": [
+        "#supervision-dialog"
+      ],
+      "anchor": "#supervision-dialog",
+      "navigation": {
+        "kind": "none"
+      },
+      "source_refs": [
+        {
+          "path": "src/lion_studio/web/supervision-ui.js",
+          "role": "implementation"
+        },
+        {
+          "path": "src/lion_studio/web/modeler-layout.css",
+          "role": "implementation"
+        },
+        {
+          "path": "src/lion_studio/supervision.py",
+          "role": "producer"
+        },
+        {
+          "path": "src/lion_studio/supervision_probes.py",
+          "role": "producer"
+        },
+        {
+          "path": "src/lion_studio/supervision_agent.py",
+          "role": "producer"
+        }
+      ],
+      "inputs": [
+        "Identyfikator przebiegu, wybór sondy i lokalne zdarzenia nadzoru"
+      ],
+      "outputs": [
+        "Szczegóły obserwacji, diagnoza i jawne żądanie powtórzenia testu"
       ],
       "claims_basis": "SOURCE_DECLARATION_NOT_EXECUTION",
       "instance_observation": "CLIENT_REPORTED_MOUNT_WITH_EXPIRY"

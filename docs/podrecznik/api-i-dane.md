@@ -21,6 +21,7 @@ Invoke-RestMethod "$studio/api/registry/workspace" | Select-Object root, databas
 | Runtime | `GET /api/services/status`, `GET /api/canonical/status` | Obserwacja usług, bramki i wymagań sesji. Nasłuch TCP, zdrowie HTTP i ukończone wywołanie modelu odpowiadają na trzy osobne pytania. |
 | Rozwój i Help | `GET /api/development/problem/control`, `GET /api/help/history` | Stan wskazanej misji i jej kontynuacji lub historia opisu wskazanego podmiotu. |
 | META-SBOM R1 | `GET /api/meta-sbom/status`, `POST /api/meta-sbom/control` | Odczyt chronionego zakresu, decyzje dla generacji i wyniki porównania plików. Obie trasy wymagają tokenu Studio. Decyzja w przeglądarce wymaga również jednorazowego kodu operatora. [Procedura](META-SBOM.md) |
+| Nadzór startowy | `GET /api/supervision`, `GET /api/supervision/activity`, `GET /api/supervision/events?run_id=…` | Wynik startu, incydenty z rejestratora i zdarzenia wskazanego testu. [Znaczenie stanów](NADZOR.md) |
 | Ślad i diagnostyka | `GET /api/debug/status`, `GET /api/debug/events` | Bieżąca konfiguracja rejestratora i zdarzenia wybranego komponentu. Interfejs debug stosuje kontrolę tokenu. |
 
 ### Jak czytać indeks
@@ -55,6 +56,7 @@ W tabeli ścieżki względem katalogu roboczego oznaczają domyślny katalog `wo
 | `studio.sqlite3` | Wspólna baza projektów i rewizji, katalogów, wiedzy, odczytów, programów, rejestru artefaktów oraz wybranych dzienników. Poszczególne moduły zarządzają własnymi tabelami. [workspace_db.py](../../src/lion_studio/workspace_db.py) koordynuje połączenia i migracje. |
 | `communication/devices.sqlite3` | [CommunicationDevices](../../src/lion_studio/communication_devices.py) przechowuje wersje obiektów, przestrzenie, sesje, wywołania, zdarzenia oraz kolejkę odwzorowań do rejestru. Transakcje korzystają z WAL i `BEGIN IMMEDIATE`. |
 | `holomosaic/broker.sqlite3` | [Holomosaic](../../src/lion_studio/holomosaic.py) utrwala rozmowy, wymiany, artefakty, relacje i zdarzenia transportu. Przy starcie wybrane nieukończone stany przechodzą do `RECOVERY_REQUIRED`. |
+| `logs/supervision/<run_id>.jsonl` | [Supervisor](../../src/lion_studio/supervision.py) rejestruje przebieg testu, wyniki sond i wynik analizy LOCAL. |
 | `diagnostics.sqlite3` | [diagnostics.py](../../src/lion_studio/diagnostics.py) zapisuje ustawienia i zdarzenia ze znacznikiem sesji i śladu. Utrata szczegółowego logu ma inne znaczenie niż utrata rewizji projektu. |
 | Baza SQLite wskazana przez `r24_conversations.py --db` | Dedykowany interfejs rozmów R24. `verify`, `messages` i `events` obsługują sprawdzanie oraz odczyt danych. Zapis wymaga bazy roboczej rozpoznawanej przez program. Stan `PERSISTED` rozlicza zapis wiadomości, a stan odpowiedzi obok urządzeń komunikacyjnych wymaga odczytu od providera. |
 

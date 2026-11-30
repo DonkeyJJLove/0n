@@ -5,13 +5,13 @@
     "src/lion_polyhedral",
     "tools"
   ],
-  "count": 423,
-  "python": 285,
+  "count": 433,
+  "python": 294,
   "parse_errors": 0,
-  "routes": 314,
+  "routes": 323,
   "verbs": {
-    "POST": 181,
-    "GET": 133
+    "POST": 184,
+    "GET": 139
   },
   "files": [
     {
@@ -736,8 +736,8 @@
     },
     {
       "path": "src/lion_studio/data/self_model_descriptor.json",
-      "bytes": 8169,
-      "sha256": "3681d8f090bfd089afd3ff110b29b4b4bdd9bff655fc7c53daa7bb6a769acc42"
+      "bytes": 9467,
+      "sha256": "90b5cefccd0a8ef0aed0c2b919c0d3180b648b305c42ff704c53b6fbde7484d2"
     },
     {
       "path": "src/lion_studio/data/source-structure-js.cjs",
@@ -751,8 +751,8 @@
     },
     {
       "path": "src/lion_studio/data/ui_components.json",
-      "bytes": 269218,
-      "sha256": "b17ff75f1f0e4265788015aa345bd66e383aadc37bd1682caf4b447ba5526d49"
+      "bytes": 270391,
+      "sha256": "2703c16f8e1eda4da49acfdbcd4c11b3b10024421c34a525d736ec8d92fb5064"
     },
     {
       "path": "src/lion_studio/data/workspace_contracts.json",
@@ -761,8 +761,8 @@
     },
     {
       "path": "src/lion_studio/debug_report.py",
-      "bytes": 4712,
-      "sha256": "58d2b8286c6f167ef30cd34c164bb13a533f7ea7744ffdb5367aa7d147b1ebbc",
+      "bytes": 6364,
+      "sha256": "1193b70ed688b5ece0bdb8d91dc610dd61599ea0525346d9719ab7df0134cbc5",
       "classes": [],
       "module_functions": [
         "small_json",
@@ -913,8 +913,8 @@
     },
     {
       "path": "src/lion_studio/development_git.py",
-      "bytes": 22786,
-      "sha256": "74b10be184d37b51587994cef7475e21d2fe60c081f663f3d1417400703e868f",
+      "bytes": 24419,
+      "sha256": "0125966a0149e82a27c27607eb621b864ad1d53b1d6245fe0fbe4dabc2113e80",
       "classes": [
         "DevelopmentGit"
       ],
@@ -1268,8 +1268,8 @@
     },
     {
       "path": "src/lion_studio/diagnostics.py",
-      "bytes": 11556,
-      "sha256": "a4dd6e8be0b2b7e99726aebab76c8624ab5dd3e3c06672627d85d5d757492b44",
+      "bytes": 11647,
+      "sha256": "6abcf800e35128917e045b0a494870e427eb9d91223f8dd7a4f3d5afe2587eef",
       "classes": [
         "FlightRecorder",
         "UnavailableRecorder"
@@ -1590,8 +1590,8 @@
     },
     {
       "path": "src/lion_studio/problem_adapter_contract.py",
-      "bytes": 3854,
-      "sha256": "5649defc49846c7224fd23b48ea8dc28129bf2447d35b0b553ca52a5324aa674",
+      "bytes": 3895,
+      "sha256": "c9d412ba4536d992eed197e5ee79e858e52340f4493de89134b126b9dc810c4e",
       "classes": [],
       "module_functions": [
         "source_hashes"
@@ -1784,8 +1784,8 @@
     },
     {
       "path": "src/lion_studio/problem_deferral_view.py",
-      "bytes": 4836,
-      "sha256": "9b7adf1cd53c9ddd3d19f16027bc2c29db1edf49d367be1dcf9b242229dbe87b",
+      "bytes": 5195,
+      "sha256": "62b8507baf36a65b8815b7345671d65fb3f2d4bee32a7a6acadc411d96001bdd",
       "classes": [],
       "module_functions": [
         "packet"
@@ -1801,6 +1801,17 @@
         "check_plan",
         "check_finish",
         "resolve_mode"
+      ]
+    },
+    {
+      "path": "src/lion_studio/problem_docstring_verification.py",
+      "bytes": 6911,
+      "sha256": "33e82bb51f4419428c597b9f063e39b5ea232ceb2141bdee57ab29250838c236",
+      "classes": [],
+      "module_functions": [
+        "check_currentness",
+        "supports",
+        "verify"
       ]
     },
     {
@@ -2309,8 +2320,8 @@
     },
     {
       "path": "src/lion_studio/problem_solving.py",
-      "bytes": 388194,
-      "sha256": "495f399219a3625e43e8a80d37eca0c17720508215dc93be6cafa9fbb8b6fe56",
+      "bytes": 388192,
+      "sha256": "b9665d2cb7e756eba4ac41c6551f3099c0d10fdd331932b6720c9f05dfe3f53e",
       "classes": [
         "ProblemModels",
         "ProblemSolving"
@@ -2372,8 +2383,8 @@
     },
     {
       "path": "src/lion_studio/problem_tools.py",
-      "bytes": 70979,
-      "sha256": "d6c28195fa972bfb44b00ea9870ce4e9e2515cccd5f07787801da750927a5abb",
+      "bytes": 71440,
+      "sha256": "2aef594bdc61a33a02d3fe9bbe7cb0b63608f4b2b93a0c8bc37f37bbd877d619",
       "classes": [
         "ProblemTools"
       ],
@@ -2386,6 +2397,7 @@
         "data_verification_port",
         "action_response_schema",
         "path",
+        "snapshot_paths",
         "file_exists",
         "basis_for_read",
         "json_equivalent",
@@ -2438,8 +2450,8 @@
     },
     {
       "path": "src/lion_studio/problem_verifiers.py",
-      "bytes": 17138,
-      "sha256": "4fff9ebdb76601b4d08f910ae246d135a9685e57302877202ebaa55687752cd6",
+      "bytes": 17578,
+      "sha256": "b9e5a3b620661c5a22b99558dd64203c410c86bb7cafadb4079fe96edf9eff3e",
       "classes": [],
       "module_functions": [
         "providers",
@@ -2680,6 +2692,16 @@
       ]
     },
     {
+      "path": "src/lion_studio/repository_sync.py",
+      "bytes": 4484,
+      "sha256": "cee3a014227a29ec462de3202473074464d03db7d9c44ee7e0cb5aa874085444",
+      "classes": [],
+      "module_functions": [
+        "sync_checkout",
+        "sync_configured"
+      ]
+    },
+    {
       "path": "src/lion_studio/resource_transport.py",
       "bytes": 17753,
       "sha256": "f400e33ba6c44d0e861b7e771631dc7df37982d68ae3e79493fe8b84bedb6093",
@@ -2782,11 +2804,12 @@
     },
     {
       "path": "src/lion_studio/server.py",
-      "bytes": 81737,
-      "sha256": "83bfc5e6b6da617d373e5d719649f4aa538e33d78a40c7c49b0bd26a51368cd2",
+      "bytes": 88294,
+      "sha256": "9c305d55088bff8e1dacbf8bbc3f012a4e3256d2235f61082fab334f34cb586e",
       "classes": [
         "ValidationFailure",
         "StudioHTTPServer",
+        "SupervisedStudioServer",
         "Handler"
       ],
       "module_functions": [
@@ -2934,8 +2957,8 @@
     },
     {
       "path": "src/lion_studio/studio_lifecycle.py",
-      "bytes": 13859,
-      "sha256": "ebd40aacf56c2a75a4d7b1d4bf33ebe1c55a76a097324a63d5c70e7f50cc9e00",
+      "bytes": 14002,
+      "sha256": "1471083a3616156f93f39e24e7d4e93ab97ddc63c2262fd37b631619f6f10f4d",
       "classes": [
         "Scope",
         "ControlRegistration"
@@ -2974,6 +2997,84 @@
         "local_autostart_requested",
         "configure_runtime",
         "run_bootstrap"
+      ]
+    },
+    {
+      "path": "src/lion_studio/supervision.py",
+      "bytes": 13809,
+      "sha256": "f408ad2014132f469219bc35dd8851dd9c4b63c7c74426803b8a7d18849486bb",
+      "classes": [
+        "Supervisor"
+      ],
+      "module_functions": [
+        "reported_model_name",
+        "now",
+        "outcome",
+        "checked"
+      ]
+    },
+    {
+      "path": "src/lion_studio/supervision_activity.py",
+      "bytes": 4614,
+      "sha256": "45ba34fae72e1ead64c214a9b134e6168c56ca2faf059003ac3fc021adc72bf6",
+      "classes": [],
+      "module_functions": [
+        "recent_activity"
+      ]
+    },
+    {
+      "path": "src/lion_studio/supervision_agent.py",
+      "bytes": 8859,
+      "sha256": "be77a2b846738a388503650832cb3c010823c5f1e4669fa4bbb66192589a1296",
+      "classes": [],
+      "module_functions": [
+        "analyze_local"
+      ]
+    },
+    {
+      "path": "src/lion_studio/supervision_http.py",
+      "bytes": 4077,
+      "sha256": "8515cbe276f128c9e3d9ea4967da68174e3749857e9892de541c65d5b0437138",
+      "classes": [
+        "Frozen",
+        "Admission"
+      ],
+      "module_functions": [
+        "gate_for"
+      ]
+    },
+    {
+      "path": "src/lion_studio/supervision_preferences.py",
+      "bytes": 1449,
+      "sha256": "3e3ba8ca7518ad7c8a7b02bbb1077ec6c0f97debd58b6f866739087d28010901",
+      "classes": [],
+      "module_functions": [
+        "read_auto_saas",
+        "write_auto_saas"
+      ]
+    },
+    {
+      "path": "src/lion_studio/supervision_probes.py",
+      "bytes": 17056,
+      "sha256": "40d55ecd68cf5ecf9e5145f80eb601e3cb8d197462d76e97203560e0cb0a5756",
+      "classes": [
+        "SaaSProbe"
+      ],
+      "module_functions": [
+        "result",
+        "unknown",
+        "code",
+        "build_probes"
+      ]
+    },
+    {
+      "path": "src/lion_studio/supervision_report.py",
+      "bytes": 2475,
+      "sha256": "188c8e27d6c18e070438f76f8d938831a57d283563ee01e698d1ed8f271b1c1d",
+      "classes": [],
+      "module_functions": [
+        "read_report",
+        "main"
       ]
     },
     {
@@ -3027,8 +3128,8 @@
     },
     {
       "path": "src/lion_studio/web/app.js",
-      "bytes": 112533,
-      "sha256": "cb40044891e5eb833ac69a54ee0369b6707fbebc0dd08031141b0903fc0f1256"
+      "bytes": 112711,
+      "sha256": "5f36bb0d439dd9d04abad8bb4c5ac4d6c85c86ec1a3a0ab0cf31d6402eeb87b3"
     },
     {
       "path": "src/lion_studio/web/artifact-analysis.css",
@@ -3082,8 +3183,8 @@
     },
     {
       "path": "src/lion_studio/web/canonical-connection.js",
-      "bytes": 8686,
-      "sha256": "ed62ed024f08f859f33a627d2646bf9f82f4a65aa09e85466993c43709eb15d7"
+      "bytes": 8853,
+      "sha256": "90e4b63e23aa00bf34dac2b7f5762e3473abeabd193a015f8a7b91da82121dc3"
     },
     {
       "path": "src/lion_studio/web/communication-devices.css",
@@ -3107,8 +3208,8 @@
     },
     {
       "path": "src/lion_studio/web/development-history.js",
-      "bytes": 12823,
-      "sha256": "f713618ee306c517567adc31ad2516f0ac508e9c061e23838fd1f58a967b81ed"
+      "bytes": 12896,
+      "sha256": "3b6714de50a63f8eb02b480a5cc4cfc55873e53c73186c83116668871b8b875f"
     },
     {
       "path": "src/lion_studio/web/diagnostics.css",
@@ -3117,8 +3218,8 @@
     },
     {
       "path": "src/lion_studio/web/diagnostics.js",
-      "bytes": 8297,
-      "sha256": "9174328462f32b92a581fc58e45842b31f18742a81c68a46f8a5b3e588d43cde"
+      "bytes": 8408,
+      "sha256": "1103b45ab03aa9c064fcb4c46064d38538c6398aad1ef208836aa0a604801362"
     },
     {
       "path": "src/lion_studio/web/documentation-model.css",
@@ -3142,8 +3243,8 @@
     },
     {
       "path": "src/lion_studio/web/index.html",
-      "bytes": 9211,
-      "sha256": "2bb80d64d44b3889cbffb9a1e4996c1f603b84ee60a2e9835ccee19796c44125"
+      "bytes": 9429,
+      "sha256": "5aa28341f0f7abacb6ae3a673ef14565c6a4784eaf6c9d41d4a033c37a6fa440"
     },
     {
       "path": "src/lion_studio/web/meta-sbom.js",
@@ -3152,13 +3253,13 @@
     },
     {
       "path": "src/lion_studio/web/modeler-layout.css",
-      "bytes": 10158,
-      "sha256": "774cad0f37356a2fa04d2256b9c32bbd9cb7369f19ad0c30fdcc836e1ef1db45"
+      "bytes": 13594,
+      "sha256": "55225d67e4d0236a1c30a76c18acdcc6facb96bd8a403ae614522389a8f08ed1"
     },
     {
       "path": "src/lion_studio/web/modeler-layout.js",
-      "bytes": 16135,
-      "sha256": "fe748f48436309976c032bf032772988c7d7bfce620db85362b43e051b25026e"
+      "bytes": 12781,
+      "sha256": "6bc249a0391e3f17f4aabb7895a5122db14eb81255b7f86e11eeb745b2c16b13"
     },
     {
       "path": "src/lion_studio/web/modeling-actions.css",
@@ -3294,6 +3395,11 @@
       "path": "src/lion_studio/web/style.css",
       "bytes": 30950,
       "sha256": "a515bec18e0591112a47c64084e72231a778529d40ded05cc1e208ceb26fc4cb"
+    },
+    {
+      "path": "src/lion_studio/web/supervision-ui.js",
+      "bytes": 14403,
+      "sha256": "6aa56dee7916726b64819efedc173017aa1c3bd3d9998dce7e80b8e54e7e507e"
     },
     {
       "path": "src/lion_studio/web/ui-inspector.css",
@@ -4407,7 +4513,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_post",
-          "line": 912
+          "line": 992
         }
       ]
     },
@@ -4418,7 +4524,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_get",
-          "line": 881
+          "line": 961
         }
       ]
     },
@@ -4429,7 +4535,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_get",
-          "line": 879
+          "line": 959
         }
       ]
     },
@@ -4440,7 +4546,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_get",
-          "line": 889
+          "line": 969
         }
       ]
     },
@@ -4451,7 +4557,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_get",
-          "line": 883
+          "line": 963
         }
       ]
     },
@@ -4462,7 +4568,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_post",
-          "line": 910
+          "line": 990
         }
       ]
     },
@@ -4473,7 +4579,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_post",
-          "line": 948
+          "line": 1028
         }
       ]
     },
@@ -4484,7 +4590,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_post",
-          "line": 929
+          "line": 1009
         }
       ]
     },
@@ -4495,7 +4601,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_get",
-          "line": 887
+          "line": 967
         }
       ]
     },
@@ -4506,7 +4612,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_get",
-          "line": 885
+          "line": 965
         }
       ]
     },
@@ -4517,7 +4623,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_post",
-          "line": 922
+          "line": 1002
         }
       ]
     },
@@ -4528,7 +4634,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_post",
-          "line": 912
+          "line": 992
         }
       ]
     },
@@ -4539,7 +4645,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_post",
-          "line": 917
+          "line": 997
         }
       ]
     },
@@ -4550,7 +4656,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_post",
-          "line": 924
+          "line": 1004
         }
       ]
     },
@@ -4770,7 +4876,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1120
+          "line": 1249
         }
       ]
     },
@@ -4781,7 +4887,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_GET",
-          "line": 1010
+          "line": 1094
         }
       ]
     },
@@ -4979,7 +5085,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "debug_post",
-          "line": 715
+          "line": 795
         }
       ]
     },
@@ -4990,7 +5096,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "debug_post",
-          "line": 713
+          "line": 793
         }
       ]
     },
@@ -5001,7 +5107,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "debug_get",
-          "line": 703
+          "line": 783
         }
       ]
     },
@@ -5012,7 +5118,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "debug_get",
-          "line": 705
+          "line": 785
         }
       ]
     },
@@ -5023,7 +5129,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "debug_get",
-          "line": 702
+          "line": 782
         }
       ]
     },
@@ -5265,7 +5371,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5170
+          "line": 5171
         }
       ]
     },
@@ -5276,7 +5382,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5162
+          "line": 5163
         }
       ]
     },
@@ -5298,7 +5404,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5156
+          "line": 5157
         }
       ]
     },
@@ -5331,7 +5437,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5165
+          "line": 5166
         }
       ]
     },
@@ -5342,7 +5448,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5167
+          "line": 5168
         }
       ]
     },
@@ -5353,7 +5459,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5159
+          "line": 5160
         }
       ]
     },
@@ -5364,7 +5470,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5169
+          "line": 5170
         }
       ]
     },
@@ -5375,7 +5481,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5168
+          "line": 5169
         }
       ]
     },
@@ -5397,7 +5503,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5171
+          "line": 5172
         }
       ]
     },
@@ -5419,7 +5525,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5166
+          "line": 5167
         }
       ]
     },
@@ -5716,7 +5822,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_get",
-          "line": 843
+          "line": 923
         }
       ]
     },
@@ -5727,7 +5833,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_post",
-          "line": 868
+          "line": 948
         }
       ]
     },
@@ -5738,7 +5844,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_get",
-          "line": 843
+          "line": 923
         }
       ]
     },
@@ -5749,7 +5855,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_post",
-          "line": 868
+          "line": 948
         }
       ]
     },
@@ -5760,7 +5866,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_get",
-          "line": 843
+          "line": 923
         }
       ]
     },
@@ -5771,7 +5877,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_post",
-          "line": 868
+          "line": 948
         }
       ]
     },
@@ -5782,7 +5888,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_post",
-          "line": 868
+          "line": 948
         }
       ]
     },
@@ -5793,7 +5899,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_get",
-          "line": 843
+          "line": 923
         }
       ]
     },
@@ -5804,7 +5910,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_GET",
-          "line": 1050
+          "line": 1134
         }
       ]
     },
@@ -5815,7 +5921,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_get",
-          "line": 893
+          "line": 973
         }
       ]
     },
@@ -5826,7 +5932,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_get",
-          "line": 902
+          "line": 982
         }
       ]
     },
@@ -5837,7 +5943,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_get",
-          "line": 900
+          "line": 980
         }
       ]
     },
@@ -5848,7 +5954,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_post",
-          "line": 976
+          "line": 1056
         }
       ]
     },
@@ -5859,7 +5965,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_GET",
-          "line": 1052
+          "line": 1136
         }
       ]
     },
@@ -5870,7 +5976,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -5881,7 +5987,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -5980,7 +6086,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -5991,7 +6097,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_get",
-          "line": 815
+          "line": 895
         }
       ]
     },
@@ -6002,7 +6108,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6013,7 +6119,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_get",
-          "line": 815
+          "line": 895
         }
       ]
     },
@@ -6024,7 +6130,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6035,7 +6141,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6046,7 +6152,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6057,7 +6163,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6068,7 +6174,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_get",
-          "line": 815
+          "line": 895
         }
       ]
     },
@@ -6079,7 +6185,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6178,7 +6284,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_get",
-          "line": 815
+          "line": 895
         }
       ]
     },
@@ -6189,7 +6295,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6200,7 +6306,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_get",
-          "line": 815
+          "line": 895
         }
       ]
     },
@@ -6211,7 +6317,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6222,7 +6328,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6233,7 +6339,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_get",
-          "line": 815
+          "line": 895
         }
       ]
     },
@@ -6244,7 +6350,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6255,7 +6361,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_get",
-          "line": 815
+          "line": 895
         }
       ]
     },
@@ -6266,7 +6372,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6277,7 +6383,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_get",
-          "line": 815
+          "line": 895
         }
       ]
     },
@@ -6288,7 +6394,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6299,7 +6405,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_get",
-          "line": 815
+          "line": 895
         }
       ]
     },
@@ -6310,7 +6416,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6321,7 +6427,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6332,7 +6438,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_get",
-          "line": 815
+          "line": 895
         }
       ]
     },
@@ -6343,7 +6449,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6354,7 +6460,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_get",
-          "line": 815
+          "line": 895
         }
       ]
     },
@@ -6365,7 +6471,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6376,7 +6482,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_get",
-          "line": 815
+          "line": 895
         }
       ]
     },
@@ -6387,7 +6493,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "functional_spaces_post",
-          "line": 832
+          "line": 912
         }
       ]
     },
@@ -6398,7 +6504,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1153
+          "line": 1282
         }
       ]
     },
@@ -6409,7 +6515,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_GET",
-          "line": 1042
+          "line": 1126
         }
       ]
     },
@@ -6563,7 +6669,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1140
+          "line": 1269
         }
       ]
     },
@@ -6574,7 +6680,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1136
+          "line": 1265
         }
       ]
     },
@@ -6585,7 +6691,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_GET",
-          "line": 1028
+          "line": 1112
         }
       ]
     },
@@ -6596,7 +6702,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1138
+          "line": 1267
         }
       ]
     },
@@ -6607,7 +6713,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1137
+          "line": 1266
         }
       ]
     },
@@ -6618,7 +6724,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1142
+          "line": 1271
         }
       ]
     },
@@ -6629,7 +6735,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1141
+          "line": 1270
         }
       ]
     },
@@ -6640,7 +6746,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_GET",
-          "line": 1026
+          "line": 1110
         }
       ]
     },
@@ -6651,7 +6757,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1144
+          "line": 1273
         }
       ]
     },
@@ -6662,12 +6768,12 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1146
+          "line": 1275
         },
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1148
+          "line": 1277
         }
       ]
     },
@@ -6678,12 +6784,12 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1145
+          "line": 1274
         },
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1148
+          "line": 1277
         }
       ]
     },
@@ -6694,12 +6800,12 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1143
+          "line": 1272
         },
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1148
+          "line": 1277
         }
       ]
     },
@@ -6710,7 +6816,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1201
+          "line": 1330
         }
       ]
     },
@@ -6721,7 +6827,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1201
+          "line": 1330
         }
       ]
     },
@@ -6886,7 +6992,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1107
+          "line": 1236
         }
       ]
     },
@@ -6897,7 +7003,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_GET",
-          "line": 997
+          "line": 1081
         }
       ]
     },
@@ -6908,7 +7014,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1178
+          "line": 1307
         }
       ]
     },
@@ -6919,7 +7025,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_GET",
-          "line": 1047
+          "line": 1131
         }
       ]
     },
@@ -6930,7 +7036,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1174
+          "line": 1303
         }
       ]
     },
@@ -6941,7 +7047,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_GET",
-          "line": 1032
+          "line": 1116
         }
       ]
     },
@@ -6952,7 +7058,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1159
+          "line": 1288
         }
       ]
     },
@@ -6963,7 +7069,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1159
+          "line": 1288
         }
       ]
     },
@@ -6974,7 +7080,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_get",
-          "line": 764
+          "line": 844
         }
       ]
     },
@@ -6985,7 +7091,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_post",
-          "line": 799
+          "line": 879
         }
       ]
     },
@@ -6996,7 +7102,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_post",
-          "line": 771
+          "line": 851
         }
       ]
     },
@@ -7007,7 +7113,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_get",
-          "line": 764
+          "line": 844
         }
       ]
     },
@@ -7018,7 +7124,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_post",
-          "line": 778
+          "line": 858
         }
       ]
     },
@@ -7029,7 +7135,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_get",
-          "line": 764
+          "line": 844
         }
       ]
     },
@@ -7040,7 +7146,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_post",
-          "line": 799
+          "line": 879
         }
       ]
     },
@@ -7051,7 +7157,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_post",
-          "line": 799
+          "line": 879
         }
       ]
     },
@@ -7062,7 +7168,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_get",
-          "line": 764
+          "line": 844
         }
       ]
     },
@@ -7073,7 +7179,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_post",
-          "line": 799
+          "line": 879
         }
       ]
     },
@@ -7084,7 +7190,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_post",
-          "line": 799
+          "line": 879
         }
       ]
     },
@@ -7095,7 +7201,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_post",
-          "line": 799
+          "line": 879
         }
       ]
     },
@@ -7106,7 +7212,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_get",
-          "line": 764
+          "line": 844
         }
       ]
     },
@@ -7117,7 +7223,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_post",
-          "line": 773
+          "line": 853
         }
       ]
     },
@@ -7128,7 +7234,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_post",
-          "line": 784
+          "line": 864
         }
       ]
     },
@@ -7139,7 +7245,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_get",
-          "line": 764
+          "line": 844
         }
       ]
     },
@@ -7150,7 +7256,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_post",
-          "line": 799
+          "line": 879
         }
       ]
     },
@@ -7161,7 +7267,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_get",
-          "line": 761
+          "line": 841
         }
       ]
     },
@@ -7172,7 +7278,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_post",
-          "line": 782
+          "line": 862
         }
       ]
     },
@@ -7183,7 +7289,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "registry_get",
-          "line": 750
+          "line": 830
         }
       ]
     },
@@ -7194,12 +7300,12 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_GET",
-          "line": 1039
+          "line": 1123
         },
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_get",
-          "line": 891
+          "line": 971
         }
       ]
     },
@@ -7210,7 +7316,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_post",
-          "line": 974
+          "line": 1054
         }
       ]
     },
@@ -7221,7 +7327,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_post",
-          "line": 960
+          "line": 1040
         }
       ]
     },
@@ -7232,7 +7338,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "workbench_post",
-          "line": 958
+          "line": 1038
         }
       ]
     },
@@ -7243,7 +7349,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1214
+          "line": 1343
         }
       ]
     },
@@ -7573,7 +7679,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1209
+          "line": 1338
         }
       ]
     },
@@ -7584,7 +7690,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1197
+          "line": 1326
         }
       ]
     },
@@ -7595,7 +7701,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "self_model_operation",
-          "line": 559
+          "line": 587
         }
       ]
     },
@@ -7606,7 +7712,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "self_model_operation",
-          "line": 559
+          "line": 587
         }
       ]
     },
@@ -7617,7 +7723,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "self_model_operation",
-          "line": 561
+          "line": 589
         }
       ]
     },
@@ -7628,7 +7734,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "self_model_operation",
-          "line": 565
+          "line": 593
         }
       ]
     },
@@ -7639,7 +7745,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "self_model_operation",
-          "line": 565
+          "line": 593
         }
       ]
     },
@@ -7650,7 +7756,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "self_model_operation",
-          "line": 563
+          "line": 591
         }
       ]
     },
@@ -7661,7 +7767,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "self_model_operation",
-          "line": 563
+          "line": 591
         }
       ]
     },
@@ -7716,7 +7822,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1193
+          "line": 1322
         }
       ]
     },
@@ -7727,7 +7833,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_get",
-          "line": 843
+          "line": 923
         }
       ]
     },
@@ -7738,7 +7844,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_post",
-          "line": 868
+          "line": 948
         }
       ]
     },
@@ -7749,7 +7855,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_post",
-          "line": 868
+          "line": 948
         }
       ]
     },
@@ -7760,7 +7866,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_get",
-          "line": 843
+          "line": 923
         }
       ]
     },
@@ -7771,7 +7877,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_get",
-          "line": 843
+          "line": 923
         }
       ]
     },
@@ -7782,7 +7888,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_post",
-          "line": 868
+          "line": 948
         }
       ]
     },
@@ -7793,7 +7899,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_get",
-          "line": 843
+          "line": 923
         }
       ]
     },
@@ -7804,7 +7910,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_get",
-          "line": 843
+          "line": 923
         }
       ]
     },
@@ -7815,7 +7921,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_get",
-          "line": 843
+          "line": 923
         }
       ]
     },
@@ -7826,7 +7932,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_post",
-          "line": 868
+          "line": 948
         }
       ]
     },
@@ -7837,7 +7943,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "modelling_get",
-          "line": 843
+          "line": 923
         }
       ]
     },
@@ -7848,7 +7954,111 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_GET",
-          "line": 1044
+          "line": 1128
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/supervision",
+      "declarations": [
+        {
+          "file": "src/lion_studio/server.py",
+          "symbol": "do_GET",
+          "line": 1077
+        },
+        {
+          "file": "src/lion_studio/server.py",
+          "symbol": "supervision_get",
+          "line": 1183
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/supervision/activity",
+      "declarations": [
+        {
+          "file": "src/lion_studio/server.py",
+          "symbol": "supervision_get",
+          "line": 1192
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/supervision/events",
+      "declarations": [
+        {
+          "file": "src/lion_studio/server.py",
+          "symbol": "supervision_get",
+          "line": 1190
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/supervision/history",
+      "declarations": [
+        {
+          "file": "src/lion_studio/server.py",
+          "symbol": "supervision_get",
+          "line": 1188
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/supervision/preferences",
+      "declarations": [
+        {
+          "file": "src/lion_studio/server.py",
+          "symbol": "supervision_get",
+          "line": 1185
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/supervision/preferences",
+      "declarations": [
+        {
+          "file": "src/lion_studio/server.py",
+          "symbol": "do_POST",
+          "line": 1223
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/supervision/retest",
+      "declarations": [
+        {
+          "file": "src/lion_studio/server.py",
+          "symbol": "do_POST",
+          "line": 1230
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/supervision/saas-retest",
+      "declarations": [
+        {
+          "file": "src/lion_studio/server.py",
+          "symbol": "do_POST",
+          "line": 1230
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/supervision/session",
+      "declarations": [
+        {
+          "file": "src/lion_studio/server.py",
+          "symbol": "supervision_get",
+          "line": 1179
         }
       ]
     },
@@ -7859,7 +8069,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_GET",
-          "line": 1005
+          "line": 1089
         }
       ]
     },
@@ -7870,7 +8080,7 @@
         {
           "file": "src/lion_studio/server.py",
           "symbol": "do_POST",
-          "line": 1190
+          "line": 1319
         }
       ]
     }

@@ -4,6 +4,8 @@
 
 Jeśli używasz ikony obok zegara, stan i polecenia dla swojej instancji znajdziesz w [instrukcji zasobnika Windows](ZASOBNIK-WINDOWS.md).
 
+Bieżący przebieg testu znajdziesz w **Projekt i pliki**. Otwórz ikonę elementu, odczytaj obserwację i porównaj ją z poprzednim przebiegiem. Stan `BLOCKED` oznacza, że Studio pozostawiło blokadę pracy po teście. [Procedura diagnostyczna i lokalny dziennik](NADZOR.md)
+
 Poniższe polecenia w PowerShellu odczytują adres lokalny. Pierwsze potwierdza odpowiedź serwera. Drugie wskazuje katalog źródeł i bazę obsługiwaną przez tę instancję. Trzecie pokazuje stan połączenia SaaS. Kontrolę wykonaj na komputerze, na którym pracuje Studio.
 
 ```powershell

@@ -6,34 +6,34 @@
 <script type="module" src="/workspace-shell.js"></script>
 </head>
 <body>
-<div class="studio" id="studio">
- <header class="topbar">
+<div class="studio" id="studio" data-supervision="TESTING">
+ <header class="topbar" inert>
   <a class="brand" href="/" aria-label="LION Studio"><svg viewBox="0 0 36 38" aria-hidden="true"><path d="M18 2 32 10v18L18 36 4 28V10Z M4 10l14 8 14-8 M18 18v18 M11 6l14 8v18 M4 20l14 8 14-8"/></svg><span>LION<small>POLYHEDRAL STUDIO</small></span></a>
   <div class="project-picker"><label class="sr-only" for="project-select">Projekt</label><select id="project-select" aria-label="Wybierz projekt"><option>Ładowanie projektu…</option></select><span id="save-state" class="status-pill">Łączenie</span></div>
   <div class="top-actions"><button id="communication-devices-button" aria-haspopup="dialog" aria-controls="communication-devices">Manual</button><button id="control-deck-button" aria-controls="control-deck" aria-expanded="false">Autonomy</button><button data-action="new-project">Nowy projekt</button><button id="save-btn" class="primary" data-action="save">Zapisz</button><button data-action="assistant" class="assistant-btn">Pakiet asystenta <span aria-hidden="true">↗</span></button></div>
  </header>
- <nav class="commandbar" aria-label="Narzędzia projektu">
+ <nav class="commandbar" inert aria-label="Narzędzia projektu">
   <div class="commands"><button data-action="toggle-tree" class="mobile-only">Struktura</button><button data-action="add-artifact">＋ Artefakt</button><button data-action="add-relation">↗ Relacja</button><span class="divider"></span><button data-action="undo" id="undo-btn" title="Cofnij zmianę lokalną (Ctrl+Z)">↶ Cofnij</button><button data-action="redo" id="redo-btn" title="Ponów zmianę lokalną (Ctrl+Shift+Z)">↷ Ponów</button></div>
   <div class="commands"><button id="source-editor-button" aria-controls="source-file-dialog" aria-haspopup="dialog">Edytor źródeł</button><button id="functional-spaces-button" aria-controls="functional-spaces" aria-haspopup="dialog">Funkcjonalności</button><button id="artifact-registry-button" aria-controls="artifact-registry" aria-haspopup="dialog">Baza artefaktów</button><button id="architecture-workbench-button">Architektura / Git</button><button data-action="validate">✓ Sprawdź model</button><button class="sim-btn" data-action="simulate">▷ Symuluj</button><button class="time-btn" data-action="schedule">◷ Analizuj czas</button><button data-action="import">Importuj</button><button data-action="export">Eksportuj</button><button data-action="advanced">JSON</button><button data-action="toggle-inspector" class="mobile-only">Inspektor</button><button data-action="help" class="icon-btn" aria-label="Pomoc">?</button></div>
  </nav>
- <aside class="inspector" id="inspector" aria-label="Inspektor wyboru"><div id="inspector-content"></div></aside>
- <main class="workspace" aria-label="Model przestrzenny">
+ <aside class="inspector" inert id="inspector" aria-label="Inspektor wyboru"><div id="inspector-content"></div></aside>
+ <main class="workspace" inert aria-label="Model przestrzenny">
   <div class="scene-top"><nav id="breadcrumbs" aria-label="Bieżące wnętrze"></nav><span class="mode-label"><i></i> MODEL LOKALNY</span></div>
   <section id="functional-space-navigation" aria-label="Przypięty zakres funkcjonalności" hidden></section>
   <section id="architecture-navigation" class="architecture-navigation" aria-label="Współrzędne modelu i źródeł" hidden></section>
-  <div class="canvas-wrap" id="canvas-wrap"><canvas id="scene" tabindex="0" aria-label="Scena 3D artefaktów. Wybieraj obiekty myszą lub w panelu struktury."></canvas><div class="scene-empty" id="loading">Wczytywanie mozaiki…</div><div class="scene-title"><span class="eyebrow">PRZESTRZEŃ ARTEFAKTÓW</span><h1 id="scope-title">Mozaika</h1><p id="scope-summary">Wybierz obiekt, aby poznać jego role i połączenia.</p></div><div class="legend"><span><i class="legend-dot"></i> Artefakt</span><span><i class="legend-line"></i> Relacja</span><span><i class="legend-dash"></i> Deklaracja / kandydat</span><span class="legend-description-key" title="Techniczne odniesienie do opisu artefaktu"><i></i> Opis</span></div></div>
+  <div class="canvas-wrap" id="canvas-wrap"><canvas id="scene" tabindex="0" aria-label="Scena 3D artefaktów. Wybieraj obiekty myszą lub w panelu struktury."></canvas><div class="scene-empty" id="loading">Oczekiwanie na test startowy…</div><div class="scene-title"><span class="eyebrow">PRZESTRZEŃ ARTEFAKTÓW</span><h1 id="scope-title">Mozaika</h1><p id="scope-summary">Wybierz obiekt, aby poznać jego role i połączenia.</p></div><div class="legend"><span><i class="legend-dot"></i> Artefakt</span><span><i class="legend-line"></i> Relacja</span><span><i class="legend-dash"></i> Deklaracja / kandydat</span><span class="legend-description-key" title="Techniczne odniesienie do opisu artefaktu"><i></i> Opis</span></div></div>
  </main>
- <aside class="sidebar" id="sidebar" aria-label="Hierarchia artefaktów">
+ <aside class="sidebar" inert id="sidebar" aria-label="Hierarchia artefaktów">
   <div class="panel-heading"><h2>Struktura projektu</h2><button class="icon-btn mobile-only" data-action="toggle-tree" aria-label="Zamknij strukturę">×</button></div>
   <div class="sidebar-filters"><label class="sr-only" for="search">Szukaj artefaktów</label><input id="search" type="search" placeholder="Szukaj nazwy, roli, ID…"><div class="filter-row"><select id="kind-filter" aria-label="Filtr rodzaju"><option value="">Wszystkie rodzaje</option></select><select id="evidence-filter" aria-label="Filtr dowodów"><option value="">Wszystkie statusy</option></select></div></div>
   <div class="tree" id="tree" role="tree"></div>
   <div class="sidebar-footer"><button data-action="scan" class="wide">＋ Źródła z katalogu</button><div id="project-counts" class="muted"></div><button data-action="frame" class="link-button">Metarama projektu</button></div>
  </aside>
- <section class="console" id="console" aria-label="Wyniki i historia">
+ <section class="console" inert id="console" aria-label="Wyniki i historia">
   <div class="console-tabs" role="tablist"><button role="tab" aria-selected="true" data-console="activity">Dziennik <span id="event-count">0</span></button><button role="tab" aria-selected="false" data-console="validation">Walidacja <span id="issue-count">—</span></button><button role="tab" aria-selected="false" data-console="simulation">Symulacja</button><button role="tab" aria-selected="false" data-console="schedule">Czas</button><div class="console-right"><span id="revision-label">rewizja —</span><button data-action="toggle-console" class="icon-btn" aria-label="Zwiń lub rozwiń dziennik">⌃</button></div></div>
   <div class="console-content" id="console-content"><p class="muted">Historia będzie dostępna po otwarciu projektu.</p></div>
  </section>
- <footer class="statusbar"><span id="status-message" role="status" aria-live="polite">Inicjalizacja…</span><span>14 ścian · profil widoku v1 <span class="desktop-only">| Profil geometrii określa znaczenie osi</span></span></footer>
+ <footer class="statusbar"><button id="supervision-toggle" type="button" aria-haspopup="dialog" aria-controls="supervision-dialog">Test startowy · praca wstrzymana</button><span id="status-message" role="status" aria-live="polite">Inicjalizacja…</span><span>14 ścian · profil widoku v1 <span class="desktop-only">| Profil geometrii określa znaczenie osi</span></span></footer>
 </div>
 <input type="file" id="import-file" accept=".json,application/json" hidden>
 <dialog id="modal" aria-labelledby="modal-title"><div class="modal-head"><div><span class="eyebrow" id="modal-kicker">LION STUDIO</span><h2 id="modal-title"></h2></div><button id="modal-close" class="icon-btn" aria-label="Zamknij">×</button></div><form id="modal-form"><div id="modal-body"></div><div class="form-error" id="modal-error" role="alert"></div><div class="modal-actions"><button type="button" id="modal-cancel">Anuluj</button><button type="submit" class="primary" id="modal-submit">Zastosuj</button></div></form></dialog>

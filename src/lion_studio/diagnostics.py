@@ -49,6 +49,7 @@ class FlightRecorder:
     def __init__(self, workspace):
         self.path = Path(workspace) / 'diagnostics.sqlite3'
         self.lock = threading.RLock(); self.dropped = 0; self.last_error = None
+        self.started_at = time.time()
         self.session_id = uuid4().hex
         self.path.parent.mkdir(parents=True,exist_ok=True)
         with self.connect() as db:
@@ -189,7 +190,7 @@ def http_trace(fn):
     def wrapped(self):
         from urllib.parse import urlsplit
         path=urlsplit(self.path).path
-        if not path.startswith('/api/') or path.startswith('/api/debug/'):
+        if not path.startswith('/api/') or path.startswith(('/api/debug/', '/api/supervision/')) or path == '/api/supervision':
             return fn(self)
         proposed=self.headers.get('X-Lion-Trace','')
         trace_id=proposed if re.fullmatch(r'[a-f0-9]{32}',proposed) else uuid4().hex

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 import io
 import json
 import mimetypes
@@ -25,6 +26,7 @@ from .store import Store, ConflictError, IntegrityError, canonical, digest
 from .temporal import analyze_schedule
 from .catalog_store import CatalogStore
 from .workspace_db import WorkspaceMigrationError
+from .supervision_http import Admission, Frozen, gate_for
 from .functional_operations import R15_OPERATIONS
 
 VERSION = "16.9.69-rc1"
@@ -189,6 +191,8 @@ from .diagnostics import recorder, traced, background, http_trace, TRACE, error_
 
 
 class StudioHTTPServer(ThreadingHTTPServer):
+    """HTTP transport adapter. The shipped application composes SupervisedStudioServer."""
+    supervised = False
     daemon_threads = True
     allow_reuse_address = sys.platform != "win32"
 
@@ -204,6 +208,8 @@ class StudioHTTPServer(ThreadingHTTPServer):
     def __init__(self, address, workspace, routing=None, source_root=None):
         if address[0] != "127.0.0.1":
             raise ValueError("Studio udostępnia wyłącznie interfejs loopback 127.0.0.1")
+        self.admission = None
+        self._recovery_pending = False
         self.store = Store(workspace)
         self.diagnostics = recorder(workspace)
         self.diagnostics.record('studio','STARTUP',version=VERSION)
@@ -231,8 +237,9 @@ class StudioHTTPServer(ThreadingHTTPServer):
         from .self_workspace import SelfWorkspace
         self.self_workspace = SelfWorkspace(self.store, source_root or ROOT)
         self.self_workspace.ensure()
-        for project in self.store.list_projects(include_archived=True):
-            self.store.verify(project["id"])
+        if not self.supervised:
+            for project in self.store.list_projects(include_archived=True):
+                self.store.verify(project["id"])
         geometry_path = ROOT / "specs/geometry_profile.json"
         if not geometry_path.is_file():
             geometry_path = Path(__file__).with_name("data") / "geometry_profile.json"
@@ -246,6 +253,8 @@ class StudioHTTPServer(ThreadingHTTPServer):
         # by their original hosts.
         self.diagnostics.record('studio','SHUTDOWN')
         self._closing.set()
+        if self.admission is not None:
+            self.supervision.close()
         with self._catalog_lock:
             control = getattr(self, "_control", None)
             hm = getattr(self, '_holomosaic', None)
@@ -301,6 +310,12 @@ class StudioHTTPServer(ThreadingHTTPServer):
             return self._functional_spaces
 
     def invoke_communication(self,doc):
+        if self.admission is None:
+            return self._invoke_communication(doc)
+        with self.admission.operation():
+            return self._invoke_communication(doc)
+
+    def _invoke_communication(self,doc):
         if doc['route']=='WORKER':
             worker=doc['worker']
             plan=self.control.post('/api/communication/plan',{'request_id':'hm-worker-'+doc['id'],'source':{'artifact_id':doc['id']},'message':doc['message'],'context':{'artifacts':doc['artifacts'],'context_digest':doc['context_digest']},'legs':[{'leg_id':'worker','kind':'WORKER',**worker}]})
@@ -460,25 +475,29 @@ class StudioHTTPServer(ThreadingHTTPServer):
             current['services'] = routed.get('result', routed)
             with self._canonical_lock: self._canonical_start_state = current
             if not self._closing.is_set():
-                try:
-                    self.development
-                    self.holomosaic.restore_pending_observations()
-                    self.advance_development()
-                except (ValueError, OSError, KeyError) as error:
-                    # Recovery of previously admitted local work is a separate
-                    # result from the observed Node runtime/session readiness.
-                    code = str(error).split(':', 1)[0].split(' [run=', 1)[0]
-                    if not code.replace('_', '').isalnum(): code = 'CANONICAL_RECOVERY_FAILED'
-                    self._development_observer_error = code
-                    with self._canonical_lock:
-                        self._canonical_start_state = {**self._canonical_start_state,
-                            'recovery': {'status': 'BLOCKED', 'reason': code}}
+                if self.admission is None:
+                    self.restore_development()
+                else:
+                    with self.admission.lock:
+                        self._recovery_pending = True
         except (ValueError, OSError, KeyError) as error:
             self.diagnostics.exception('runtime',error)
             code = str(error).split(':', 1)[0].split(' [run=', 1)[0]
             if not code.replace('_', '').isalnum(): code = 'CANONICAL_CONNECTION_START_FAILED'
             with self._canonical_lock:
                 self._canonical_start_state = {'status': 'BLOCKED', 'stage': 'START', 'reason': code}
+
+    def restore_development(self):
+        try:
+            self.development
+            self.holomosaic.restore_pending_observations()
+            self.advance_development()
+        except (ValueError, OSError, KeyError) as error:
+            code = error_code(error)
+            self._development_observer_error = code
+            with self._canonical_lock:
+                self._canonical_start_state = {**self._canonical_start_state,
+                    'recovery': {'status': 'BLOCKED', 'reason': code}}
 
     def open_canonical_login(self):
         """Explicit login navigation; connecting the background owner never opens UI."""
@@ -535,6 +554,15 @@ class StudioHTTPServer(ThreadingHTTPServer):
                     'external_send_count': 0, 'automatic_queue_dispatch': False, 'authority_effect': 'NONE'}
 
     def advance_development(self, request_id=None):
+        if self.admission is None:
+            return self._advance_development(request_id)
+        try:
+            with self.admission.operation():
+                return self._advance_development(request_id)
+        except Frozen:
+            return
+
+    def _advance_development(self, request_id):
         # A readback consumer, not a phase scheduler. Only the existing finite
         # canonical driver advances; this hook cannot admit a new model request.
         # Native worker events/heartbeats already arrive with the UI closed.
@@ -622,6 +650,58 @@ class StudioHTTPServer(ThreadingHTTPServer):
                 from .version_organization import VersionOrganization
                 self._versions = VersionOrganization(self.store.workspace, self.self_workspace.root, self.registry)
             return self._versions
+
+
+class SupervisedStudioServer(StudioHTTPServer):
+    """All production launchers (desktop, module and console entry) use this composition."""
+    supervised = True
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        try:
+            from .supervision import Supervisor
+            from .supervision_agent import analyze_local
+            from .supervision_probes import build_probes
+            probes = build_probes(self)
+            self.supervision = Supervisor(self.self_workspace.root, self.store.workspace, probes,
+                                          analyze=lambda report: analyze_local(self, report))
+            self.admission = Admission(self, self.supervision, probes['saas_e2e'])
+        except BaseException:
+            self.server_close()
+            raise
+
+    def serve_forever(self, poll_interval=0.5):
+        def qualify():
+            deadline = time.monotonic() + CANONICAL_STARTUP_WAIT_SECONDS
+            # A configured cold start may be loading model weights or bringing
+            # up Node. The control panel remains reachable during that work.
+            for name in ('runtime_bootstrap_thread', 'local_model_startup_thread'):
+                owner = getattr(self, name, None)
+                while owner and owner.is_alive() and not self._closing.is_set():
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        break
+                    owner.join(min(remaining, 0.25))
+            self.admission.start_boot()
+        threading.Thread(target=qualify, name='studio-startup-qualification', daemon=True).start()
+        super().serve_forever(poll_interval)
+
+    def service_actions(self):
+        # Recovery is scheduled only after this boot's complete qualification,
+        # independent of an open UI. Observing a startup status cannot drain work.
+        if self._recovery_pending:
+            with self.admission.lock:
+                if self._recovery_pending and self.admission.snapshot()['state'] == 'READY':
+                    self._recovery_pending = False
+                    threading.Thread(target=self._recover_once, name='studio-recover', daemon=True).start()
+
+    def _recover_once(self):
+        try:
+            with self.admission.operation():
+                self.restore_development()
+        except Frozen:
+            with self.admission.lock:
+                self._recovery_pending = True
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -990,9 +1070,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed_request():
             return
+        leases = ExitStack()
         try:
             url = urlsplit(self.path)
             query = parse_qs(url.query, keep_blank_values=True)
+            if url.path == '/api/supervision' or url.path.startswith('/api/supervision/'):
+                return self.supervision_get(url, query)
+            leases.enter_context(gate_for(self.server, url.path))
             store = self.server.store
             if url.path == '/api/meta-sbom/status':
                 if not secrets.compare_digest(self.headers.get("X-Lion-Token", "").encode(), self.server.token.encode()):
@@ -1072,6 +1156,8 @@ class Handler(BaseHTTPRequestHandler):
             if path.suffix == ".js":
                 content_type = "text/javascript"
             return self.send_data(path.read_bytes(), content_type + ("; charset=utf-8" if path.suffix in {".html", ".css", ".js"} else ""))
+        except Frozen as exc:
+            self.send_json(exc.payload, 503)
         except ConflictError as exc:
             self.send_json({"error": str(exc)}, 409)
         except (KeyError, ValueError, TypeError, IntegrityError) as exc:
@@ -1083,18 +1169,47 @@ class Handler(BaseHTTPRequestHandler):
             self.server.diagnostics.exception("http",exc)
             _safe_console(f"[ERROR] {type(exc).__name__}")
             self.send_json({"error": "Błąd serwera; sprawdź lokalny terminal."}, 500)
+        finally:
+            leases.close()
+
+    def supervision_get(self, url, query):
+        admission = self.server.admission
+        if admission is None:
+            return self.send_json({'error': 'SUPERVISION_NOT_CONFIGURED'}, 503)
+        if url.path == '/api/supervision/session' and not query:
+            return self.send_json({'token': self.server.token})
+        if not secrets.compare_digest(self.headers.get('X-Lion-Token', '').encode(), self.server.token.encode()):
+            return self.send_json({'error': 'DEBUG_SESSION_TOKEN_REQUIRED'}, 403)
+        if url.path == '/api/supervision' and not query:
+            return self.send_json(admission.snapshot())
+        if url.path == '/api/supervision/preferences' and not query:
+            from .supervision_preferences import read_auto_saas
+            return self.send_json({'auto_saas': read_auto_saas(self.server.store.workspace)})
+        if url.path == '/api/supervision/history' and not query:
+            return self.send_json({'runs': self.server.supervision.history()})
+        if url.path == '/api/supervision/events' and set(query) == {'run_id'} and len(query['run_id']) == 1:
+            return self.send_json({'events': self.server.supervision.events(query['run_id'][0])})
+        if url.path == '/api/supervision/activity' and not query:
+            from .supervision_activity import recent_activity
+            return self.send_json(recent_activity(self.server.diagnostics))
+        raise ValueError('SUPERVISION_ROUTE_OR_QUERY_INVALID')
 
     @http_trace
     def do_POST(self):
         if not self.allowed_request():
             return
         worker_route = urlsplit(self.path).path.startswith('/api/holomosaic/worker/')
+        if worker_route and self.server.admission is not None:
+            snapshot = self.server.admission.snapshot()
+            if snapshot['state'] != 'READY':
+                return self.send_json(Frozen(snapshot).payload, 503)
         if worker_route:
             valid = secrets.compare_digest(self.headers.get('X-Lion-Broker-Token','').encode('utf-8'), self.server.holomosaic.worker_token.encode('ascii'))
         else:
             valid = secrets.compare_digest(self.headers.get("X-Lion-Token", "").encode("utf-8"), self.server.token.encode("ascii"))
         if not valid:
             return self.send_json({"error": "Brak tokenu sesji. Odśwież Studio."}, 403)
+        leases = ExitStack()
         try:
             path = urlsplit(self.path).path
             length = int(self.headers.get("Content-Length", "0"))
@@ -1104,6 +1219,20 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("Content-Type", "").split(";")[0] != "application/json":
                 return self.send_json({"error": "Wymagany application/json"}, 415)
             body = json.loads(self.rfile.read(length), parse_constant=lambda x: (_ for _ in ()).throw(ValueError("Nonfinite JSON")))
+            leases.enter_context(gate_for(self.server, path, post=True, body=body))
+            if path == '/api/supervision/preferences':
+                if type(body) is not dict or set(body) != {'auto_saas'} or type(body['auto_saas']) is not bool:
+                    raise ValueError('SUPERVISION_PREFERENCES_INVALID')
+                if self.server.admission is None:
+                    return self.send_json({'error': 'SUPERVISION_NOT_CONFIGURED'}, 503)
+                from .supervision_preferences import write_auto_saas
+                return self.send_json({'auto_saas': write_auto_saas(self.server.store.workspace, body['auto_saas'])})
+            if path in {'/api/supervision/retest', '/api/supervision/saas-retest'}:
+                if body != {}:
+                    raise ValueError('SUPERVISION_EMPTY_BODY_REQUIRED')
+                if self.server.admission is None:
+                    return self.send_json({'error': 'SUPERVISION_NOT_CONFIGURED'}, 503)
+                return self.send_json(self.server.admission.retest(saas=path.endswith('/saas-retest')))
             if path == '/api/meta-sbom/control':
                 from .meta_operator import OperatorCodeRequired, web_control
                 try:
@@ -1215,6 +1344,8 @@ class Handler(BaseHTTPRequestHandler):
                 result = store.restore(body["project_id"], body["revision"], body["expected_revision"], body.get("reason", "Przywrócenie rewizji"))
                 return self.send_json({"project": result, "events": store.events(result["project_id"], 80)})
             return self.send_json({"error": "Nie ma takiej operacji"}, 404)
+        except Frozen as exc:
+            self.send_json(exc.payload, 503)
         except ValidationFailure as exc:
             self.send_json({"error": str(exc), "issues": exc.issues}, 422)
         except ConflictError as exc:
@@ -1227,6 +1358,8 @@ class Handler(BaseHTTPRequestHandler):
             self.server.diagnostics.exception("http",exc)
             _safe_console(f"[ERROR] {type(exc).__name__}")
             self.send_json({"error": "Błąd serwera; sprawdź lokalny terminal."}, 500)
+        finally:
+            leases.close()
 
 
 def main(argv=None):
@@ -1252,7 +1385,7 @@ def main(argv=None):
             if not options.broker_token_file:
                 parser.error("--broker-url wymaga --broker-token-file")
             routing = RemoteRoutingBroker(options.broker_url, options.broker_token_file)
-        server = StudioHTTPServer(("127.0.0.1", options.port), options.workspace, routing)
+        server = SupervisedStudioServer(("127.0.0.1", options.port), options.workspace, routing)
     except WorkspaceMigrationError as exc:
         parser.exit(1, f"Migracja workspace zatrzymana: {exc}. Zachowaj pliki baz i sprawdź kopię workspace; danych nie resetowano.\n")
     except OSError as exc:
