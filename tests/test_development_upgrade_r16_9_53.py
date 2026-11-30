@@ -166,8 +166,11 @@ class MissionGitTests(unittest.TestCase):
     def test_actual_mission_review_and_publication_link_the_git_commit(self):
         h,run=self.execute(True)
         self.assertEqual((h.root/'a.py').read_text(),'value = 2\n')
-        self.assertEqual(run['publication']['git_review']['state'],'MERGED')
-        self.assertEqual(DevelopmentGit(h.owner).load(run['publication']['git_review']['id'])['payload']['state'],'MERGED')
+        self.assertEqual(run['publication']['git_review']['state'],'FAST_FORWARDED')
+        record=DevelopmentGit(h.owner).load(run['publication']['git_review']['id'])['payload']
+        self.assertEqual(record['state'],'FAST_FORWARDED')
+        self.assertEqual(record['integration_commit'],record['head'])
+        self.assertEqual(record['integration_graph']['parents'],[record['base']])
 
     def test_branch_only_mission_retains_review_without_source_writes(self):
         h,run=self.execute(False)

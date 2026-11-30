@@ -356,7 +356,7 @@ def program_input_digest(run):
         'acceptance_policy':run.get('acceptance_policy','LEGACY_PROPOSAL_V1'),
         **({'planning_review_policy':run['planning_review_policy']} if 'planning_review_policy' in run else {}),
         **({'coordination_policy':run['coordination_policy']} if 'coordination_policy' in run else {}),
-        **{key:run[key] for key in ('perception_policy','version_control','delivery_mode','retention_policy','selection_policy','analysis_contract') if key in run},
+        **{key:run[key] for key in ('perception_policy','version_control','git_history_policy','delivery_mode','retention_policy','selection_policy','analysis_contract') if key in run},
         **({key:run[key] for key in ('work_dispatch_policy','default_worker_provider')} if 'work_dispatch_policy' in run else {})})
 
 
@@ -1371,6 +1371,9 @@ class ProblemSolving:
                 if key in body:
                     if body[key] not in allowed_values:raise ValueError('PROBLEM_'+key.upper())
                     run[key]=body[key]
+            if run.get('version_control') == 'GIT_REVIEW_V1':
+                from .development_git import LINEAR
+                run['git_history_policy'] = LINEAR
             if 'delivery_mode' in body:
                 from .problem_delivery import MODES
                 if body['delivery_mode'] not in MODES:raise ValueError('PROBLEM_DELIVERY_MODE')
@@ -1724,8 +1727,9 @@ class ProblemSolving:
             data_ids=sorted(set(planned_ids)-worker_ids)
             if type(data.get('expected_artifact_ids')) is list:
                 data_ids=[key for key in data_ids if key in data['expected_artifact_ids']]
+            from .problem_tools import snapshot_paths
             data['operation_subjects']={'artifact_ids':artifact_ids,'source_artifact_ids':source_ids,
-                'snapshot_paths':sorted(path for path,pin in run.get('source_pins',{}).items() if pin is not None),
+                'snapshot_paths':snapshot_paths(run),
                 'behavior_observation_ids':behavior_ids,'implementation_ids':sorted(declared_ids),
                 'data_output_ids':sorted(data_output_ids),
                 'source_output_ids':protocols['source_changes_output_ids'],
@@ -1742,10 +1746,7 @@ class ProblemSolving:
             if not source_ids:unavailable.add('source.check')
             if not behavior_ids:unavailable.add('goal.evidence')
             if not artifact_ids:unavailable.update({'evidence.check','artifact.read'})
-            if not any(pin is not None for pin in run.get('source_pins',{}).values()):unavailable.add('source.snapshot')
-            if (shared in artifacts and artifacts[shared].get('kind')=='SOURCE_CHANGES'
-                    and artifacts[shared].get('value',{}).get('changes')):
-                unavailable.add('source.snapshot')
+            if not data['operation_subjects']['snapshot_paths']:unavailable.add('source.snapshot')
             if implementation and not data_ids:unavailable.add('artifact.propose')
             if run.get('planning_review_policy')==PLAN_REVIEW_POLICY and worker_ids and not data_ids:
                 unavailable.update(PURE)
@@ -4806,9 +4807,9 @@ class ProblemSolving:
                 (not receipt.get('meta_sbom_digest') or receipt.get('meta_readback') == 'CONFIRMED') for receipt in r['receipts'])
                 and not any(receipt['kind'] == 'RESTORE' for receipt in r['receipts']) for r in readbacks)
             if complete and run.get('version_control') == 'GIT_REVIEW_V1':
-                from .development_git import DevelopmentGit
+                from .development_git import DevelopmentGit, INTEGRATED_STATES
                 value = DevelopmentGit(self.o).reconcile(run['git_review']['id']) if run.get('git_review') else {}
-                complete = value.get('state') == 'MERGED'
+                complete = value.get('state') in INTEGRATED_STATES
                 if complete: run['git_review'] = value
             if complete:
                 value = {'source_effect': 'APPLIED_AND_READBACK_RECONCILED', 'readbacks': readbacks,
@@ -4932,7 +4933,7 @@ class ProblemSolving:
                 'qualification':'REVIEWED_EXISTING_STATE;EXACT_SOURCE_READBACK;ZERO_SOURCE_WRITES'}
         git_owner = None; git_review = None
         if run.get('version_control') == 'GIT_REVIEW_V1':
-            from .development_git import DevelopmentGit
+            from .development_git import DevelopmentGit, INTEGRATED_STATES
             git_owner = DevelopmentGit(self.o)
             git_review = git_owner.approve(run, checked)
             run['git_review'] = deepcopy(git_review); self._save(run)
@@ -5013,7 +5014,7 @@ class ProblemSolving:
                 raise
             if git_owner is not None:
                 current_review = git_owner.reconcile(git_review['id'])
-                if current_review.get('state') == 'MERGED':
+                if current_review.get('state') in INTEGRATED_STATES:
                     run['git_review'] = current_review
                     # Git/source are committed. An interrupted projection save
                     # must be read back, never compensated as if nothing merged.

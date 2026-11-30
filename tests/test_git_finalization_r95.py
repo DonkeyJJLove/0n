@@ -2,7 +2,7 @@
 from copy import deepcopy
 from unittest.mock import patch
 import unittest
-from lion_studio.development_git import DevelopmentGit,finalization_view
+from lion_studio.development_git import DevelopmentGit,finalization_view,LINEAR
 from lion_studio.problem_solving import ProblemSolving
 from lion_studio.store import ConflictError
 from lion_studio import problem_context as context,problem_kernel as kernel
@@ -12,6 +12,24 @@ import test_cognitive_mission_r86 as cycle
 
 
 class FinalizationTests(unittest.TestCase):
+    def test_linear_integration_resumes_exact_intent_before_ref_update(self):
+        h=git_fixture.GitWorkflowTests('runTest');h.setUp();self.addCleanup(h.doCleanups)
+        h.run['git_history_policy']=LINEAR
+        review=h.git.approve(h.run,h.checked)
+        plan=h.o.source.plan('replace_text','a.py',h.pin,content='a=2\n')
+        receipt=h.o.source.execute(plan['plan_id'],plan['plan_digest'])
+        with patch.object(h.git,'_update',side_effect=RuntimeError('interrupted')):
+            with self.assertRaises(RuntimeError):h.git.integrate(review,{'receipts':[receipt]})
+        self.assertEqual(h.git.ref(h.git.current_ref),review['base'])
+        value=h.git.reconcile(review['id'])
+        self.assertEqual(value['state'],'FAST_FORWARDED')
+        self.assertEqual(value['integration_commit'],review['head'])
+        self.assertEqual(h.git.ref(h.git.current_ref),review['head'])
+        self.assertEqual(value['integration_graph']['parents'],[review['base']])
+        self.assertEqual(h.git.reconcile(review['id']),value)
+        h.unchanged_index()
+        record=h.git.load(review['id'])
+        self.assertEqual(h.git.rollback(review['id'],record['revision'])['payload']['state'],'REVERTED')
     def test_actual_merge_has_target_first_parent_and_exact_reviewed_tree(self):
         h=git_fixture.GitWorkflowTests('runTest');h.setUp();self.addCleanup(h.doCleanups)
         value,_=h.apply();graph=value['integration_graph']

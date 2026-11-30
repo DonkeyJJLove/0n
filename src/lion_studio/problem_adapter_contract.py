@@ -52,6 +52,7 @@ _FILES = (
     'problem_semantics.py',
     'problem_journal.py',
     'problem_verifiers.py',
+    'problem_docstring_verification.py',
     'problem_python_verification.py',
     'problem_python_modules.py',
     'problem_ui_verification.py',

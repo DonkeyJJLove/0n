@@ -467,6 +467,15 @@ def path(value):
     return value
 
 
+def snapshot_paths(state):
+    """Offer an unchanged snapshot only while the shared draft has no edits."""
+    shared = (state.get('source_workflow') or {}).get('artifact_id')
+    artifact = state.get('artifacts', {}).get(shared, {})
+    if artifact.get('kind') == 'SOURCE_CHANGES' and artifact.get('value', {}).get('changes'):
+        return []
+    return sorted(name for name, pin in state.get('source_pins', {}).items() if pin is not None)
+
+
 def file_exists(source, selected):
     # Do not snapshot a directory merely to distinguish absent file output.
     # In particular no recursive access to legacy fixture directories occurs.
@@ -947,7 +956,7 @@ class ProblemTools:
                 baseline[selected] = None; before = None
             suffix = PurePosixPath(selected).suffix.lower()
             checker = 'TEXT_FORMAT_ONLY'
-            if suffix == '.py': ast.parse(change['content'], filename=selected); checker = 'PYTHON_AST_PARSE'
+            if suffix == '.py': ast.parse(change['content'].encode('utf-8'), filename=selected); checker = 'PYTHON_AST_PARSE'
             elif suffix == '.json': json.loads(change['content']); checker = 'JSON_PARSE'
             elif suffix in {'.js', '.mjs', '.cjs'}:
                 import os, shutil, subprocess

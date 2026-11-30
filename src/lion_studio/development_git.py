@@ -24,6 +24,9 @@ from .artifact_registry import ConflictError
 
 KIND = 'STUDIO_GIT_REVIEW'
 POLICY = 'GIT_REVIEW_V1'
+LINEAR = 'LOCAL_FAST_FORWARD_V1'
+LEGACY_MERGE = 'LOCAL_BRANCH_MERGE_V2'
+INTEGRATED_STATES = {'MERGED', 'FAST_FORWARDED'}
 EXCLUDED = 'tests/fixtures/automatic_context_r16_7_5.html'
 
 
@@ -34,20 +37,22 @@ def finalization_view(run):
     changes=(publication.get('checks')or{}).get('changes')
     no_change=changes==[]and run.get('state')=='RESULT_READY'
     graph=review.get('integration_graph')or{}
+    policy=review.get('integration_policy',run.get('git_history_policy',LEGACY_MERGE))
+    linear=policy==LINEAR
     source_done=run.get('source_effect')=='APPLIED_AND_READBACK_RECONCILED'
-    merged=state=='MERGED'and graph.get('policy')=='LOCAL_BRANCH_MERGE_V2'
+    integrated=state==('FAST_FORWARDED' if linear else 'MERGED') and graph.get('policy')==policy
     rows=[('CHECKS','Sprawdzenia kandydata',bool(publication)),
         ('COMMIT','Gałąź i commit',bool(review.get('branch')and review.get('head'))),
-        ('REVIEW','Niezależny przegląd',state in{'APPROVED','INTEGRATING','MERGED'}),
+        ('REVIEW','Niezależny przegląd',state in INTEGRATED_STATES or state in {'APPROVED','INTEGRATING'}),
         ('READBACK','Zapis i odczyt źródeł',source_done),
-        ('MERGE','Merge lokalny',merged)]
-    return {'enabled':True,'policy':'LOCAL_BRANCH_MERGE_V2','state':
-        'NO_CHANGES_REQUIRED'if no_change else'COMPLETE'if merged and source_done else
+        ('FAST_FORWARD' if linear else 'MERGE','Zapis liniowy historii' if linear else 'Merge lokalny',integrated)]
+    return {'enabled':True,'policy':policy,'state':
+        'NO_CHANGES_REQUIRED'if no_change else'COMPLETE'if integrated and source_done else
         'BRANCH_RETAINED'if run.get('source_effect')=='BRANCH_RETAINED'else'PENDING',
         'stages':[{'id':key,'label':label,'status':'NOT_REQUIRED'if no_change else'DONE'if done else
             'HISTORICAL_RECORD'if key=='MERGE'and state=='MERGED'else'WAITING'}for key,label,done in rows],
         'branch':review.get('branch'),'commit':review.get('head'),'target_ref':review.get('integration_ref'),
-        'merge_commit':review.get('integration_commit'),'graph_readback':deepcopy(graph)or None,
+        'merge_commit':None if linear else review.get('integration_commit'),'graph_readback':deepcopy(graph)or None,
         'store_kind':review.get('store_kind'),'remote_publication':'EXPLICIT_SEPARATE_ACTION',
         'automatic_push':False,'automatic_deploy':False,
         'qualification':'RECORDED_LOCAL_STAGE_EVIDENCE;NOT_REMOTE_CI_OR_DEPLOYMENT_PROOF'}
@@ -188,6 +193,7 @@ class DevelopmentGit:
             'source_root_binding': self.binding, 'reference': deepcopy(run.get('reference')),
             'state': 'PROPOSED', 'created_unix': time.time(), 'base': base, 'head': proposal,
             'branch': branch, 'integration_ref': self.current_ref, 'repository_head': repository_head,
+            'integration_policy': run.get('git_history_policy', LEGACY_MERGE),
             'store_kind':'PRIVATE_ARTIFACT_STORE'if self.private else'REPOSITORY',
             'source_scope': 'PINNED_ARTIFACT_FILES;NOT_WHOLE_REPOSITORY_BASELINE',
             'remote_pr': {'status': 'NOT_CREATED', 'reason': 'LOCAL_REVIEW;REMOTE_PUBLICATION_REQUIRES_CONFIGURED_REPOSITORY_AND_EXPLICIT_ACTION'},
@@ -218,45 +224,61 @@ class DevelopmentGit:
 
     def integrate(self, review, source_result):
         record = self.load(review['id']); value = deepcopy(record['payload'])
-        if value['state'] == 'MERGED': return value
+        if value['state'] in INTEGRATED_STATES: return value
+        linear = value.get('integration_policy') == LINEAR
+        if linear and value['state'] == 'INTEGRATING':
+            return self.reconcile(value['id'])
         if value['state'] != 'APPROVED': raise ConflictError('DEVELOPMENT_GIT_NOT_APPROVED')
         if self.ref(value['branch']) != value['head'] or self.ref(self.current_ref) != value['base']:
             raise ConflictError('DEVELOPMENT_GIT_REF_CHANGED')
         for change in value['changes']:
             self._read(change['path'], change['after_sha256'])
-        # A no-ff local merge has target first, proposal second. Its tree is
-        # the exact reviewed proposal, never the user's index or checkout.
-        merge = self.commit(value['base'], {}, 'LION artifact integration: ' + value['mission_id'],
-            extra_parent=value['head'],tree_from=value['head'])
-        graph=self.graph_readback(value,merge)
+        commit = value['head'] if linear else self.commit(value['base'], {},
+            'LION artifact integration: ' + value['mission_id'], extra_parent=value['head'], tree_from=value['head'])
+        graph=self.graph_readback(value,commit)
         # Durable intent permits exact readback after a process interruption.
-        value.update(state='INTEGRATING', integration_commit=merge, source_result=deepcopy(source_result),
+        value.update(state='INTEGRATING', integration_commit=commit, source_result=deepcopy(source_result),
             integration_graph=graph)
         saved = self.save(value, record['revision'])
-        self._update(self.current_ref, merge, value['base'])
-        self.graph_readback(value,merge,require_target=True)
-        value.update(state='MERGED', qualification='LOCAL_ARTIFACT_REF_MERGED;EXACT_SOURCE_READBACK;CHECKOUT_AND_USER_INDEX_UNCHANGED')
+        self._update(self.current_ref, commit, value['base'])
+        self.graph_readback(value,commit,require_target=True)
+        value.update(state='FAST_FORWARDED' if linear else 'MERGED',
+            qualification='LOCAL_ARTIFACT_REF_INTEGRATED;EXACT_SOURCE_READBACK;CHECKOUT_AND_USER_INDEX_UNCHANGED')
         self.save(value, saved['revision'])
         return value
 
-    def graph_readback(self,value,merge,*,require_target=False):
-        parents=self.git('show','-s','--format=%P',merge).decode().strip().split()
-        tree=self.git('rev-parse',merge+'^{tree}').decode().strip()
+    def graph_readback(self,value,commit,*,require_target=False):
+        parents=self.git('show','-s','--format=%P',commit).decode().strip().split()
+        tree=self.git('rev-parse',commit+'^{tree}').decode().strip()
         proposal_tree=self.git('rev-parse',value['head']+'^{tree}').decode().strip()
-        if parents!=[value['base'],value['head']]or tree!=proposal_tree:
+        policy=value.get('integration_policy',LEGACY_MERGE)
+        if policy not in (LINEAR,LEGACY_MERGE):
+            raise ConflictError('DEVELOPMENT_GIT_INTEGRATION_POLICY')
+        expected_parents=[value['base']] if policy==LINEAR else [value['base'],value['head']]
+        if (parents!=expected_parents or tree!=proposal_tree
+                or (policy==LINEAR and commit!=value['head'])):
             raise ConflictError('DEVELOPMENT_GIT_INTEGRATION_GRAPH_MISMATCH')
-        if require_target and self.ref(value['integration_ref'])!=merge:
+        if require_target and self.ref(value['integration_ref'])!=commit:
             raise ConflictError('DEVELOPMENT_GIT_INTEGRATION_TARGET_CHANGED')
-        return {'policy':'LOCAL_BRANCH_MERGE_V2','commit':merge,'parents':parents,'tree':tree,
+        return {'policy':policy,'commit':commit,'parents':parents,'tree':tree,
             'proposal_tree':proposal_tree,'target_ref':value['integration_ref'],
             'qualification':'ACTUAL_LOCAL_GIT_OBJECTS;SOURCE_READBACK_IS_SEPARATE;NO_PUSH_OR_DEPLOY'}
 
     def reconcile(self, identifier):
         record = self.load(identifier); value = deepcopy(record['payload'])
+        linear = value.get('integration_policy') == LINEAR
+        if linear and value['state'] == 'INTEGRATING':
+            target = self.ref(value['integration_ref'])
+            if target not in (value['base'], value['head']) or self.ref(value['branch']) != value['head']:
+                raise ConflictError('DEVELOPMENT_GIT_REF_CHANGED: expected ' + value['base'] + ', found ' + str(target))
+            if target == value['base']:
+                self.graph_readback(value, value['integration_commit'])
+                for change in value['changes']: self._read(change['path'], change['after_sha256'])
+                self._update(value['integration_ref'], value['integration_commit'], value['base'])
         if value['state'] == 'INTEGRATING' and self.ref(self.current_ref) == value['integration_commit']:
             if value.get('integration_graph'):self.graph_readback(value,value['integration_commit'],require_target=True)
             for change in value['changes']: self._read(change['path'], change['after_sha256'])
-            value.update(state='MERGED', qualification='EXACT_GIT_REF_AND_SOURCE_READBACK;NO_REPLAY')
+            value.update(state='FAST_FORWARDED' if linear else 'MERGED', qualification='EXACT_GIT_REF_AND_SOURCE_READBACK;NO_REPLAY')
             self.save(value, record['revision'])
         return value
 
@@ -276,7 +298,7 @@ class DevelopmentGit:
         """Latest local integration only, exact receipts; adds a revert commit."""
         record = self.load(identifier); value = deepcopy(record['payload'])
         if record['revision'] != expected_revision: raise ConflictError('DEVELOPMENT_GIT_REVIEW_CHANGED')
-        if value['state'] != 'MERGED' or self.ref(self.current_ref) != value['integration_commit']:
+        if value['state'] not in INTEGRATED_STATES or self.ref(self.current_ref) != value['integration_commit']:
             raise ConflictError('DEVELOPMENT_GIT_ROLLBACK_NOT_CURRENT')
         for change in value['changes']: self._read(change['path'], change['after_sha256'])
         receipts = value['source_result'].get('receipts', [])
@@ -320,7 +342,7 @@ class DevelopmentGit:
         """
         record=self.load(identifier);value=deepcopy(record['payload'])
         if record['revision']!=expected_revision:raise ConflictError('DEVELOPMENT_GIT_REVIEW_CHANGED')
-        if value['state'] not in {'APPROVED','MERGED'}:raise ConflictError('DEVELOPMENT_GIT_NOT_APPROVED')
+        if value['state'] != 'APPROVED' and value['state'] not in INTEGRATED_STATES:raise ConflictError('DEVELOPMENT_GIT_NOT_APPROVED')
         if self.private or not value['repository_head']:raise ValueError('DEVELOPMENT_GITHUB_REPOSITORY_BASE_REQUIRED')
         if self.head()!=value['repository_head'] or self.ref(value['branch'])!=value['head']:
             raise ConflictError('DEVELOPMENT_GIT_REF_CHANGED')

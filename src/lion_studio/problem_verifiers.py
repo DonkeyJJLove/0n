@@ -14,6 +14,7 @@ def providers():
     from . import development_cad_verification as cad
     from . import problem_ui_verification as ui
     from . import problem_python_verification as python
+    from . import problem_docstring_verification as docstring
     def launcher_check(run, config):
         run.update(repair_policy=launcher.REPAIR_POLICY, selected_behavior_contract=deepcopy(launcher.CONTRACT))
         return launcher.verify_behavior(run)
@@ -22,6 +23,11 @@ def providers():
         run['verification_provider_extension'] = {'provider': cad.provider(), 'specification': selected}
         return cad.verify(run)
     return {
+        docstring.POLICY: {'description': deepcopy(docstring.CONTRACT),
+            'configuration_schema': deepcopy(docstring.SCHEMA),
+            'implementation_binding': {'id': docstring.POLICY, 'sha256': docstring.IMPLEMENTATION_SHA256},
+            'currentness_check': docstring.check_currentness,
+            'supports': docstring.supports, 'verify': docstring.verify},
         launcher.POLICY: {'description': deepcopy(launcher.CONTRACT),
             'configuration_schema': {'type': 'object', 'additionalProperties': False},
             'supports': lambda run: launcher.supports_baseline(run['source_baseline'].get('run_studio.py', '')),

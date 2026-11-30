@@ -32,6 +32,10 @@ def packet(state, supplied, binding, provider):
     allowed = capability_registration(state, supplied.get('allowed_action_ids'))['current_role_allowed_ids']
     entries = {row['id']: row for row in state['catalog']}
     allowed = [name for name in allowed if name in entries]
+    from .problem_tools import snapshot_paths
+    pins = snapshot_paths(state)
+    if not pins:
+        allowed = [name for name in allowed if name != 'source.snapshot']
     context = state.get('context', {})
     selected = [{'path': row['path']} for row in context.get('source_index', [])
                 if type(row) is dict and type(row.get('path')) is str
@@ -73,6 +77,9 @@ def packet(state, supplied, binding, provider):
             value['interfaces'][name]['path*'] = 'relative FILE path'
     if 'source.read' in value['interfaces']:
         value['interfaces']['source.read']['limit*'] = 'integer 1..1500'
+    if 'source.snapshot' in value['interfaces']:
+        value['interfaces']['source.snapshot'] = {'artifact_id*': 'distinct candidate id',
+            'paths*': {'items': {'enum': pins}}}
     # Selected source/context content is a model input, never metadata to
     # discard. The deferral observation itself is not a selected source read.
     from .problem_prompt_view import selected_delivery
