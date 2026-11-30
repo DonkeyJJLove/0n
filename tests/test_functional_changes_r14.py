@@ -35,6 +35,56 @@ class FunctionalChangesTests(unittest.TestCase):
             {'artifact_id': self.members['core.py'], 'content': '\ufeffvalue = 2\r\n'},
             {'artifact_id': self.members['guide.md'], 'content': '# Cel\nNowy opis\n'}])['bundle']
 
+    def test_policy_preflights_forward_and_restore_and_resumes_after_pause(self):
+        owner = self.changes.source
+        policy = owner.meta_sbom
+
+        def control(action, digest=None):
+            return policy.control(action, digest, expected_generation=policy.status()['generation'])
+
+        def execute(bundle):
+            return self.changes.execute(bundle['id'], bundle['revision'])['bundle']
+
+        def restore(bundle):
+            return self.changes.restore(bundle['id'], bundle['revision'])['bundle']
+
+        control('enroll')
+        bundle = self.plan()
+        original_plans = [s['plan_id'] for s in bundle['steps']]
+        waiting = execute(bundle)
+        decisions = waiting['meta_sbom_wait']['plans']
+        control('approve', decisions[0]['digest'])
+        waiting = execute(waiting)
+        self.assertEqual(waiting['status'], 'PLANNED')
+        for name, data in self.before.items():
+            self.assertEqual((self.root / name).read_bytes(), data)
+        self.assertEqual(owner.receipts()['total'], 0)
+        control('approve', decisions[1]['digest'])
+        real_execute = owner.execute
+        def intervene(plan_id, plan_digest):
+            if plan_id == original_plans[1]:
+                control('pause')
+            return real_execute(plan_id, plan_digest)
+        with patch.object(owner, 'execute', side_effect=intervene):
+            partial = execute(waiting)
+        self.assertEqual(partial['status'], 'PARTIAL')
+        self.assertEqual([r['plan_id'] for r in partial['receipts']], original_plans[:1])
+        self.assertEqual(partial['meta_sbom_wait']['plans'][0]['reason'], 'META_SBOM_PAUSED')
+        control('resume')
+        control('approve', decisions[1]['digest'])
+        applied = execute(partial)
+        self.assertEqual(applied['status'], 'APPLIED')
+        self.assertEqual([r['plan_id'] for r in applied['receipts']], original_plans)
+        waiting = restore(applied)
+        reverse = waiting['meta_sbom_wait']['plans']
+        control('approve', reverse[0]['digest'])
+        waiting = restore(waiting)
+        self.assertEqual(owner.receipts()['total'], 2)
+        control('approve', reverse[1]['digest'])
+        self.assertEqual(restore(waiting)['status'], 'RESTORED')
+        for name, data in self.before.items():
+            self.assertEqual((self.root / name).read_bytes(), data)
+
     def test_plan_apply_receipts_and_exact_restore(self):
         bundle = self.plan()
         self.assertEqual(bundle['status'], 'PLANNED')

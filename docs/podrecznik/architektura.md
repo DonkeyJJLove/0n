@@ -42,6 +42,10 @@ Po sklonowaniu kodu można uruchomić lokalny edytor, sprawdzić jego tożsamoś
 
 [runtime_gateway.py](../../tools/runtime_gateway.py) sprawdza przypięte wydanie bramki przed jego załadowaniem. Oczekiwane wydanie oraz lokalizacja źródła zależą od profilu. Moduł R24 zapewnia lokalną obsługę rozmowy. Pełna integracja z bramką wymaga uruchomionego wykonawcy i właściwego powiązania. Przy przenoszeniu środowiska osobno rozlicza się kod Studio, dane robocze, wydanie bramki, proces modelu i sesje providerów.
 
+## Kontrola zmian źródeł
+
+W R1 wykonawca `SourceWorkspace` rejestruje wniosek dla chronionego korzenia i sprawdza zakres przed zapisem. Manifest łączy plan i jego kierunek z konkretnymi bajtami. Autonomy pokazuje decyzję, wykonanie i odczyt jako osobne etapy. [META-SBOM](META-SBOM.md)
+
 ## Zakres indeksu źródeł
 
 [Indeks źródeł i API](indeks-zrodel-api.json) jest wygenerowany z publicznego drzewa dystrybucji. Pola `scope`, `count`, `python` i `parse_errors` podają zakres i wyniki analizy. Wykaz obejmuje oba pakiety pod `src`, katalog `tools` oraz wybrane wejścia z katalogu głównego. Dla każdego pliku zapisano ścieżkę względną, rozmiar i SHA-256. Pola `classes` i `module_functions` obejmują publiczne definicje najwyższego poziomu w Pythonie. Prywatny katalog roboczy, treść rozmów oraz dane operatora znajdują się poza zakresem indeksu.

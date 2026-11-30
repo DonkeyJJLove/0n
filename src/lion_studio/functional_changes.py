@@ -11,7 +11,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from .artifact_registry import ArtifactRegistry
-from .source_workspace import SourceWorkspace, SourceConflict
+from .source_workspace import SourceWorkspace, SourceConflict, SourceMandateRequired
 from .store import ConflictError, digest, now
 
 SCHEMA = 'lion.functional-change-bundle/v1'
@@ -89,6 +89,9 @@ class FunctionalChanges:
         snapshot = spaces.dispatch('snapshot', {'snapshot_id': snapshot_id})['snapshot']
         steps, paths, prepared = [], set(), []
         # Validate the full input before creating any owner plans.
+        identity = 'functional-change-bundle:' + uuid4().hex
+        origin = {'kind': 'FUNCTIONAL_CHANGE_BUNDLE', 'bundle_ref': identity,
+                  'snapshot_id': snapshot_id, 'snapshot_digest': snapshot['digest']}
         for change in changes:
             if type(change) is not dict or set(change) != {'artifact_id', 'content'} or not isinstance(change['content'], str):
                 raise ValueError('FUNCTIONAL_CHANGE_SHAPE')
@@ -104,7 +107,7 @@ class FunctionalChanges:
                 raise SourceConflict('FUNCTIONAL_CHANGE_BASELINE_STALE: ' + path)
             prepared.append((change, reading))
         for change, reading in prepared:
-            owner = self.source.plan('replace_text', reading['path'], reading['sha256'], content=change['content'])
+            owner = self.source.plan('replace_text', reading['path'], reading['sha256'], content=change['content'], origin=origin)
             steps.append({'artifact_id': change['artifact_id'], 'path': reading['path'],
                           'expected_sha256': reading['sha256'], 'plan_id': owner['plan_id'],
                           'plan_digest': owner['plan_digest'], 'preview': owner['preview']})
@@ -114,7 +117,7 @@ class FunctionalChanges:
                    'receipts': [], 'restore_receipts': [], 'errors': [],
                    'atomicity': 'SEQUENTIAL_OWNER_PLANS_NOT_GLOBAL_ATOMIC',
                    'authority': 'EXISTING_SOURCE_WORKSPACE', 'execution_requested': False}
-        artifact = self.registry.put({'identity_ref': 'functional-change-bundle:' + uuid4().hex,
+        artifact = self.registry.put({'identity_ref': identity,
                     'name': title, 'kind': KIND, 'scope': 'CANDIDATE', 'description':
                     'Pakiet istniejących planów źródłowych; wykonanie i restore wymagają osobnej operacji.',
                     'metadata': {'functional_snapshot_id': snapshot['id'],
@@ -139,6 +142,25 @@ class FunctionalChanges:
         if type(expected_revision) is not int or artifact['revision'] != expected_revision:
             raise ConflictError('FUNCTIONAL_CHANGE_STALE_REVISION')
 
+    def _waiting(self, artifact, body, restoring=False, force=False):
+        if restoring:
+            completed = {r['restored_receipt'] for r in body['restore_receipts']}
+            pending = [r for r in reversed(body['receipts']) if r['receipt_id'] not in completed]
+        else:
+            completed = {r['plan_id'] for r in body['receipts']}
+            pending = [step for step in body['steps'] if step['plan_id'] not in completed]
+        decisions = self.source.publication_preflight(pending, restoring=restoring)
+        if not force and all(row['allowed'] for row in decisions):
+            return None
+        operation = 'RESTORE' if restoring else 'EXECUTE'
+        if restoring:
+            status = 'RESTORE_PARTIAL' if completed else ('APPLIED' if len(body['steps']) == len(body['receipts']) else 'PARTIAL')
+        else:
+            status = 'PARTIAL' if completed else 'PLANNED'
+        body.update(status=status, errors=[], meta_sbom_wait={
+            'operation': operation, 'reason': 'META_SBOM_OPERATOR_REVIEW', 'plans': decisions})
+        return self._result(self._write(artifact, body))
+
     def execute(self, id, expected_revision):
         artifact = self._get(id)
         self._expected(artifact, expected_revision)
@@ -148,7 +170,10 @@ class FunctionalChanges:
             return {**self._result(artifact), 'idempotent': True}
         if body['status'] not in {'PLANNED', 'PARTIAL'}:
             raise ConflictError('FUNCTIONAL_CHANGE_RECONCILE_OR_REPLAN_REQUIRED')
+        wait = self._waiting(artifact, body)
+        if wait is not None: return wait
         self._preflight(body)
+        body.pop('meta_sbom_wait', None)
         body.update(status='RUNNING', execution_requested=True, errors=[])
         artifact = self._write(artifact, body)  # compare-and-swap claims this run
         done = {r['plan_id'] for r in body['receipts']}
@@ -161,6 +186,8 @@ class FunctionalChanges:
                     raise SourceConflict('FUNCTIONAL_CHANGE_FOREIGN_POSTIMAGE')
                 body['receipts'].append(receipt)
                 artifact = self._write(artifact, body)
+            except SourceMandateRequired:
+                return self._waiting(artifact, body, force=True)
             except Exception as exc:
                 body.update(status='INTERRUPTED',
                             errors=[{'path': step['path'], 'error': str(exc)}])
@@ -191,9 +218,14 @@ class FunctionalChanges:
             if receipt and receipt['plan_digest'] != step['plan_digest']:
                 raise ConflictError('FUNCTIONAL_CHANGE_RECEIPT_PIN_MISMATCH')
             if receipt:
+                if receipt.get('meta_sbom_digest') and receipt.get('meta_readback') != 'CONFIRMED':
+                    body['errors'].append({'path': step['path'], 'error': 'FUNCTIONAL_CHANGE_META_READBACK_UNCONFIRMED'})
                 body['receipts'].append(receipt)
                 if receipt['receipt_id'] in restored:
-                    body['restore_receipts'].append(restored[receipt['receipt_id']])
+                    restore = restored[receipt['receipt_id']]
+                    if restore.get('meta_sbom_digest') and restore.get('meta_readback') != 'CONFIRMED':
+                        body['errors'].append({'path': step['path'], 'error': 'FUNCTIONAL_CHANGE_META_RESTORE_UNCONFIRMED'})
+                    body['restore_receipts'].append(restore)
             plan, _ = self.source._load_plan(step['plan_id'], step['plan_digest'])
             expected = plan['before'] if not receipt or receipt['receipt_id'] in restored else plan['after']
             try:
@@ -224,7 +256,10 @@ class FunctionalChanges:
             raise ConflictError('FUNCTIONAL_CHANGE_RECONCILE_REQUIRED')
         if not body['receipts']:
             raise ValueError('FUNCTIONAL_CHANGE_NO_EFFECT_TO_RESTORE')
+        wait = self._waiting(artifact, body, restoring=True)
+        if wait is not None: return wait
         self._preflight(body, restoring=True)
+        body.pop('meta_sbom_wait', None)
         body.update(status='RESTORING', errors=[])
         artifact = self._write(artifact, body)
         restored = {r.get('restored_receipt') for r in body['restore_receipts']}
@@ -237,6 +272,8 @@ class FunctionalChanges:
                     raise SourceConflict('FUNCTIONAL_CHANGE_FOREIGN_RESTORED_POSTIMAGE')
                 body['restore_receipts'].append(result)
                 artifact = self._write(artifact, body)
+            except SourceMandateRequired:
+                return self._waiting(artifact, body, restoring=True, force=True)
             except Exception as exc:
                 body.update(status='RESTORE_PARTIAL', errors=[{'path': receipt['path'], 'error': str(exc)}])
                 artifact = self._write(artifact, body)

@@ -57,6 +57,24 @@ const checks=[];const mark=name=>checks.push(name);
  assert(renewed.every(value=>value.status==='rejected'&&value.reason.code==='STUDIO_SESSION_RENEWED'));
  assert.equal(refreshes,1);assert.equal(mutations,2);mark('concurrent_expired_requests_share_one_credential_read');
 
+ const accesses=[];
+ const secured=createStudioApi({getToken:()=>'fixture-session',fetchImpl:async(url,init)=>{
+   accesses.push({url,headers:init.headers,redirect:init.redirect});return response({});
+ }});
+ const statusPath='/api/meta-sbom/status?request_offset=32&event_offset=100';
+ await secured(statusPath);
+ assert.deepEqual(accesses[0].headers,{'X-Lion-Token':'fixture-session'});
+ assert.equal(accesses[0].redirect,'error');
+ await secured('/api/meta-sbom/control',{action:'pause',expected_generation:2},{metaOperatorKey:'fixture-code'});
+ assert.equal(accesses[1].headers['X-Lion-Meta-Operator'],'fixture-code');
+ assert.equal(accesses[1].redirect,'error');
+ await assert.rejects(secured('https://example.invalid/api/meta-sbom/control',{}, {metaOperatorKey:'fixture-code'}),
+   e=>e.code==='STUDIO_OPERATOR_ROUTE_REJECTED');
+ assert.equal(accesses.length,2);
+ await secured('https://example.invalid/api/meta-sbom/status');
+ assert.deepEqual(accesses[2].headers,{});
+ mark('operator_and_session_credentials_are_scoped_to_exact_routes_with_no_redirect');
+
  let policyCalls=0;
  const policy=createStudioApi({fetchImpl:async()=>{policyCalls++;return response({error:'Niedozwolone pochodzenie żądania'},403);}});
  await assert.rejects(policy('/api/mutate',{}),e=>e.status===403&&e.code==='STUDIO_HTTP_REJECTED');

@@ -2,7 +2,7 @@
 const $ = selector => document.querySelector(selector);
 const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
 const pretty = value => JSON.stringify(value, null, 2);
-const tabs = [['holomosaic', 'Broker 0!n'], ['communication', 'Kanał R9'], ['session', 'Sesja / przeglądarka'], ['factory', 'Fabryka'], ['missions', 'Mission Control'], ['fleet', 'Flota'], ['models', 'Modele R9'], ['lpcl', 'LPCL Panel'], ['conversations', 'Rozmowy'], ['core', 'Terminal API'], ['descriptions', 'Opisy'], ['algorithms', 'Algorytmy'], ['code', 'Kod / plan'], ['services', 'Usługi'], ['runtime', 'Połączenie']];
+const tabs = [['holomosaic', 'Broker 0!n'], ['communication', 'Kanał R9'], ['session', 'Sesja / przeglądarka'], ['factory', 'Fabryka'], ['missions', 'Mission Control'], ['meta-sbom', 'META-SBOM'], ['fleet', 'Flota'], ['models', 'Modele R9'], ['lpcl', 'LPCL Panel'], ['conversations', 'Rozmowy'], ['core', 'Terminal API'], ['descriptions', 'Opisy'], ['algorithms', 'Algorytmy'], ['code', 'Kod / plan'], ['services', 'Usługi'], ['runtime', 'Połączenie']];
 const D = {open: false, tab: 'holomosaic', busy: false, drafts: {}, lists: {}, description: null, algorithm: null, program: null, binding: null, plan: null, receipt: null, results: {}, target: null, commands: [], registry: null, coreBroker: null, runtimeStatus: null, runtimeSnapshot: null, runtimeAt: null, runtimeError: null, observing: false, expanded: false, selectedMission: '', selectedWorker: '', selectedConversation: '', modelHistory: [], modelProviderExplicit: false, services: null, saasTurns: [], saasTurn: null, objectActions: null, objectActionsInput: null, objectPlan: null, serviceBroker: null};
 const factory = {mode: 'read', readings: [], previous: [], heads: [], history: null, selectedIdentity: '', result: null, delta: null, project: null, self: null, process: null, evolution: null, evolutionBase: null, evolutionCandidate: null, receipt: null};
 let runtimeTimer = null, conversationTimer = null, communicationTimer = null, modelSaasTimer = null;
@@ -57,9 +57,9 @@ function select(key, values, initial = '', extra = {}) {
 }
 function button(label, fn, attrs = {}) { return el('button', {type: 'button', onclick: () => run(fn), ...attrs}, label); }
 function status(text, error = false) { const node = $('#cd-status'); if (node) { node.textContent = text; node.classList.toggle('cd-error', error); } }
-async function api(path, body) {
+async function api(path, body, options) {
   if (!window.LionStudio?.apiWorkbench) throw new Error('Studio jeszcze się uruchamia. Poczekaj na wczytanie projektu.');
-  return window.LionStudio.apiWorkbench(path, body);
+  return window.LionStudio.apiWorkbench(path, body, options);
 }
 async function run(fn) {
   if (D.busy) return;
@@ -1469,17 +1469,38 @@ function renderHolomosaic() {
   else { host.replaceChildren(note('Broker holomozaikowy — ładowanie wspólnego konfiguratora…')); window.addEventListener('lion:communication-ready', () => { if (D.tab === 'holomosaic') window.LionCommunication.mountChat(host); }, {once:true}); }
 }
 
+let metaSbomPanel = null;
+
+function renderMetaSbom() {
+  const body = $('#cd-body');
+  if (!metaSbomPanel) { body.replaceChildren(note('Wczytywanie META-SBOM…')); return; }
+  if (!body.contains(metaSbomPanel.element)) body.replaceChildren(metaSbomPanel.element);
+}
+function leaveMetaSbom() {
+  metaSbomPanel?.dispose();
+  metaSbomPanel = null;
+}
 function render() {
   for (const key of ['communication','models','conversations','session']) { const node=$('#cd-tab-'+key); if(node) node.hidden=!D.legacyVisible && D.tab!==key; }
   for (const node of $('#cd-tabs').children) { const active = node.dataset.cdTab === D.tab; node.setAttribute('aria-selected', active); node.tabIndex = active || !node.dataset.cdTab ? 0 : -1; }
   $('#cd-body').setAttribute('aria-labelledby', 'cd-tab-' + D.tab); $('#cd-error').replaceChildren(); updateContext();
-  ({holomosaic: renderHolomosaic, communication: renderCommunication, session: renderBrowserSession, factory: renderFactory, descriptions: renderDescription, algorithms: renderAlgorithms, lpcl: renderLPCL, missions: renderRuntimeMissions, fleet: renderFleet, models: renderModels, conversations: renderConversations, runtime: renderRuntime, code: renderCode, core: renderCore, services: renderServices})[D.tab]();
+  ({'meta-sbom': renderMetaSbom, holomosaic: renderHolomosaic, communication: renderCommunication, session: renderBrowserSession, factory: renderFactory, descriptions: renderDescription, algorithms: renderAlgorithms, lpcl: renderLPCL, missions: renderRuntimeMissions, fleet: renderFleet, models: renderModels, conversations: renderConversations, runtime: renderRuntime, code: renderCode, core: renderCore, services: renderServices})[D.tab]();
   if (D.busy) { $('#cd-body').inert = true; $('#cd-body').setAttribute('aria-busy', 'true'); }
 }
 async function changeTab(tab) {
   if (!tabs.some(([key]) => key === tab)) throw new Error('Nieznana zakładka Autonomy: ' + tab);
   if (D.tab === 'holomosaic' && tab !== 'holomosaic') { window.LionCommunication?.unmountChat(); $('#cd-body').classList.remove('cm-chat'); }
+  if (D.tab === 'meta-sbom' && tab !== 'meta-sbom') leaveMetaSbom();
   D.tab = tab; render();
+  if (tab === 'meta-sbom') {
+    const {createMetaSbomPanel} = await import('./meta-sbom.js');
+    if (!D.open || D.tab !== tab) return;
+    metaSbomPanel ||= createMetaSbomPanel(api);
+    renderMetaSbom();
+    await metaSbomPanel.refresh();
+    if (D.open && D.tab === tab) status('Odczyt nie podejmuje decyzji za operatora.');
+    return;
+  }
   const types = {descriptions: ['descriptions'], algorithms: ['algorithms'], lpcl: ['programs'], code: ['bindings', 'plans', 'runs']}[tab] || [];
   await Promise.all(types.map(type => refreshList(type)));
   if (tab === 'communication') await refreshCommunication();
@@ -1502,6 +1523,7 @@ async function open(tab = D.tab) {
   configureObservation();await changeTab(tab);$('#cd-tab-'+D.tab)?.focus();
 }
 function close() {
+  leaveMetaSbom();
   window.LionCommunication?.unmountChat();D.open=false;configureObservation();
   const deck=$('#control-deck');if(deck.open)deck.close();deck.hidden=true;
   $('#control-deck-button').setAttribute('aria-expanded','false');

@@ -24,9 +24,10 @@ Domyślny adres to `http://127.0.0.1:18765/`. Na skonfigurowanym stanowisku uruc
 | Zainstalować Studio, otworzyć scenę lub dobrać parametry startu | [Uruchomienie](docs/podrecznik/START.md) |
 | Dodać artefakt, wykonać symulację, rozmawiać z modelem lub uruchomić misję | [Podręcznik operatora](docs/podrecznik/OBSLUGA.md) |
 | Rozpoznać stan usług, zbadać nieudaną operację albo wykonać kopię danych | [Utrzymanie i diagnostyka](docs/podrecznik/UTRZYMANIE.md) |
+| Sprawdzić lub zatwierdzić konkretną zmianę plików Studio | [META-SBOM](docs/podrecznik/META-SBOM.md) |
 | Zrozumieć podział odpowiedzialności i zależności wykonawcze | [Architektura](docs/podrecznik/architektura.md) |
 | Prześledzić żądanie HTTP, zapis SQLite lub znaleźć kod operacji | [API i dane](docs/podrecznik/api-i-dane.md) · [Indeks źródeł i tras](docs/podrecznik/indeks-zrodel-api.json) |
 | Zmienić kod, wykonać testy lub zbudować paczkę Pythona | [Rozwój i testy](docs/podrecznik/ROZWOJ-I-TESTY.md) |
 | Sprawdzić pochodzenie komponentów, licencje i zakres migracji | [Pochodzenie i granice systemu](docs/podrecznik/POCHODZENIE-I-GRANICE.md) |
 
-Lokalny moduł rozmów R24 zachowuje wiadomości, powiązania i historię zdarzeń w SQLite. Operator może osobno sprawdzić dostarczenie odpowiedzi od modelu. Pełna migracja wykonawców z `ai_platform` oraz wdrożenie META-SBOM pozostają otwartymi etapami projektu.
+Lokalny moduł rozmów R24 zachowuje wiadomości, powiązania i historię zdarzeń w SQLite. Operator może osobno sprawdzić dostarczenie odpowiedzi od modelu. META-SBOM R1 wiąże decyzję operatora z zapisem lub odtworzeniem konkretnego planu przez wykonawcę zmian źródeł. Pełna migracja wykonawców z `ai_platform` pozostaje otwartym etapem projektu.

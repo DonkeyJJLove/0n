@@ -46,6 +46,10 @@ function responsePauseText(wait={}) {
 }
 
 export function problemExecution(run={}) {
+  if(run.state==='WAITING_META_SBOM')return {
+    stopped:true,contextBlocked:false,waiting:false,transportWaiting:false,
+    text:'Publikacja wstrzymana przez META-SBOM. Sprawdź wnioski w Autonomy, a następnie wznów zapis tej misji.',
+    reason:run.source_publication_wait?.reason||'META_SBOM_APPROVAL_REQUIRED',obstacles:[]};
   const retirement=run.transport_retirement;
   if(run.state==='CANCELLED'&&retirement)return {
     stopped:true,contextBlocked:false,waiting:false,transportWaiting:false,
@@ -236,6 +240,12 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
   const prepare=button('Przygotuj program',prepareProgram,{id:'ps-prepare'});
   const start=button('Uruchom w tle',startProgram,{id:'ps-start',class:'primary'});
   const resumeTransport=button('Wznów to niewysłane żądanie',async()=>{state.run=await client.resumeProblemTransport(state.run);render();},{id:'ps-resume-transport',hidden:true});
+  const publicationNotes=el('div',{class:'ps-publication-wait',hidden:true});
+  const resumePublication=button('Wznów zapis tej misji',async()=>{
+    const run=state.run;
+    if(run?.state!=='WAITING_META_SBOM'||!run.id||!run.digest)throw Error('Odczytaj bieżący stan wstrzymanej misji.');
+    state.run=await client.resumeProblemPublication(run);render();
+  },{id:'ps-resume-publication',hidden:true});
   const read=button('Odczytaj wywołanie',async()=>{state.run=await client.readProblem(state.run.id);render();},{id:'ps-readback'});
   const cancel=button('Zatrzymaj',async()=>{state.run=await client.cancelProblem(state.run);render();},{id:'ps-cancel',title:'Anuluj misję i uzgodnij wyłącznie jej oczekiwanie SaaS; historia pozostaje zachowana.'});
   const fresh=button('Nowe zadanie',()=>{if(state.run&&!ended(state.run)&&state.run.state!=='PREPARED')throw Error('Najpierw zatrzymaj bieżącą misję.');
@@ -358,7 +368,7 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
     el('div',{class:'ps-goal-context'},el('strong',{},context?.label||'Artefakt w kontekście projektu'),
       el('span',{class:'bd-note'},'Cel i wykonanie zostają związane z podanym obok artefaktem. Zmiana wyboru wymaga jawnego nowego zadania.')),
     el('label',{htmlFor:'ps-goal'},'Oczekiwany rezultat'),goal,el('label',{},'Logika procesu',semanticLogic),el('label',{},'Rodzaj rezultatu',deliveryMode),productNote,analysisHost,
-    el('div',{class:'ps-actions'},prepare,start,read,resumeTransport,cancel,fresh),operationStatus,processControl,
+    el('div',{class:'ps-actions'},prepare,start,read,resumeTransport,resumePublication,cancel,fresh),publicationNotes,operationStatus,processControl,
     el('details',{class:'bd-details'},el('summary',{},'Zakres i budżet'),
       el('div',{class:'ps-options'},el('label',{},'Profil budżetu',budgetProfile),el('label',{},'Pierwszy koordynator',provider),el('label',{},'Recenzent',reviewer),
         el('label',{},'Maksymalna liczba działań',steps),el('label',{},'Maksymalna liczba wywołań',calls),el('label',{},'Budżet całej misji',seconds),el('label',{},'Budżet artefaktu (bajty)',artifactBytes),
@@ -499,6 +509,15 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
       async()=>{state.run=await client.getProblem(item.id);state.goal=state.run.goal;goal.value=state.goal;
         eventCount=0;feed.replaceChildren();logNodes.clear();lastRevision=null;render();})));}catch(error){if(!destroyed)history.textContent=error.message;}}
   function updateControls(){const wait=state.run?.execution_status?.wait;resumeTransport.hidden=!(state.run?.execution_status?.presentation_state==='WAITING_TRANSPORT'&&wait?.paused&&wait?.can_resume&&typeof client.resumeProblemTransport==='function');
+    const waitingForGrant=state.run?.state==='WAITING_META_SBOM';
+    resumePublication.hidden=!waitingForGrant;
+    resumePublication.disabled=busy||!state.run?.digest||typeof client.resumeProblemPublication!=='function';
+    publicationNotes.hidden=!waitingForGrant;
+    if(waitingForGrant){
+      const pending=state.run.source_publication_wait;
+      publicationNotes.replaceChildren(el('strong',{},'Wnioski publikacji • '+state.run.id),
+        ...(pending?.plans||[]).map(item=>el('p',{},el('bdi',{},item.path),el('br',{}),el('code',{},item.digest))));
+    }else publicationNotes.replaceChildren();
     if(control&&control.problem_id!==state.run?.id){control=null;controlSequence++;}
     const active=state.run&&!ended(state.run)&&state.run.state!=='PREPARED';
     const resolving=!state.run&&selectionRequired&&previewState==='RESOLVING';root.setAttribute('aria-busy',String(busy||resolving));operationStatus.dataset.active=String(busy||resolving);

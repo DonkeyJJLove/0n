@@ -110,7 +110,7 @@ def inventory(root):
     primary = sorted({f for d in roots for f in (root / d).rglob("*")
                       if f.is_file() and "__pycache__" not in f.parts and f.suffix not in (".pyc", ".pyo")})
     entry = sorted(p for p in root.iterdir() if p.is_file() and
-                   (p.name.startswith("run_") or p.name in {"r24_conversations.py", "START_0N.ps1", "pyproject.toml"}))
+                   (p.name.startswith("run_") or p.name in {"r24_conversations.py", "meta_sbom_control.py", "START_0N.ps1", "pyproject.toml"}))
     files, trees = [], {}
     for path in primary + entry:
         src = path.relative_to(root).as_posix()

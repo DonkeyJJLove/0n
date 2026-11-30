@@ -25,7 +25,7 @@ from .catalog_store import CatalogStore
 from .workspace_db import WorkspaceMigrationError
 from .functional_operations import R15_OPERATIONS
 
-VERSION = "16.9.67-rc1"
+VERSION = "16.9.68-rc1"
 CANONICAL_STARTUP_WAIT_SECONDS = 300
 ROOT = Path(__file__).resolve().parents[2]
 from .workspace_contracts import static_web_directory
@@ -992,6 +992,14 @@ class Handler(BaseHTTPRequestHandler):
             url = urlsplit(self.path)
             query = parse_qs(url.query, keep_blank_values=True)
             store = self.server.store
+            if url.path == '/api/meta-sbom/status':
+                if not secrets.compare_digest(self.headers.get("X-Lion-Token", "").encode(), self.server.token.encode()):
+                    return self.send_json({"error": "Brak tokenu sesji. Odśwież Studio."}, 403)
+                from .meta_sbom import MetaSbom
+                if set(query) - {"request_offset", "event_offset"} or any(len(v) != 1 for v in query.values()):
+                    raise ValueError("META_SBOM_STATUS_QUERY_INVALID")
+                offsets = {name: int(values[0]) for name, values in query.items()}
+                return self.send_json(MetaSbom(store.workspace, self.server.self_workspace.root).status(**offsets))
             if url.path == '/api/ui/contracts':
                 from .workspace_contracts import contract
                 return self.send_json(contract())
@@ -1094,6 +1102,14 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get("Content-Type", "").split(";")[0] != "application/json":
                 return self.send_json({"error": "Wymagany application/json"}, 415)
             body = json.loads(self.rfile.read(length), parse_constant=lambda x: (_ for _ in ()).throw(ValueError("Nonfinite JSON")))
+            if path == '/api/meta-sbom/control':
+                from .meta_operator import OperatorCodeRequired, web_control
+                try:
+                    result = web_control(self.server.store.workspace, self.server.self_workspace.root, body,
+                                         self.headers.get('X-Lion-Meta-Operator'))
+                except OperatorCodeRequired as error:
+                    return self.send_json({'error': str(error)}, 403)
+                return self.send_json(result)
             if path.startswith('/api/debug/'):
                 return self.debug_post(path,body)
             if not isinstance(body, dict):

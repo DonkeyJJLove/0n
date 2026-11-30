@@ -1,0 +1,64 @@
+# Jak sprawdzić i dopuścić zmianę źródeł Studio
+
+W **Autonomy → META-SBOM** wybierasz, czy wykonawca zmian źródeł może wykonać konkretny plan. Zatwierdzenie otwiera możliwość zapisu. Efekt sprawdzisz później w tym samym panelu, po osobnym wykonaniu planu.
+
+![Oczekujący wniosek o zmianę pliku w demonstracyjnym Studio](obrazy/meta-sbom.png)
+
+## Odczytaj wniosek
+
+1. Otwórz **Autonomy**, następnie **META-SBOM**. Przycisk **Odśwież stan** pobiera nowy odczyt. Zakładkę można wybrać strzałkami i otworzyć z klawiatury.
+2. Sprawdź **Ochrona tej instalacji**, **Obsługa zapisów** i numer **generacji**. Odczyt dotyczy korzenia źródeł i bazy powiązanych z działającym Studio. Wnioski innego katalogu danych należy odczytać w jego własnej instalacji.
+3. Przy wniosku porównaj ścieżkę, identyfikator planu, SHA-256 wniosku i szczegóły manifestu. Otwórz **Zakres, zależności i skróty pliku**, aby sprawdzić kierunek `EXECUTE` lub `RESTORE`, rodzaj operacji, względne ścieżki, metadane stanu przed i po zmianie, skróty, zależności oraz koszt plikowy. Dla odtworzenia sprawdź identyfikator odtwarzanego świadectwa. Skrót wniosku identyfikuje cały manifest. Do polecenia zatwierdzającego skopiuj właśnie ten skrót.
+4. Przeczytaj proponowane zmiany w widoku źródeł lub w misji. Manifest identyfikuje oczekiwaną treść przez jej skrót. Opinia modelu i podobieństwo treści nie nadają uprawnień.
+5. W razie braku odpowiedzi serwera wynik pozostaje nieznany. **Odśwież stan** pobiera dane bez powtarzania decyzji. Pusty dziennik oznacza, że w tym odczycie nie ma zdarzeń. Status aktywnej ochrony dotyczy gotowości wykonawcy.
+
+## Podejmij decyzję
+
+Wybierz **Zatwierdź wniosek** albo **Cofnij dopuszczenie**. Formularz pokazuje cel, generację, skrót i polecenie PowerShell dla bieżącej decyzji. Uruchom wyświetlone polecenie w katalogu właściwego Studio na MOON. Wklej otrzymany kod do pola **Jednorazowy kod operatora** i wybierz **Potwierdź decyzję**. Przycisk **Anuluj** czyści pole. Kod wygasa po pięciu minutach i można go użyć raz, w tym samym korzeniu, katalogu danych, dla wskazanej akcji, generacji i wniosku.
+
+Jeśli Studio korzysta z niestandardowego katalogu danych, podaj opcje globalne `--root` i `--workspace` przed nazwą polecenia. Poniższy przykład dla PowerShella odczytuje stan instalacji, a następnie pozwala wpisać konkretny skrót z tabeli i wydaje kod dla tej generacji.
+
+```powershell
+$python = '.\.venv\Scripts\python.exe'
+$cli = '.\meta_sbom_control.py'
+$scope = @('--root', (Get-Location).Path, '--workspace', (Resolve-Path '.\workspace').Path)
+$state = & $python $cli @scope status | ConvertFrom-Json
+$state.requests | Select-Object path, kind, state, digest | Format-List
+$digest = Read-Host 'SHA-256 sprawdzonego wniosku'
+& $python $cli @scope web-code approve --digest $digest --generation $state.generation
+```
+
+Przy instalacji z paczki wheel polecenie `lion-meta-sbom` ma te same opcje co skrypt w checkoutcie. Podaj źródła i katalog danych tej samej instancji. Przykładowy odczyt z aktywnego środowiska Pythona wygląda następująco.
+
+```powershell
+$root = (Get-Location).Path
+$ws = (Resolve-Path '.\workspace').Path
+lion-meta-sbom --root $root --workspace $ws status
+```
+
+Możesz podjąć tę samą decyzję bezpośrednio w terminalu. Po odczycie aktualnej generacji wykonaj jedną wybraną operację. Dla zgody jest to `& $python $cli @scope approve --digest $digest --generation $state.generation`. Dla cofnięcia zmień `approve` na `revoke`. Polecenie `status` pozwala sprawdzić wynik. Komunikat o przestarzałej generacji oznacza, że inna decyzja zmieniła stan. Odczytaj aktualne wartości i ponownie oceń zakres.
+
+**Wstrzymaj zapisy** blokuje przyjmowanie nowych wykonań i cofa oczekujące dopuszczenia do stanu `PENDING`. **Wznów obsługę zapisów** pozwala ponownie rozpatrywać wnioski. Oba polecenia terminalowe, `pause` i `resume`, wymagają aktualnej generacji. Oba dotyczą całego chronionego zakresu. Już rozpoczęte operacje mogą wymagać odczytu lub odzyskania stanu.
+
+## Wykonaj plan i sprawdź skutek
+
+Wróć do funkcji Studio, która utworzyła plan. Dla bezpośredniego planu źródłowego wykonaj ten sam plan w widoku źródeł. W misji w stanie `WAITING_META_SBOM` porównaj ścieżki i skróty wskazane przy publikacji, dopuść wymagane wnioski i wybierz **Wznów zapis tej misji**. Samo otwarcie panelu, odczyt stanu oraz zatwierdzenie w księdze nie uruchamiają zapisu ani wezwania modelu. W widoku **Pakiety zmian funkcjonalności** wróć do tego samego pakietu i wybierz **Wykonaj dokładnie ten pakiet** albo **Przywróć zmienione pliki**, zależnie od kierunku wniosków. Przywrócenie wcześniejszej zawartości wymaga osobnego planu `RESTORE` oraz decyzji dla jego skrótu.
+
+| Stan lub wynik | Co sprawdzić |
+| --- | --- |
+| `PENDING`, `APPROVED`, `REVOKED` | Wniosek odpowiednio oczekuje, otrzymał dopuszczenie albo został cofnięty. Na tym etapie zapis może jeszcze nie istnieć. |
+| `STALE` | Źródło lub zależność zmieniły się przed zapisem. Przywrócenie dawnych bajtów nie ożywi zgody. Odczytaj bieżące bajty i przygotuj nowy plan. |
+| `CLAIMED` | Wykonawca przejął plan. Odczytaj kolejne zdarzenie i identyfikator wykonania. |
+| `APPLIED`, `RESTORED`, `COMPENSATED` | Sprawdź kierunek operacji, świadectwo i osobny wynik odczytu. Kompensacja dotyczy przywrócenia stanu po nieudanym wykonaniu. |
+| `NEEDS_REVIEW`, `UNKNOWN`, `VIOLATION` | Ustal, czy odczyt był możliwy i jakie bajty znajdują się pod wskazaną ścieżką. Zachowaj identyfikator wykonania i powód. |
+| `NOT_OBSERVED`, `CONFIRMED` | Pierwszy wynik oznacza brak odczytu po operacji. Drugi potwierdza zgodność lokalnego stanu z manifestem w chwili kontroli. |
+
+**Dziennik decyzji i skutków** pokazuje czas UTC i kolejność zdarzeń. Rozwiń zdarzenie, aby odczytać skrót, powód, identyfikator wykonania i świadectwa, gdy są dostępne. Późniejsza modyfikacja pliku może zmienić jego bieżący stan. Odzyskiwanie po przerwanym wykonaniu może przywrócić pliki.
+
+## Zakres zaufania R1
+
+Kontrola obejmuje wykonania i odtworzenia obsługiwane przez `SourceWorkspace` w chronionym korzeniu. Na stronie mieści się 32 wnioski i 100 zdarzeń. Przyciski **Starsze** i **Nowsze** zmieniają stronę w wybranej liście. Odczyt kolejnej strony pobiera stan bieżący. Trasy `GET /api/meta-sbom/status` i `POST /api/meta-sbom/control` wymagają tokenu sesji Studio. Dla decyzji z przeglądarki wymagany jest również nagłówek `X-Lion-Meta-Operator` z jednorazowym kodem. Kod wydaje lokalny terminal.
+
+Granicą uprawnień operatora jest konto systemowe. Osoba z możliwością wykonywania dowolnego kodu pod tym kontem może wywołać CLI. Osoba z dostępem zapisu do bazy może wpłynąć na lokalny rejestr. Porównanie plików działa w tym samym procesie, a dziennik SQLite stanowi lokalny ślad. Niezależna atestacja odporna na manipulację wymaga zewnętrznego źródła dowodu. Wysyłki do GitHuba, niezależne programy Windows i WSL, ruch sieciowy oraz pozostałe operacje hosta pozostają poza zakresem tej wersji.
+
+[Implementacja kontroli](../../src/lion_studio/meta_sbom.py) · [CLI operatora](../../meta_sbom_control.py) · [Testy wykonawcy](../../tests/test_meta_sbom.py)

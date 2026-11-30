@@ -20,6 +20,7 @@ from . import problem_kernel as kernel
 from .problem_tools import ProblemTools, catalog, path, PURE
 from .cognitive_prompt import cognitive_prompt
 from .help_mission import HelpMission, HelpPhase, _compile_program
+from .source_workspace import SourceMandateRequired
 from .store import ConflictError, canonical, digest, now
 from .problem_semantics import build as semantic_projection
 from . import problem_context
@@ -1104,7 +1105,7 @@ class ProblemSolving:
         from .problem_journal import project as journal_projection
         run['journal']=journal_projection(run)
         exact_readback=self._automatic_readback(run)
-        run['execution_status'] = {'active': run['state'] not in kernel.TERMINAL | {'PREPARED', 'OUTCOME_UNKNOWN'},
+        run['execution_status'] = {'active': run['state'] not in kernel.TERMINAL | {'PREPARED', 'OUTCOME_UNKNOWN', 'WAITING_META_SBOM'},
             'waiting_for_model': bool(run.get('active_call')) and run['state'] not in kernel.TERMINAL | {'OUTCOME_UNKNOWN'},
             'exact_readback_only':exact_readback,
             'unresolved_call': run.get('active_call') if run['state'] in kernel.TERMINAL | {'OUTCOME_UNKNOWN'} else None,
@@ -1500,7 +1501,7 @@ class ProblemSolving:
             exact_readback=False
             while not self.stop_event.is_set():
                 result = self.advance(identifier,readback_only=exact_readback)['run']
-                if result['state'] in kernel.TERMINAL: break
+                if result['state'] in kernel.TERMINAL or result['state'] == 'WAITING_META_SBOM': break
                 from .problem_transport_wait import active as transport_wait
                 if (transport_wait(result) or {}).get('paused'):break
                 exact_readback=self._automatic_readback(result)
@@ -3796,6 +3797,11 @@ class ProblemSolving:
         with self.o.lock:
             record = self._load(identifier); run = deepcopy(record['payload'])
             if run['state'] == 'PREPARED' or run['state'] in kernel.TERMINAL: return self.view(record)
+            if run['state'] == 'WAITING_META_SBOM':
+                if time.time() > run['deadline_unix']:
+                    run.update(state='TIMED_OUT', reason='PROBLEM_GLOBAL_TIME_BUDGET_EXHAUSTED')
+                    return self.view(self._save(run))
+                return self.view(record)
             if self._automatic_readback(run):readback_only=True
             if run['state'] == 'FINISHING' or run.get('source_publication_plans'):
                 return self.view(self._reconcile_publication(run))
@@ -4671,10 +4677,12 @@ class ProblemSolving:
                 return self.o._passed(publish_analysis(self,run))
             if (run.get('publication_candidate') and run.get('last_review', {}).get('value', {}).get('verdict') == 'APPROVE'
                     and run['last_review'].get('candidate_digest')==run['publication_candidate']['artifact_digest']):
-                return self.o._passed(self._publish_sources(run), source_owner_readback=True)
+                return self._publication_phase(run)
             return self.o._passed({'artifact_id': run['result']['artifact_id'],
                                    'artifact_digest': run['result']['artifact_digest'], 'source_effect': 'NONE'})
         result = self.mission.run_phase(run['id'], 'PUBLISH_RESULT', publish, 1)
+        if result['state'] != 'PASS':
+            return
         run['publication'] = deepcopy(result['result'])
         run['state'] = 'RESULT_READY'
         for marker in ('defer', 'reason', 'blockage'): run.pop(marker, None)
@@ -4705,7 +4713,8 @@ class ProblemSolving:
             readbacks = [self.o.source.execution_readback(p['plan_id'], p['plan_digest']) for p in plans]
             run['publication_readback'] = readbacks
             complete = bool(readbacks) and all(r['current_matches_after'] and any(
-                receipt['kind'] == 'EXECUTE' and receipt['status'] == 'APPLIED' for receipt in r['receipts'])
+                receipt['kind'] == 'EXECUTE' and receipt['status'] == 'APPLIED' and
+                (not receipt.get('meta_sbom_digest') or receipt.get('meta_readback') == 'CONFIRMED') for receipt in r['receipts'])
                 and not any(receipt['kind'] == 'RESTORE' for receipt in r['receipts']) for r in readbacks)
             if complete and run.get('version_control') == 'GIT_REVIEW_V1':
                 from .development_git import DevelopmentGit
@@ -4722,14 +4731,82 @@ class ProblemSolving:
                     run['state'] = 'TIMED_OUT'
                     value['qualification'] += ';EXPIRED_PROGRAM_NOT_REACTIVATED'
                 run.update(publication=value, source_effect=value['source_effect'])
+            elif run['state'] in {'CANCELLED', 'TIMED_OUT'} or time.time() > run['deadline_unix']:
+                if run['state'] != 'CANCELLED': run['state'] = 'TIMED_OUT'
+            elif (readbacks and all(r['current_matches_before'] and not r['runs'] and not r['receipts'] for r in readbacks)
+                  and any(p.get('meta_sbom', {}).get('protected') for p in plans)
+                  and run['state'] not in {'CANCELLED', 'TIMED_OUT'} and time.time() <= run['deadline_unix']):
+                # A crash between durable owner plans and the phase checkpoint started no effect.
+                decisions = self.o.source.publication_preflight(plans)
+                waiting = self._wait_publication(run, decisions)
+                self.mission.reconcile_phase(run['id'], 'PUBLISH_RESULT', waiting, 1)
             elif run.get('source_effect') == 'COMPENSATED' and all(r['current_matches_before'] for r in readbacks):
                 kernel.defer(run, 'PUBLICATION_COMPENSATED', {'readbacks': readbacks, 'result_retained': True})
             else:
                 run.update(state='OUTCOME_UNKNOWN', reason='PUBLICATION_EXACT_READBACK_INCOMPLETE_NO_REPLAY')
         if run['state'] == 'RESULT_READY':
+            run.pop('source_publication_wait', None)
+            run['nodes']['root']['state'] = ('VERIFIED' if run['goal_verified'] else
+                'OBSERVED_DECLARED_RESULT' if run.get('declared_outcome_verified') else 'RESULT_RETAINED')
             for marker in ('defer', 'reason', 'blockage'): run.pop(marker, None)
         self._event(run, 'READBACK', 'Odczytano stan publikacji bez ponawiania zapisu', state=run['state'])
         return self._save(run)
+
+    def _wait_publication(self, run, decisions):
+        wait = {'reason': 'META_SBOM_OPERATOR_REVIEW', 'plans': decisions,
+                'candidate_digest': run['publication_candidate']['artifact_digest']}
+        run.update(state='WAITING_META_SBOM', reason=wait['reason'], source_publication_wait=wait)
+        run['source_effect'] = 'PARTIALLY_APPLIED' if run.get('source_publication_receipts') else 'NONE'
+        self._save(run)
+        return {'state': 'WAITING', 'reason': wait['reason'], 'evidence': {'complete': False},
+                'result': {'source_effect': run['source_effect'], 'operator_review': wait}}
+
+    def _publication_phase(self, run):
+        result = self._publish_sources(run)
+        if result.get('state') == 'WAITING':
+            return result
+        return self.o._passed(result, source_owner_readback=True)
+
+    def resume_publication(self, body):
+        if type(body) is not dict or set(body) != {'id', 'expected_digest'}:
+            raise ValueError('PROBLEM_RESUME_PUBLICATION_FIELDS')
+        with self.o.lock:
+            record = self._load(body['id'])
+            run = deepcopy(record['payload'])
+            if record['digest'] != body['expected_digest'] or run['state'] != 'WAITING_META_SBOM':
+                raise ConflictError('PROBLEM_PUBLICATION_WAIT_CHANGED')
+            if time.time() > run['deadline_unix']:
+                run.update(state='TIMED_OUT', reason='PROBLEM_GLOBAL_TIME_BUDGET_EXHAUSTED')
+                return self.view(self._save(run))
+            phase = next(p for p in self.mission.snapshot(run['id'])['phases'] if p['phase_id'] == 'PUBLISH_RESULT')
+            if phase.get('result') is None:
+                # A process can die after saving the policy wait but before the mission
+                # journal commits WAITING. Only reconcile the existing attempt.
+                retained = {r['plan_id']: r for r in run.get('source_publication_receipts', [])}
+                plans = run.get('source_publication_plans') or []
+                if not plans or run['source_publication_wait']['candidate_digest'] != run['publication_candidate']['artifact_digest']:
+                    raise ConflictError('PROBLEM_PUBLICATION_WAIT_BINDING_CHANGED')
+                for ref in plans:
+                    observed = self.o.source.execution_readback(ref['plan_id'], ref['plan_digest'])
+                    receipt = retained.get(ref['plan_id'])
+                    if receipt is None:
+                        exact = observed['current_matches_before'] and not observed['runs'] and not observed['receipts']
+                    else:
+                        exact = (observed['current_matches_after'] and observed['receipts'] == [receipt]
+                                 and len(observed['runs']) == 1 and observed['runs'][0]['status'] == 'APPLIED'
+                                 and (not receipt.get('meta_sbom_digest') or receipt.get('meta_readback') == 'CONFIRMED'))
+                    if not exact:
+                        raise ConflictError('PROBLEM_PUBLICATION_WAIT_OUTCOME_REQUIRES_RECONCILIATION')
+                self.mission.reconcile_phase(run['id'], 'PUBLISH_RESULT', {
+                    'state': 'WAITING', 'reason': 'META_SBOM_OPERATOR_REVIEW', 'evidence': {'complete': False},
+                    'result': {'source_effect': run['source_effect'], 'operator_review': run['source_publication_wait']}}, 1)
+            self.mission.guard_continuation(run['id'], 'PUBLISH_RESULT')
+            outcome = self._publication_phase(run)
+            if outcome['state'] == 'PASS':
+                self.mission.reconcile_phase(run['id'], 'PUBLISH_RESULT', outcome, 1)
+                run.pop('source_publication_wait', None)
+                return self.view(self._reconcile_publication(run))
+            return self.view(self._load(run['id']))
 
     def _publish_sources(self, run):
         self._current(run)
@@ -4737,7 +4814,17 @@ class ProblemSolving:
             raise ConflictError('PROBLEM_DECLARED_OUTCOME_NOT_OBSERVED')
         candidate = run['publication_candidate']; artifact = run['artifacts'][candidate['artifact_id']]
         if digest(artifact) != candidate['artifact_digest']: raise ConflictError('PROBLEM_PUBLICATION_CANDIDATE_CHANGED')
-        checked = self.tools.run(run, {'capability': 'source.check', 'arguments': {'artifact_id': candidate['artifact_id']}})
+        if (run.get('last_review', {}).get('value', {}).get('verdict') != 'APPROVE' or
+                run['last_review'].get('candidate_digest') != candidate['artifact_digest']):
+            raise ConflictError('PROBLEM_PUBLICATION_REVIEW_CHANGED')
+        # A later operator resume can follow an independently confirmed earlier step.
+        # Source checks against old input bytes would reject those very postimages.
+        retained_plans = run.get('source_publication_plans')
+        if retained_plans and not run.get('source_publication_receipts'):
+            # Record drift against the outstanding mandate before any higher-level checker can stop early.
+            self.o.source.publication_preflight(retained_plans)
+        checked = candidate['checks'] if run.get('source_publication_receipts') else self.tools.run(
+            run, {'capability': 'source.check', 'arguments': {'artifact_id': candidate['artifact_id']}})
         if checked != candidate['checks']: raise ConflictError('PROBLEM_PUBLICATION_SOURCE_CHECKS_CHANGED')
         if any(c['status'] != 'PASS' for c in kernel.criteria_status(run)):
             raise ConflictError('PROBLEM_OPERATOR_CRITERIA_NOT_SATISFIED')
@@ -4767,21 +4854,57 @@ class ProblemSolving:
         # are current; files written earlier are not stale dependencies later.
         changed = {c['path'] for c in checked['changes']}
         dependencies = [{'path': p, 'sha256': pin} for p, pin in run.get('source_pins', {}).items() if p not in changed]
-        plans = []
-        creations = [{'path': c['path'], 'content': c['content']} for c in checked['changes'] if c['expected_sha256'] is None]
-        if creations: plans.extend(self.o.source.plan_create_texts(creations, dependencies=dependencies))
-        for change in checked['changes']:
-            if change['expected_sha256'] is not None:
-                plan = self.o.source.plan('replace_text', change['path'], change['expected_sha256'],
-                                          content=change['content'], dependencies=dependencies)
-                plans.append(plan)
-        run['source_publication_plans'] = plans
-        self._save(run)  # exact plans are durable before a possible effect
-        receipts = []
+        plans = run.get('source_publication_plans')
+        if not plans:
+            origin = {'kind': 'PROBLEM_PUBLICATION', 'run_id': run['id'],
+                      'mission_id': run['program']['mission_id'], 'binding_epoch': run['program']['epoch'],
+                      'candidate_artifact_id': candidate['artifact_id'], 'candidate_digest': candidate['artifact_digest'],
+                      'context_digest': run['context_digest']}
+            for field in ('conversation_id', 'lane', 'provider_session_ref'):
+                value = run.get(field) or run.get('context', {}).get(field) or run['program'].get('binding', {}).get(field)
+                if isinstance(value, str) and value:
+                    origin[field] = value
+            plans = []
+            creations = [{'path': c['path'], 'content': c['content']} for c in checked['changes'] if c['expected_sha256'] is None]
+            if creations:
+                plans.extend(self.o.source.plan_create_texts(creations, dependencies=dependencies, origin=origin))
+            for change in checked['changes']:
+                if change['expected_sha256'] is not None:
+                    plans.append(self.o.source.plan('replace_text', change['path'], change['expected_sha256'],
+                                                    content=change['content'], dependencies=dependencies, origin=origin))
+            run['source_publication_plans'] = plans
+            self._save(run)
+
+        receipts = list(run.get('source_publication_receipts', []))
+        completed = {r['plan_id'] for r in receipts}
+        for receipt in receipts:
+            observed = self.o.source.execution_readback(receipt['plan_id'], receipt['plan_digest'])
+            if (not observed['current_matches_after'] or not any(r == receipt for r in observed['receipts'])
+                    or any(r['kind'] == 'RESTORE' for r in observed['receipts'])):
+                raise ConflictError('PROBLEM_PUBLICATION_PREVIOUS_RECEIPT_CHANGED')
+        pending = [plan for plan in plans if plan['plan_id'] not in completed]
+        decisions = self.o.source.publication_preflight(pending)
+        if any(not row['allowed'] for row in decisions):
+            return self._wait_publication(run, decisions)
+        # After this marker a crash requires journal readback, never automatic replay.
+        run.pop('source_publication_wait', None)
+        run['state'] = 'FINISHING'
+        self._save(run)
         try:
-            for plan in plans:
-                receipt = self.o.source.execute(plan['plan_id'], plan['plan_digest'])
-                receipts.append(receipt); run['source_publication_receipts'] = deepcopy(receipts); self._save(run)
+            for plan in pending:
+                try:
+                    receipt = self.o.source.execute(plan['plan_id'], plan['plan_digest'])
+                except SourceMandateRequired:
+                    remaining = [p for p in plans if p['plan_id'] not in {r['plan_id'] for r in receipts}]
+                    return self._wait_publication(run, self.o.source.publication_preflight(remaining))
+                receipts.append(receipt)
+                run['source_publication_receipts'] = deepcopy(receipts)
+                self._save(run)
+                if receipt.get('meta_sbom_digest') and receipt.get('meta_readback') != 'CONFIRMED':
+                    run.update(state='OUTCOME_UNKNOWN', reason='META_SBOM_SOURCE_READBACK_UNCONFIRMED',
+                               source_effect='NEEDS_OPERATOR_READBACK')
+                    self._save(run)
+                    raise ConflictError('META_SBOM_SOURCE_READBACK_UNCONFIRMED')
             readback = []
             for change in checked['changes']:
                 actual = self.o.source.read(change['path'])
@@ -4797,6 +4920,8 @@ class ProblemSolving:
                 self._save(run)
             return result
         except BaseException:
+            if run.get('source_effect') == 'NEEDS_OPERATOR_READBACK':
+                raise
             if git_owner is not None:
                 current_review = git_owner.reconcile(git_review['id'])
                 if current_review.get('state') == 'MERGED':
@@ -4840,7 +4965,7 @@ class ProblemSolving:
                 return self.view(self._save(current))
         result = self.advance(body['id'], readback_only=True,exact_response_readback=True)
         from .problem_transport_wait import active as transport_wait
-        if not (transport_wait(result['run']) or {}).get('paused') and (result['run']['state'] not in kernel.TERMINAL | {'PREPARED', 'OUTCOME_UNKNOWN'}
+        if not (transport_wait(result['run']) or {}).get('paused') and (result['run']['state'] not in kernel.TERMINAL | {'PREPARED', 'OUTCOME_UNKNOWN', 'WAITING_META_SBOM'}
                 or self._automatic_readback(result['run'])): self._launch(body['id'])
         return result
 
@@ -4946,6 +5071,7 @@ class ProblemSolving:
         if operation == 'start': return self.start(body)
         if operation == 'readback': return self.readback(body)
         if operation == 'resume-transport':return self.resume_transport(body)
+        if operation == 'resume-publication':return self.resume_publication(body)
         if operation == 'cancel': return self.cancel(body)
         if operation == 'run': return self.get(body['id'])
         raise KeyError('PROBLEM_OPERATION_UNKNOWN')

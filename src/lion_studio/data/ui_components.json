@@ -3463,6 +3463,42 @@
       "instance_observation": "CLIENT_REPORTED_MOUNT_WITH_EXPIRY"
     },
     {
+      "component_id": "ui:deck.meta-sbom",
+      "definition_revision": 1,
+      "kind": "ui_component_definition",
+      "name": "META-SBOM",
+      "role": "Pokazuje wnioski o zmianę źródeł, decyzje operatora i wynik odczytu pliku.",
+      "boundary": "SECTION",
+      "parent_component_id": "ui:deck",
+      "selectors": [
+        "#cd-body[aria-labelledby=\"cd-tab-meta-sbom\"]"
+      ],
+      "anchor": null,
+      "navigation": {
+        "kind": "deck",
+        "tab": "meta-sbom"
+      },
+      "source_refs": [
+        {
+          "path": "src/lion_studio/web/meta-sbom.js",
+          "role": "implementation",
+          "anchor": "function createMetaSbomPanel"
+        },
+        {
+          "path": "src/lion_studio/server.py",
+          "role": "producer"
+        }
+      ],
+      "inputs": [
+        "Status wniosków i zdarzeń, jawna decyzja operatora"
+      ],
+      "outputs": [
+        "Generacja, manifest, dopuszczenie lub cofnięcie i stan odczytu pliku"
+      ],
+      "claims_basis": "SOURCE_DECLARATION_NOT_EXECUTION",
+      "instance_observation": "CLIENT_REPORTED_MOUNT_WITH_EXPIRY"
+    },
+    {
       "component_id": "ui:deck.fleet",
       "definition_revision": 2,
       "kind": "ui_component_definition",

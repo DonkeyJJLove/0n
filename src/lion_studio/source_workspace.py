@@ -30,6 +30,7 @@ import stat
 import threading
 import uuid
 
+from .meta_sbom import MetaSbom
 from .workspace_db import connect_workspace, database_path
 
 MAX_FILES = 128
@@ -49,6 +50,10 @@ class SourceError(ValueError):
 
 class SourceConflict(SourceError):
     """Pinned bytes, tree membership or a precondition changed."""
+
+
+class SourceMandateRequired(SourceConflict):
+    """The gate recorded a denial before the source writer started."""
 
 
 def _json(value):
@@ -212,6 +217,39 @@ def _syntax(text, path):
     return output
 
 
+@contextmanager
+def source_writer_lock(workspace, source_root):
+    """Serialize policy decisions and source effects without instantiating an effect owner."""
+    workspace = Path(workspace).resolve()
+    workspace.mkdir(parents=True, exist_ok=True)
+    key = (str(database_path(workspace)), str(Path(source_root).resolve()))
+    with LOCK_GUARD:
+        thread_lock = LOCKS.setdefault(key, threading.RLock())
+    with thread_lock:
+        path = workspace / '.source-provider.lock'
+        if path.is_symlink():
+            raise SourceError('SOURCE_LOCK_LINK')
+        with path.open('a+b') as handle:
+            if os.name == 'nt':
+                import msvcrt
+                handle.seek(0, 2)
+                if handle.tell() == 0:
+                    handle.write(b'0'); handle.flush()
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+                try:
+                    yield
+                finally:
+                    handle.seek(0); msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+                try:
+                    yield
+                finally:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
 class SourceWorkspace:
     def __init__(self, workspace, source_root):
         supplied = Path(source_root).absolute()
@@ -225,8 +263,7 @@ class SourceWorkspace:
         self.workspace = Path(workspace).resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.path = database_path(self.workspace)
-        with LOCK_GUARD:
-            self._thread_lock = LOCKS.setdefault((str(self.path), str(self.root)), threading.RLock())
+        self.meta_sbom = MetaSbom(self.workspace, self.root)
         with connect_workspace(self.workspace) as db:
             db.executescript('''
                 CREATE TABLE IF NOT EXISTS source_workspace_plans (
@@ -240,31 +277,8 @@ class SourceWorkspace:
         with self._lock():
             self._recover()
 
-    @contextmanager
     def _lock(self):
-        with self._thread_lock:
-            path = self.workspace / '.source-provider.lock'
-            if path.is_symlink():
-                raise SourceError('SOURCE_LOCK_LINK')
-            with path.open('a+b') as handle:
-                if os.name == 'nt':
-                    import msvcrt
-                    handle.seek(0, 2)
-                    if handle.tell() == 0:
-                        handle.write(b'0'); handle.flush()
-                    handle.seek(0)
-                    msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
-                    try:
-                        yield
-                    finally:
-                        handle.seek(0); msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-                else:
-                    import fcntl
-                    fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
-                    try:
-                        yield
-                    finally:
-                        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        return source_writer_lock(self.workspace, self.root)
 
     def _stamp(self):
         if _linked(self.root):
@@ -549,7 +563,7 @@ class SourceWorkspace:
         if symbol is not None and (not isinstance(symbol, dict) or set(symbol) != {'qualified_name', 'line'} or not isinstance(symbol.get('qualified_name'), str) or not symbol['qualified_name'] or type(symbol.get('line')) is not int or symbol['line'] < 1):
             raise SourceError('QUALIFIED_SYMBOL_AND_LINE_PIN_REQUIRED')
 
-    def plan(self, kind, path, expected_sha256, symbol=None, content=None, dependencies=None):
+    def plan(self, kind, path, expected_sha256, symbol=None, content=None, dependencies=None, *, origin=None):
         self._validate_symbol(symbol)
         if kind not in {'delete_file', 'delete_tree', 'delete_symbol', 'replace_text'}:
             raise SourceError('UNSUPPORTED_SOURCE_OPERATION')
@@ -633,12 +647,28 @@ class SourceWorkspace:
                   'diff_truncated': len('\n'.join(diff)) > 262144, 'removed_directories': [item['path'] for item in before['entries'] if item['kind'] == 'directory'], 'diagnostic': diagnostic},
                   'impact': self._impact(path, symbol), 'source_root': str(self.root), 'dependencies': dependencies}
         document = {**public, 'source_stamp': self._stamp(), 'before': before, 'after': after}
-        digest = _digest(document)
-        with connect_workspace(self.workspace) as db:
-            db.execute('INSERT INTO source_workspace_plans VALUES(?,?,?,?)', (plan_id, digest, _json(document), public['created_at']))
-        return {**public, 'plan_digest': digest}
+        return self._save_plan(document, origin)
+
+    def _save_plan(self, document, origin=None):
+        if origin is not None:
+            document['origin'] = deepcopy(origin)
+        fingerprint = _digest(document)
+        with self._lock():
+            self._assert_state(document, document['before'])
+            self._assert_dependencies(document)
+            with connect_workspace(self.workspace) as db:
+                db.execute('INSERT INTO source_workspace_plans VALUES(?,?,?,?)',
+                           (document['plan_id'], fingerprint, _json(document), document['created_at']))
+            item = self.meta_sbom.prepare(document, fingerprint, 'EXECUTE', document['before'], document['after'])
+        public = {k: v for k, v in document.items() if k not in {'source_stamp', 'before', 'after'}}
+        if item['protected']:
+            public['meta_sbom'] = item
+        return {**public, 'plan_digest': fingerprint}
 
     def plan_create_text(self, path, content, dependencies=None):
+        return self._save_plan(self._create_document(path, content, dependencies))
+
+    def _create_document(self, path, content, dependencies):
         """Plan an ABSENT text output through the existing journal/rollback.
 
         Creation is distinct from a missing input. The plan binds the first
@@ -687,14 +717,9 @@ class SourceWorkspace:
                   'diff_truncated': False, 'removed_directories': [], 'diagnostic': 'EXPLICIT_ABSENT_OUTPUT'},
                   'impact': {'qualification': 'NEW_OUTPUT;NO_EXISTING_SYMBOL_CLAIM'},
                   'source_root': str(self.root), 'dependencies': dependencies}
-        document = {**public, 'source_stamp': self._stamp(), 'before': before, 'after': after}
-        fingerprint = _digest(document)
-        with connect_workspace(self.workspace) as db:
-            db.execute('INSERT INTO source_workspace_plans VALUES(?,?,?,?)',
-                       (plan_id, fingerprint, _json(document), public['created_at']))
-        return {**public, 'plan_digest': fingerprint}
+        return {**public, 'source_stamp': self._stamp(), 'before': before, 'after': after}
 
-    def plan_create_texts(self, outputs, dependencies=None):
+    def plan_create_texts(self, outputs, dependencies=None, *, origin=None):
         """Group new siblings under their common absent ancestor atomically."""
         if type(outputs) is not list or not 1 <= len(outputs) <= 16:
             raise SourceError('CREATE_OUTPUT_COUNT')
@@ -705,15 +730,14 @@ class SourceWorkspace:
             folded = item['path'].casefold()
             if folded in seen: raise SourceError('CREATE_OUTPUT_PATH_COLLISION')
             seen.add(folded)
-            public = self.plan_create_text(item['path'], item['content'], dependencies)
-            doc, _ = self._load_plan(public['plan_id'], public['plan_digest'])
-            groups.setdefault(doc['path'], []).append((public, doc))
+            doc = self._create_document(item['path'], item['content'], dependencies)
+            groups.setdefault(doc['path'], []).append(doc)
         result = []
-        for anchor, items in groups.items():
+        for items in groups.values():
             if len(items) == 1:
-                result.append(items[0][0]); continue
-            document = deepcopy(items[0][1]); entries, contents = {}, {}
-            for _, item in items:
+                result.append(self._save_plan(items[0], origin)); continue
+            document = deepcopy(items[0]); entries, contents = {}, {}
+            for item in items:
                 for entry in item['after']['entries']:
                     key = entry['path'].casefold()
                     if key in entries and entries[key] != entry:
@@ -721,22 +745,17 @@ class SourceWorkspace:
                     entries[key] = entry
                 contents.update(item['after']['contents'])
             document['plan_id'] = 'source-plan-' + uuid.uuid4().hex
-            document['target_paths'] = [item['target_path'] for _, item in items]
+            document['target_paths'] = [item['target_path'] for item in items]
             document.pop('target_path', None)
             document['after']['entries'] = sorted(entries.values(), key=lambda e: tuple((p.casefold(), p) for p in e['path'].split('/')))
             document['after']['contents'] = contents
             total = sum(e.get('bytes', 0) for e in entries.values())
             total += sum(len(self._file(d['path'])) for d in document['dependencies'])
             if total > MAX_BYTES: raise SourceError('SOURCE_AND_DEPENDENCIES_BUDGET_EXCEEDED')
-            document['preview']['files'] = [row for _, item in items for row in item['preview']['files']]
-            diff = '\n'.join(item['preview']['diff'] for _, item in items)
+            document['preview']['files'] = [row for item in items for row in item['preview']['files']]
+            diff = '\n'.join(item['preview']['diff'] for item in items)
             document['preview'].update(diff=diff[:262144], diff_truncated=len(diff) > 262144)
-            fingerprint = _digest(document)
-            with connect_workspace(self.workspace) as db:
-                db.execute('INSERT INTO source_workspace_plans VALUES(?,?,?,?)',
-                    (document['plan_id'], fingerprint, _json(document), document['created_at']))
-            result.append({**{k: v for k, v in document.items() if k not in {'source_stamp', 'before', 'after'}},
-                           'plan_digest': fingerprint})
+            result.append(self._save_plan(document, origin))
         return result
 
     def _load_plan(self, plan_id, expected=None):
@@ -965,13 +984,20 @@ class SourceWorkspace:
         return sorted(set(conflicts))
 
     def _run(self, plan, digest, kind, original, intended, restored_receipt=None):
-        self._assert_state(plan, original)
-        if kind == 'EXECUTE':
-            self._assert_dependencies(plan)
+        item = self._prepare_effect(plan, digest, kind, original, intended, restored_receipt)
         run_id = 'source-run-' + uuid.uuid4().hex
         run = {'plan_id': plan['plan_id'], 'plan_digest': digest, 'source_root': str(self.root), 'kind': kind, 'restored_receipt': restored_receipt}
+        if item['protected']:
+            run['meta_sbom_digest'] = item['digest']
         with connect_workspace(self.workspace) as db:
-            db.execute('INSERT INTO source_workspace_runs VALUES(?,?,?,?,?,?)', (run_id, plan['plan_id'], kind, 'RUNNING', _json(run), _now()))
+            db.execute('BEGIN IMMEDIATE')
+            claim = self.meta_sbom.claim(db, item, run_id)
+            if claim['allowed']:
+                db.execute('INSERT INTO source_workspace_runs VALUES(?,?,?,?,?,?)',
+                           (run_id, plan['plan_id'], kind, 'RUNNING', _json(run), _now()))
+        if not claim['allowed']:
+            # The denied attempt commits independently. No file operation was started.
+            raise SourceMandateRequired(f"{claim['reason']}: {item['digest']}")
         self._active_run = run_id
         try:
             self._transition(plan, original, intended)
@@ -983,8 +1009,16 @@ class SourceWorkspace:
                        'created_at': _now(), 'readback': {'verified': True, 'qualification': 'AT_RECEIPT_TIME', 'state_digest': _digest(self._public_state(intended)), 'files': sum(item['kind'] == 'file' for item in intended['entries'])},
                        'trash_reference': 'sqlite:source_workspace_plans/' + plan['plan_id'], 'restored_receipt': restored_receipt,
                        'caller_rewrite': 'NONE', 'reindex_required': True}
-            receipt_digest = _digest(receipt)
+            if item['protected']:
+                receipt['meta_sbom_digest'] = item['digest']
             with connect_workspace(self.workspace) as db:
+                db.execute('BEGIN IMMEDIATE')
+                if item['protected']:
+                    witness = self.meta_sbom.finish(db, run_id, receipt['status'], receipt['receipt_id'])
+                    receipt['meta_readback'] = witness
+                    receipt['readback']['verified'] = witness == 'CONFIRMED'
+                    receipt['current_matches_recorded_postimage'] = witness == 'CONFIRMED'
+                receipt_digest = _digest(receipt)
                 db.execute('INSERT INTO source_workspace_receipts VALUES(?,?,?,?)', (receipt['receipt_id'], receipt_digest, _json(receipt), receipt['created_at']))
                 db.execute('UPDATE source_workspace_runs SET status=? WHERE id=?', (receipt['status'], run_id))
             return {**receipt, 'receipt_digest': receipt_digest}
@@ -995,7 +1029,10 @@ class SourceWorkspace:
                 run = json.loads(row[0])
             run.update(error=type(exc).__name__ + ': ' + str(exc), compensation_conflicts=conflicts)
             with connect_workspace(self.workspace) as db:
-                db.execute('UPDATE source_workspace_runs SET status=?,document=? WHERE id=?', ('NEEDS_REVIEW' if conflicts else 'COMPENSATED', _json(run), run_id))
+                state = 'NEEDS_REVIEW' if conflicts else 'COMPENSATED'
+                db.execute('UPDATE source_workspace_runs SET status=?,document=? WHERE id=?', (state, _json(run), run_id))
+                if item['protected']:
+                    self.meta_sbom.finish(db, run_id, state)
             raise SourceConflict('SOURCE_EFFECT_FAILED_' + ('NEEDS_REVIEW' if conflicts else 'COMPENSATED') + ': ' + str(exc)) from exc
         finally:
             self._active_run = None
@@ -1053,7 +1090,10 @@ class SourceWorkspace:
             conflicts = sorted(set(conflicts))
             run.update(recovered_at=_now(), compensation_conflicts=conflicts)
             with connect_workspace(self.workspace) as db:
-                db.execute('UPDATE source_workspace_runs SET status=?,document=? WHERE id=?', ('NEEDS_REVIEW' if conflicts else 'COMPENSATED', _json(run), row['id']))
+                state = 'NEEDS_REVIEW' if conflicts else 'COMPENSATED'
+                db.execute('UPDATE source_workspace_runs SET status=?,document=? WHERE id=?', (state, _json(run), row['id']))
+                if run.get('meta_sbom_digest'):
+                    self.meta_sbom.finish(db, row['id'], state)
 
     def execute(self, plan_id, plan_digest):
         with self._lock():
@@ -1070,8 +1110,42 @@ class SourceWorkspace:
                         current_matches = self._state(plan['path']) == self._public_state(plan['after'])
                     except (SourceError, OSError):
                         current_matches = False
+                    if item.get('meta_sbom_digest') and item.get('meta_readback') != 'CONFIRMED':
+                        current_matches = False
                     return {**item, 'receipt_digest': row['digest'], 'idempotent': True, 'current_matches_recorded_postimage': current_matches}
             return self._run(plan, digest, 'EXECUTE', plan['before'], plan['after'])
+
+    def _prepare_effect(self, plan, fingerprint, kind, before, after, restored_receipt=None):
+        item = self.meta_sbom.prepare(plan, fingerprint, kind, before, after, restored_receipt)
+        reason = 'TARGET_PREIMAGE_CHANGED'
+        try:
+            self._assert_state(plan, before)
+            if kind == 'EXECUTE':
+                reason = 'DEPENDENCY_CHANGED'
+                self._assert_dependencies(plan)
+        except (SourceError, OSError) as exc:
+            if item['protected']:
+                self.meta_sbom.reject_precondition(item, 'SOURCE_INPUT_UNREADABLE' if isinstance(exc, OSError) else reason)
+            raise
+        return item
+
+    def publication_preflight(self, refs, *, restoring=False):
+        """Check all exact source inputs and grants without claiming any."""
+        decisions = []
+        with self._lock():
+            for ref in refs:
+                if restoring:
+                    receipt = self._load_applied_receipt(ref['receipt_id'], ref['receipt_digest'])
+                    plan, fingerprint = self._load_plan(receipt['plan_id'], receipt['plan_digest'])
+                    item = self._prepare_effect(plan, fingerprint, 'RESTORE', plan['after'], plan['before'], receipt['receipt_id'])
+                else:
+                    plan, fingerprint = self._load_plan(ref['plan_id'], ref['plan_digest'])
+                    item = self._prepare_effect(plan, fingerprint, 'EXECUTE', plan['before'], plan['after'])
+                with connect_workspace(self.workspace) as db:
+                    decision = self.meta_sbom.preflight(db, item)
+                decisions.append({**decision, 'plan_id': plan['plan_id'], 'plan_digest': fingerprint,
+                                  'path': plan['path'], 'protected': item['protected']})
+        return decisions
 
     def execution_readback(self, plan_id, plan_digest):
         """Observe one exact plan without executing, recovering or restoring it."""
@@ -1093,19 +1167,24 @@ class SourceWorkspace:
                     'current_matches_after': current == self._public_state(plan['after']),
                     'qualification': 'EXACT_PLAN_OBSERVATION;NO_EXECUTE_RESTORE_OR_RECOVERY'}
 
+    def _load_applied_receipt(self, receipt_id, receipt_digest):
+        with connect_workspace(self.workspace) as db:
+            row = db.execute('SELECT * FROM source_workspace_receipts WHERE id=?', (receipt_id,)).fetchone()
+        if row is None:
+            raise SourceError('RECEIPT_NOT_FOUND')
+        receipt = json.loads(row['document'])
+        if receipt_digest != row['digest'] or _digest(receipt) != row['digest']:
+            raise SourceConflict('RECEIPT_PIN_CHANGED')
+        if receipt['kind'] != 'EXECUTE' or receipt['status'] != 'APPLIED':
+            raise SourceError('ONLY_APPLIED_SOURCE_EFFECT_CAN_BE_RESTORED')
+        return receipt
+
     def restore(self, receipt_id, receipt_digest):
         with self._lock():
             self._recover()
+            receipt = self._load_applied_receipt(receipt_id, receipt_digest)
             with connect_workspace(self.workspace) as db:
-                row = db.execute('SELECT * FROM source_workspace_receipts WHERE id=?', (receipt_id,)).fetchone()
                 previous = db.execute('SELECT * FROM source_workspace_receipts ORDER BY created_at').fetchall()
-            if row is None:
-                raise SourceError('RECEIPT_NOT_FOUND')
-            receipt = json.loads(row['document'])
-            if receipt_digest != row['digest'] or _digest(receipt) != row['digest']:
-                raise SourceConflict('RECEIPT_PIN_CHANGED')
-            if receipt['kind'] != 'EXECUTE' or receipt['status'] != 'APPLIED':
-                raise SourceError('ONLY_APPLIED_SOURCE_EFFECT_CAN_BE_RESTORED')
             for item in previous:
                 value = json.loads(item['document'])
                 if value.get('restored_receipt') == receipt_id:
@@ -1115,6 +1194,8 @@ class SourceWorkspace:
                     try:
                         current_matches = self._state(plan['path']) == self._public_state(plan['before'])
                     except (SourceError, OSError):
+                        current_matches = False
+                    if value.get('meta_sbom_digest') and value.get('meta_readback') != 'CONFIRMED':
                         current_matches = False
                     return {**value, 'receipt_digest': item['digest'], 'idempotent': True, 'current_matches_recorded_postimage': current_matches}
             plan, digest = self._load_plan(receipt['plan_id'], receipt['plan_digest'])
@@ -1170,6 +1251,8 @@ class SourceWorkspace:
     def dispatch(self, operation, args=None):
         if not isinstance(args or {}, dict):
             raise SourceError('SOURCE_ARGUMENTS_MUST_BE_OBJECT')
+        if 'origin' in (args or {}):
+            raise SourceError('SOURCE_ORIGIN_IS_OWNER_SUPPLIED')
         method = {'info': self.info, 'roots': self.roots, 'list': self.list, 'read': self.read, 'analyze': self.analyze,
                   'plan': self.plan, 'execute': self.execute, 'restore': self.restore, 'plans': self.plans, 'receipts': self.receipts}.get(operation)
         if method is None:

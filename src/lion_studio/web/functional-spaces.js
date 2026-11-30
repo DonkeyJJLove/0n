@@ -547,6 +547,11 @@ function renderChanges() {
     el('h3', {}, 'Zapisane pakiety'), ...(state.changes || []).map(bundle => button(`${bundle.title || bundle.id} · ${bundle.status} · r${bundle.revision}`, async () => { state.bundle = (await api('changes.get', {id: bundle.id})).bundle; renderChanges(); }, {'data-fs-bundle': bundle.id, class: 'fs-search-result'})));
   const bundle = state.bundle; if (!bundle) return;
   host.append(el('section', {class: 'fs-card'}, el('h3', {}, `${bundle.title || 'Pakiet'} · ${bundle.status}`), note(`${bundle.id} · r${bundle.revision} · ${bundle.atomicity || 'kolejne plany właściciela'}`),
+    ...(bundle.meta_sbom_wait ? [
+      el('h4', {}, 'Pakiet czeka na decyzję META-SBOM'),
+      note('Sprawdź skróty w Autonomy → META-SBOM. Po dopuszczeniu wszystkich wymaganych wniosków uruchom ponownie tę samą operację pakietu.'),
+      ...(bundle.meta_sbom_wait.plans || []).map(item => el('p', {}, item.path, el('br', {}), el('code', {}, item.digest)))
+    ] : []),
     ...(bundle.steps || []).map(step => json(step.path, {artifact_id: step.artifact_id, expected_sha256: step.expected_sha256, plan_id: step.plan_id, plan_digest: step.plan_digest, preview: step.preview}, true)),
     row(button('Wykonaj dokładnie ten pakiet', () => bundleAction('execute'), {id: 'fs-execute-changes', class: 'primary', disabled: state.changeDirty || !['PLANNED', 'PARTIAL'].includes(bundle.status)}),
       button('Przywróć zmienione pliki', () => bundleAction('restore'), {id: 'fs-restore-changes', disabled: !['APPLIED', 'PARTIAL', 'RESTORE_PARTIAL'].includes(bundle.status) || !bundle.receipts?.length}),

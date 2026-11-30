@@ -20,6 +20,7 @@ Invoke-RestMethod "$studio/api/registry/workspace" | Select-Object root, databas
 | Komunikacja | `GET /api/devices/invocation`, `GET /api/devices/timeline` | Stan wywołania o danym `id` i lista wywołań dla `session_id`. |
 | Runtime | `GET /api/services/status`, `GET /api/canonical/status` | Obserwacja usług, bramki i wymagań sesji. Nasłuch TCP, zdrowie HTTP i ukończone wywołanie modelu odpowiadają na trzy osobne pytania. |
 | Rozwój i Help | `GET /api/development/problem/control`, `GET /api/help/history` | Stan wskazanej misji i jej kontynuacji lub historia opisu wskazanego podmiotu. |
+| META-SBOM R1 | `GET /api/meta-sbom/status`, `POST /api/meta-sbom/control` | Odczyt chronionego zakresu, decyzje dla generacji i wyniki porównania plików. Obie trasy wymagają tokenu Studio. Decyzja w przeglądarce wymaga również jednorazowego kodu operatora. [Procedura](META-SBOM.md) |
 | Ślad i diagnostyka | `GET /api/debug/status`, `GET /api/debug/events` | Bieżąca konfiguracja rejestratora i zdarzenia wybranego komponentu. Interfejs debug stosuje kontrolę tokenu. |
 
 ### Jak czytać indeks

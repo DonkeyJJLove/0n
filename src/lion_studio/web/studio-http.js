@@ -9,7 +9,8 @@ export class StudioRequestError extends Error {
 export function createStudioApi({getToken=()=>'',setToken=()=>{},
   fetchImpl=(...args)=>globalThis.fetch(...args),readTimeoutMs=30000,writeTimeoutMs=360000}={}) {
   let refreshing=null;
-  async function once(path,body,token) {
+  const metaStatus=path=>typeof path==='string' && path.split('?',1)[0]==='/api/meta-sbom/status';
+  async function once(path,body,token,metaOperatorKey) {
     const write=body!==undefined,controller=new AbortController();let timer;
     const unavailable=(code)=>new StudioRequestError(write?
       'Brak potwierdzenia operacji Studio. Sprawdź jej stan przed ponowieniem.':
@@ -17,8 +18,15 @@ export function createStudioApi({getToken=()=>'',setToken=()=>{},
     try {
       // The deadline includes reading the response body, not only its headers.
       return await Promise.race([(async()=>{
+        const headers=write?{'Content-Type':'application/json','X-Lion-Token':token}:{};
+        if(!write && metaStatus(path)) headers['X-Lion-Token']=token;
+        if(metaOperatorKey!==undefined){
+          if(!write||path!=='/api/meta-sbom/control')throw new StudioRequestError(
+            'Niewłaściwa trasa dla decyzji operatora.','STUDIO_OPERATOR_ROUTE_REJECTED');
+          headers['X-Lion-Meta-Operator']=metaOperatorKey;
+        }
         const response=await fetchImpl(path,{method:write?'POST':'GET',signal:controller.signal,
-          headers:write?{'Content-Type':'application/json','X-Lion-Token':token}:{},
+          ...(metaOperatorKey===undefined && !metaStatus(path)?{}:{redirect:'error'}),headers,
           body:write?JSON.stringify(body):undefined});
         let data;
         try{data=await response.json();}
@@ -44,14 +52,14 @@ export function createStudioApi({getToken=()=>'',setToken=()=>{},
     })().finally(()=>{refreshing=null;});
     return refreshing;
   }
-  return async function api(path,body) {
+  return async function api(path,body,{metaOperatorKey}={}) {
     const token=getToken();
-    try{return await once(path,body,token);}
+    try{return await once(path,body,token,metaOperatorKey);}
     catch(error){
       // This exact 403 is produced before the Studio mutation handler runs.
       // Renew only the session credential; retain the caller's project/draft
       // and require an explicit new action rather than replaying the POST.
-      if(body!==undefined&&error.status===403&&error.message==='Brak tokenu sesji. Odśwież Studio.') {
+      if((body!==undefined||metaStatus(path))&&error.status===403&&error.message==='Brak tokenu sesji. Odśwież Studio.') {
         try{if(getToken()===token)await refreshSession();}
         catch(refreshError){throw new StudioRequestError(
           'Sesja Studio wygasła. Sprawdź połączenie i odśwież stronę po zachowaniu swoich zmian.',

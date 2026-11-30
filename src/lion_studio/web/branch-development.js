@@ -229,6 +229,7 @@ export function createBranchClient(api) {
     getProblem(id) {return api('/api/development/problem/run?id='+encodeURIComponent(id)).then(unwrap);},
     listProblems(reference) {return api('/api/development/problem/runs'+(reference?'?ref='+encodeURIComponent(JSON.stringify(reference)):''));},
     readProblem(id) {return api('/api/development/problem/readback',{id}).then(unwrap);},
+    resumeProblemPublication(run) {return api('/api/development/problem/resume-publication',{id:run.id,expected_digest:run.digest}).then(unwrap);},
     resumeProblemTransport(run) {const wait=run.execution_status?.wait;return api('/api/development/problem/resume-transport',{id:run.id,call_id:run.active_call,wait_token:wait?.token}).then(unwrap);},
     cancelProblem(run) {return api('/api/development/problem/cancel',{id:run.id,expected_revision:run.revision,close_waiting:true}).then(unwrap);},
     prepare({id, description, context, execution_mode, budget, source_selection, predecessor_id, planning_strategy}) {
