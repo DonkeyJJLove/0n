@@ -83,6 +83,16 @@ function connectionRefusalText(run) {
   return text;
 }
 
+function adapterConflictText(reason,run={}) {
+  if(reason==='PROBLEM_ADAPTER_PROCESS_RESTART_REQUIRED')
+    return 'Przygotowanie zablokowane. Wersja adaptera w tym procesie Studio nie odpowiada plikom na dysku. Po uzgodnieniu trwających operacji uruchom ponownie proces Studio i wybierz „Przygotuj program”.';
+  if(reason!=='PROBLEM_ADAPTER_CONTRACT_CHANGED')return null;
+  const message='Misja korzysta z wcześniejszej wersji adaptera. Kod adaptera zmienił się na dysku. ';
+  if(run.active_call)return message+'Odczytaj wyłącznie zapisane wywołanie przez „Odczytaj wywołanie”.';
+  if(run.source_publication_plans?.length)return message+'Uzgodnij wynik zapisanej publikacji przez „Odczytaj wywołanie”.';
+  return message+'W tej misji nie ma operacji w toku. Po zakończeniu innych operacji uruchom ponownie proces Studio, wybierz „Nowe zadanie” i „Przygotuj program”. Historia misji pozostaje dostępna.';
+}
+
 export function problemExecution(run={}) {
   if(run.state==='WAITING_META_SBOM')return {
     stopped:true,contextBlocked:false,waiting:false,transportWaiting:false,
@@ -133,7 +143,7 @@ export function problemExecution(run={}) {
     PROBLEM_GLOBAL_TIME_BUDGET_EXHAUSTED:'Upłynął czas całej misji.'};
   const connectionBlocked=run.state==='DEFERRED'&&reason==='PROVIDER_CONNECTION_BLOCKED';
   return {stopped,contextBlocked,connectionBlocked,waiting:!stopped&&Boolean(run.active_call)&&!transportWait,transportWaiting:Boolean(transportWait),
-    text:(contextBlocked?'Misja wstrzymana · konflikt kontekstu. Brak operacji w toku.':run.execution_status?.exact_readback_only?'Odczytywanie wyniku tej samej wysyłki':waitingText||captions[run.state]||run.state||'Program nie został przygotowany')+
+    text:(adapterConflictText(reason,run)||(contextBlocked?'Misja wstrzymana · konflikt kontekstu. Brak operacji w toku.':run.execution_status?.exact_readback_only?'Odczytywanie wyniku tej samej wysyłki':waitingText||captions[run.state]||run.state||'Program nie został przygotowany'))+
       (run.state==='DEFERRED'?` ${Number.isSafeInteger(run.step)?'· krok '+run.step+'. ':''}${connectionBlocked?connectionRefusalText(run):explanations[reason]||'Szczegóły przeszkody są zapisane poniżej.'} Brak wykonywanej operacji.`:''),
     reason,obstacles:run.execution_status?.last_obstacles||[]};
 }
@@ -471,7 +481,7 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
   if(typeof window!=='undefined'&&window.document)import('./renderer.js').then(module=>{if(!destroyed){geometry=module.GEOMETRY;drawScene();}})
     .catch(()=>{if(!destroyed)scene.setAttribute('aria-label','Geometria modelera niedostępna; stan ról pozostaje w dzienniku.');});
   async function act(fn,label='Operacja w toku'){if(busy||destroyed)return;busy=true;busyLabel=label==='Przygotuj program'?'Przygotowywanie programu…':label+'…';updateControls();try{await fn();}
-    catch(error){if(!destroyed)say(error.message||String(error),true);}finally{busy=false;busyLabel='';if(!destroyed)updateControls();}}
+    catch(error){if(!destroyed)say(adapterConflictText(error.message,state.run||{})||error.message||String(error),true);}finally{busy=false;busyLabel='';if(!destroyed)updateControls();}}
   async function refreshControl(){
     if(!state.run||typeof client.problemControl!=='function')throw Error('Najpierw wybierz zapisaną misję.');
     const id=state.run.id,sequence=++controlSequence;controlStatus.textContent='Sprawdzanie stanu, przypięć i możliwości kontynuacji…';

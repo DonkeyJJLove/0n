@@ -54,6 +54,31 @@ async function exercise({fs,path,vm,assert,root,document,body,Element}) {
   const beforeOpen=requests.length;await link.click();await settle();assert(panel.open);assert.equal(document.activeElement,panel.querySelector('summary'));
   assert.deepEqual(requests.slice(beforeOpen),['/api/canonical/status','/api/runtime/status']);assert(panel.textContent.includes('SaaS: gotowy'));
   assert(status.textContent.includes('była niedostępna'));assert.equal(before,source());assert.equal(prepares,1);operator.destroy();
+  const staleAdapter={state:'OUTCOME_UNKNOWN',reason:'PROBLEM_ADAPTER_CONTRACT_CHANGED'};
+  const idle=ctx.problemExecution(staleAdapter);
+  assert(idle.contextBlocked);
+  for(const detail of ['wcześniejszej wersji','na dysku','ponownie proces Studio','Nowe zadanie','Przygotuj program'])
+    assert(idle.text.includes(detail));
+  const pending=ctx.problemExecution({...staleAdapter,active_call:'sent-once',execution_status:{exact_readback_only:true}});
+  assert(!pending.contextBlocked);
+  assert(pending.text.includes('Odczytaj wywołanie'));
+  assert(!pending.text.includes('uruchom ponownie'));
+  const publication=ctx.problemExecution({...staleAdapter,source_publication_plans:['existing-plan']});
+  assert(!publication.contextBlocked);
+  assert(publication.text.includes('zapisanej publikacji'));
+
+  const blockedHost=new Element('section');
+  body.append(blockedHost);
+  let attempts=0;
+  const blockedClient={...client,async prepareProblem(){attempts++;throw Error('PROBLEM_ADAPTER_PROCESS_RESTART_REQUIRED');}};
+  const blocked=ctx.mountProblemSolving({host:blockedHost,context:{subject:{ref:{kind:'SOURCE_FILE',id:'other.py'}}},client:blockedClient,initialGoal:'Sprawdź wersję'});
+  await settle();
+  await blockedHost.querySelector('#ps-prepare').click();
+  await settle();
+  const message=blockedHost.querySelector('.ps-status').textContent;
+  assert.equal(attempts,1);
+  assert(message.includes('procesie Studio')&&message.includes('na dysku')&&message.includes('Przygotuj program'));
+  blocked.destroy();
 }
 const setup=harness.slice(0,harness.indexOf('const catalog='));
 Function('require','__dirname','exercise',setup+'\nasync function settle(){for(let i=0;i<60;i++)await Promise.resolve();}\nexercise({fs,path,vm,assert,root,document,body,Element}).catch(e=>{console.error(e);process.exitCode=1;});')(require,__dirname,exercise);

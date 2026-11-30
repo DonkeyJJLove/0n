@@ -16,6 +16,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit, unquote
 
+# Pin Tiger sources before loading owners shared with its lazy mission service.
+from . import problem_adapter_contract
 from . import model, seeds
 from .deployment_bindings import binding
 from .importers import scan_sources, materialize

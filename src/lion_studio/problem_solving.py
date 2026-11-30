@@ -16,6 +16,7 @@ from threading import Thread, Event
 import time
 from uuid import uuid4
 
+from . import problem_adapter_contract
 from . import problem_kernel as kernel
 from .problem_tools import ProblemTools, catalog, path, PURE
 from .cognitive_prompt import cognitive_prompt
@@ -336,23 +337,16 @@ def unwrap(value):
     return value
 
 
-def adapter_digest():
-    base = Path(__file__).parent
-    files = ('problem_kernel.py', 'problem_tools.py', 'problem_solving.py', 'problem_provider_availability.py', 'problem_check_configuration.py', 'problem_context.py', 'problem_worker.py', 'problem_review.py', 'problem_review_content.py', 'problem_host_protocol.py',
-        'workspace_contracts.py','data/workspace_contracts.json','artifact_analysis.py','data/analysis_profiles.json','problem_analysis.py','problem_delivery.py','problem_selection.py','problem_retention.py','problem_perception.py', 'development_git.py', 'development_history.py', 'problem_ranges.py', 'problem_recovery.py', 'problem_workspace.py', 'problem_spans.py', 'problem_agenda.py', 'problem_knowledge.py', 'problem_plan.py', 'problem_reconnaissance.py', 'problem_intake.py', 'problem_decision.py', 'problem_deferral_view.py', 'problem_execution_view.py', 'problem_input_view.py', 'problem_input_limits.py', 'problem_prompt_view.py', 'problem_source_navigation.py', 'problem_cognitive_material.py', 'problem_verification_view.py', 'problem_plan_review.py', 'problem_plan_revision.py', 'problem_declared_work.py', 'problem_generation.py', 'problem_work_review.py',
-             'source_patch_contract.py', 'source_anchor_encoding.py',
-        'problem_semantics.py', 'problem_journal.py', 'problem_verifiers.py', 'problem_python_verification.py', 'problem_python_modules.py', 'problem_ui_verification.py', 'runtime_bridge.py', 'local_model_capacity.py', 'local_cognitive_capacity.py', 'source_workspace.py', 'help_mission.py', 'cognitive_prompt.py','canonical_saas.py','communication_hub.py',
-             'development_behavior.py', 'development_behavior_legacy.py', 'development_cad_verification.py',
-        'problem_role_context.py', 'problem_saas_context.py', 'problem_saas_roles.py', 'problem_cognitive_workspace.py', 'problem_cognitive_progress.py', 'problem_plan_knowledge.py', 'problem_plan_acquisition.py', 'problem_coordination_feedback.py', 'problem_provider_strategy.py','problem_transport_wait.py','problem_control_progress.py','problem_component_context.py', 'data/cad-verification-main.cjs', 'data/cad-verification-fixture.js',
-        'data/declarative-ui-main.cjs','data/declarative-ui-observer.js','data/declarative-ui-guardian.py','owned_runtime.py',
-             '_vendor/lion_canonical/mission_intent.py', '_vendor/lion_canonical/query_plan.py',
-             '_vendor/lion_canonical/rag_context_envelope.py', '_vendor/lion_canonical/semantic_scaffold.py')
-    files+=('problem_construction_context.py','problem_context_json.py','problem_worker_handoff.py','problem_worker_repair.py','problem_plan_feedback.py','problem_retirement.py','problem_provider_progress.py',
-        'source_structure.py','data/source-structure-js.cjs','_vendor/acorn/acorn.cjs','_vendor/acorn/LICENSE','_vendor/acorn/PROVENANCE.json')
-    files+=('problem_plan_context.py','problem_resource_input.py','resource_transport.py','source_resources.py',
-        'problem_control.py','problem_logics.py')
-    return digest({'catalog': catalog(), 'source_sha256': {
-        name: sha256((base / name).read_bytes()).hexdigest() for name in files}})
+def adapter_digest(*, on_process_drift=None):
+    try:
+        sources = problem_adapter_contract.source_hashes()
+    except OSError as exc:
+        if on_process_drift:
+            raise ConflictError(on_process_drift) from exc
+        raise
+    if on_process_drift and sources != problem_adapter_contract.PROCESS_SOURCES:
+        raise ConflictError(on_process_drift)
+    return digest({'catalog': catalog(), 'source_sha256': sources})
 
 
 def program_input_digest(run):
@@ -1347,13 +1341,14 @@ class ProblemSolving:
             if old:
                 if old['payload']['request_digest'] != request: raise ConflictError('PROBLEM_ID_REUSED')
                 return self.view(old)
+            current_adapter = adapter_digest(on_process_drift='PROBLEM_ADAPTER_PROCESS_RESTART_REQUIRED')
             run = kernel.create(identifier, goal, context, catalog(analysis=body.get('delivery_mode')=='ANALYSIS'), limits=limits, criteria=body.get('criteria'))
             binding = unwrap(self.o.invoke('runtime.binding', {}))
             run.update(source_root_binding=digest(str(self.o.root)), reference=deepcopy(body.get('ref')),
                        local_runtime_binding={k: binding.get(k) for k in ('binding_digest', 'local_model_url')},
                        request_digest=request, coordinator=provider, review_provider=reviewer, publish_sources=body.get('publish_sources', True),
                        calls=[], active_call=None, created_at=now(), updated_at=now(), events=[], acceptance_policy=acceptance,
-                       adapter_contract_digest=adapter_digest(), model_policy='ROLE_SELECTED_PER_INVOCATION;SHARED_ANCESTRY_EXPLICIT',
+                       adapter_contract_digest=current_adapter, model_policy='ROLE_SELECTED_PER_INVOCATION;SHARED_ANCESTRY_EXPLICIT',
                        publication=None, source_pins={},
                        source_workflow={'policy': problem_workspace.POLICY, 'artifact_id': None})
             if context.get('construction_contract'):
@@ -1425,7 +1420,9 @@ class ProblemSolving:
         self.o.observations.event(run['id'], ['tiger', len(run['events'])], 'TIGER', message, data=data)
 
     def _current(self, run):
-        if run['adapter_contract_digest'] != adapter_digest(): raise ConflictError('PROBLEM_ADAPTER_CONTRACT_CHANGED')
+        reason = 'PROBLEM_ADAPTER_CONTRACT_CHANGED'
+        if run['adapter_contract_digest'] != adapter_digest(on_process_drift=reason):
+            raise ConflictError(reason)
         if (run['context_digest'] != digest(run['context'])
                 or run['program']['binding']['context_digest'] != run['context_digest']
                 or run['program']['binding']['criteria_digest'] != program_input_digest(run)):
