@@ -25,7 +25,7 @@ from .catalog_store import CatalogStore
 from .workspace_db import WorkspaceMigrationError
 from .functional_operations import R15_OPERATIONS
 
-VERSION = "16.9.68-rc3"
+VERSION = "16.9.69-rc1"
 CANONICAL_STARTUP_WAIT_SECONDS = 300
 ROOT = Path(__file__).resolve().parents[2]
 from .workspace_contracts import static_web_directory
@@ -1296,12 +1296,16 @@ def main(argv=None):
             server.diagnostics.exception('local_model',error)
     if not options.no_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+    close_server = server.server_close
+    if sys.platform == "win32":
+        from .studio_lifecycle import register_desktop_shutdown
+        close_server = register_desktop_shutdown(server)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         _safe_console("\nZamykam Studio.")
     finally:
-        server.server_close()
+        close_server()
 
 
 if __name__ == "__main__":

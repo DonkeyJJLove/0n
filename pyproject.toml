@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lion-polyhedral-studio"
-version = "0.16.9.post52"
+version = "0.16.9.post53"
 description = "3D mosaic architecture studio with indexed sources and independent LION runtime adapters"
 requires-python = ">=3.11"
 dependencies = []

@@ -2,6 +2,8 @@
 
 ## Sprawdzenie działającego Studio
 
+Jeśli używasz ikony obok zegara, stan i polecenia dla swojej instancji znajdziesz w [instrukcji zasobnika Windows](ZASOBNIK-WINDOWS.md).
+
 Poniższe polecenia w PowerShellu odczytują adres lokalny. Pierwsze potwierdza odpowiedź serwera. Drugie wskazuje katalog źródeł i bazę obsługiwaną przez tę instancję. Trzecie pokazuje stan połączenia SaaS. Kontrolę wykonaj na komputerze, na którym pracuje Studio.
 
 ```powershell

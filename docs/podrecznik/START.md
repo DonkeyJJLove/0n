@@ -60,7 +60,7 @@ Równoważnym polem w pliku JSON jest `repositories_root`. Pozostałe pola to `p
 
 ## Co oznaczają numery wersji
 
-W wydaniu META-SBOM R1 `GET /api/health` zwraca wersję serwera `16.9.68-rc3`. W `pyproject.toml` widnieje osobna wersja dystrybucji Pythona `0.16.9.post52`. Numer poprawki stanowiska i numer ze starszej instrukcji instalacyjnej także mają własny zakres. W zgłoszeniu podaj wynik lokalnego `/api/health`, rewizję Git, polecenie startu, port i używany katalog danych.
+W wydaniu META-SBOM R1 `GET /api/health` zwraca wersję serwera `16.9.69-rc1`. W `pyproject.toml` widnieje osobna wersja dystrybucji Pythona `0.16.9.post53`. Numer poprawki stanowiska i numer ze starszej instrukcji instalacyjnej także mają własny zakres. W zgłoszeniu podaj wynik lokalnego `/api/health`, rewizję Git, polecenie startu, port i używany katalog danych.
 
 Źródła instrukcji: [launcher](../../run_studio.py), [konfiguracja pakietu](../../pyproject.toml), [skrypt PowerShell](../../START_0N.ps1), [serwer i parser opcji](../../src/lion_studio/server.py).
 

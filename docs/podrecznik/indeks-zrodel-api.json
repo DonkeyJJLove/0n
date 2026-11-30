@@ -5,8 +5,8 @@
     "src/lion_polyhedral",
     "tools"
   ],
-  "count": 418,
-  "python": 281,
+  "count": 421,
+  "python": 284,
   "parse_errors": 0,
   "routes": 314,
   "verbs": {
@@ -29,7 +29,7 @@
     {
       "path": "pyproject.toml",
       "bytes": 1334,
-      "sha256": "fa9fc27fa8a5c91f209bc873553e6fbeeaa11e03ae14c84b25994ab0042e39d7"
+      "sha256": "448661817b03ec7bf4059511fbfb503f663dc61e1eefd2d41b686719f2a187bd"
     },
     {
       "path": "r24_conversations.py",
@@ -2773,8 +2773,8 @@
     },
     {
       "path": "src/lion_studio/server.py",
-      "bytes": 81433,
-      "sha256": "fff376d1abdbe8113191bfea0046b03b10bb8f8c457fcae3cc5fcd950bd00418",
+      "bytes": 81618,
+      "sha256": "af5b68f2ddeb060e64723c52472bda5791aa341660de661e832b40494a0e97ba",
       "classes": [
         "ValidationFailure",
         "StudioHTTPServer",
@@ -2921,6 +2921,33 @@
       ],
       "module_functions": [
         "semantic_frame"
+      ]
+    },
+    {
+      "path": "src/lion_studio/studio_lifecycle.py",
+      "bytes": 13859,
+      "sha256": "ebd40aacf56c2a75a4d7b1d4bf33ebe1c55a76a097324a63d5c70e7f50cc9e00",
+      "classes": [
+        "Scope",
+        "ControlRegistration"
+      ],
+      "module_functions": [
+        "register_desktop_shutdown",
+        "cli"
+      ]
+    },
+    {
+      "path": "src/lion_studio/studio_process_identity.py",
+      "bytes": 8097,
+      "sha256": "918f564a39718f6dc1e8b7052864e894dd675c98973224c0708885cb56d01cc0",
+      "classes": [
+        "SecurityAttributes"
+      ],
+      "module_functions": [
+        "process_identity",
+        "private_directory",
+        "local_listeners",
+        "owns_listener"
       ]
     },
     {
@@ -3283,6 +3310,16 @@
       "path": "src/lion_studio/web/workspace-shell.js",
       "bytes": 7821,
       "sha256": "80c69a10a66559aede7886a33bbb02cbf57bd2d53a79b067a1542e68a2465a9b"
+    },
+    {
+      "path": "src/lion_studio/windows_task_control.py",
+      "bytes": 18609,
+      "sha256": "6f663d18649d6bfe7317e5a6841a62d02c70f4eab65a383cffe073d390b0f592",
+      "classes": [],
+      "module_functions": [
+        "inspect_task",
+        "operate_task"
+      ]
     },
     {
       "path": "src/lion_studio/workspace_contracts.py",
