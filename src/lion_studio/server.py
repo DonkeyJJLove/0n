@@ -661,10 +661,11 @@ class SupervisedStudioServer(StudioHTTPServer):
         try:
             from .supervision import Supervisor
             from .supervision_agent import analyze_local
-            from .supervision_probes import build_probes
+            from .supervision_probes import build_probes, SAAS_READBACK_WAIT_SECONDS
             probes = build_probes(self)
             self.supervision = Supervisor(self.self_workspace.root, self.store.workspace, probes,
-                                          analyze=lambda report: analyze_local(self, report))
+                                          analyze=lambda report: analyze_local(self, report),
+                                          probe_timeouts={'saas_e2e': SAAS_READBACK_WAIT_SECONDS + 45})
             self.admission = Admission(self, self.supervision, probes['saas_e2e'])
         except BaseException:
             self.server_close()

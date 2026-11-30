@@ -55,13 +55,16 @@ def checked(value):
 
 
 class Supervisor:
-    def __init__(self, root, workspace, probes, analyze=None, *, probe_timeout=45, analysis_timeout=45):
+    def __init__(self, root, workspace, probes, analyze=None, *, probe_timeout=45, analysis_timeout=45, probe_timeouts=None):
         self.directory = Path(workspace) / 'logs' / 'supervision'
         self.probes = dict(probes)
         if len(self.probes) > 128 or any(not COMPONENT_ID.fullmatch(key) or not callable(fn)
                                          for key, fn in self.probes.items()):
             raise ValueError('SUPERVISION_INVALID_COMPONENTS')
-        if any(not math.isfinite(t) or t <= 0 for t in (probe_timeout, analysis_timeout)):
+        self.probe_timeouts = dict(probe_timeouts or {})
+        if self.probe_timeouts.keys() - self.probes.keys():
+            raise ValueError('SUPERVISION_UNKNOWN_TIMEOUT_COMPONENT')
+        if any(not math.isfinite(t) or t <= 0 for t in (probe_timeout, analysis_timeout, *self.probe_timeouts.values())):
             raise ValueError('SUPERVISION_INVALID_DEADLINE')
         self.analyze = analyze
         self.probe_timeout = probe_timeout
@@ -196,7 +199,7 @@ class Supervisor:
                     with self.lock:
                         component.update(outcome('RUNNING', 'Test trwa.'))
                     begin = monotonic()
-                    result = self._call(key, self.probes[key], self.probe_timeout)
+                    result = self._call(key, self.probes[key], self.probe_timeouts.get(key, self.probe_timeout))
                     result['duration_ms'] = round((monotonic() - begin) * 1000)
                     record('COMPONENT_FINISHED', component={'id': key, **result})
                     with self.lock:

@@ -36,7 +36,7 @@ Przy niedostępnym LOCAL dziennik zachowuje pomiary pozostałych elementów. Wyn
 | Most SaaS | Czy właściciel mostu potwierdza gotowość transportu. |
 | SaaS E2E | Czy syntetyczna wiadomość przeszła przez połączenie SaaS i została odczytana z odpowiedzią w prawidłowej rozmowie. |
 
-Przy ustawieniach domyślnych pierwszy rozruch wymaga decyzji o wysłaniu diagnostycznej wiadomości do SaaS. Wybierz **Wyślij próbę do SaaS i powtórz testy**, aby dokończyć kwalifikację w nowym przebiegu. Jeśli kolejne starty mają w pełni samodzielnie sprawdzać połączenie, włącz **Testuj SaaS E2E przy każdym starcie**. Studio zapisuje tę zgodę w `supervision-preferences.json` w katalogu danych. Zgoda obejmuje syntetyczną próbę E2E. Wyłączenie opcji przywraca ręczne uruchamianie tej wysyłki. Szczegóły powrotu odpowiedzi odczytasz w wierszu SaaS E2E.
+Przy ustawieniach domyślnych pierwszy rozruch wymaga decyzji o wysłaniu diagnostycznej wiadomości do SaaS. Wybierz **Wyślij próbę do SaaS i powtórz testy**, aby dokończyć kwalifikację w nowym przebiegu. Jeśli kolejne starty mają w pełni samodzielnie sprawdzać połączenie, włącz **Testuj SaaS E2E przy każdym starcie**. Studio zapisuje tę zgodę w `supervision-preferences.json` w katalogu danych. Zgoda obejmuje syntetyczną próbę E2E. Wyłączenie opcji przywraca ręczne uruchamianie tej wysyłki. Studio czeka na odpowiedź do trzech minut. Gdy odpowiedź nadejdzie później, zwykłe ponowienie może jeszcze odczytać tę samą próbę w ciągu dziesięciu minut od wysłania. Szczegóły powrotu odpowiedzi odczytasz w wierszu SaaS E2E.
 
 ## Ślad testu i analiza po awarii
 

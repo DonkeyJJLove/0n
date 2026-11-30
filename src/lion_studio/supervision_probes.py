@@ -189,6 +189,9 @@ def _delivered(row, plan, marker):
             and row.get('response_digest') == sha256(row['response'].encode()).hexdigest())
 
 
+SAAS_READBACK_WAIT_SECONDS = 180
+
+
 class SaaSProbe:
     """One explicit, run-scoped send. Retesting a pending receipt never resends it."""
     def __init__(self, app):
@@ -237,7 +240,7 @@ class SaaSProbe:
                 armed = False
             plan, marker, started, created = self.pending
             broker = self.app.holomosaic
-            deadline = monotonic() + 16
+            deadline = monotonic() + SAAS_READBACK_WAIT_SECONDS
             while not self.app._closing.is_set():
                 row = broker.get(plan['id'])
                 state = code(row.get('state'))
