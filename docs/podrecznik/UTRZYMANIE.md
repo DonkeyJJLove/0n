@@ -21,6 +21,12 @@ Invoke-RestMethod "$url/api/canonical/status" | Select-Object status,reason,read
 | Start został zatrzymany podczas migracji workspace | Komunikat migracji, katalog podany w poleceniu startowym i dostępna spójna kopia. | Diagnozuj na kopii danych. Po udanym odtworzeniu sprawdź listę projektów i otwórz projekt po identyfikatorze. |
 | Rejestr zgłasza zmianę przypiętego źródła lub profilu | Rewizja źródeł, wersja profilu, SHA-256 pliku i pierwotny wpis w dzienniku. | Dopasuj kod i profil lub właściwe wydanie usługi przed ponowieniem. |
 
+### Studio odpowiada, ale model i bramka są niedostępne
+
+Jeżeli `/api/health` odpowiada, a rozruch zgłosił `RUNTIME_FILE_PIN_CHANGED`, Studio może pokazywać scenę, mimo że lokalny model i bramka pozostają niedostępne. W **Autonomy → Usługi** odczytaj stan obu usług. Zachowaj nazwę pliku wskazaną w pierwszym błędzie.
+
+Na stanowisku z tym profilem wzorcem są sumy SHA-256 zapisane w prywatnym profilu powiązanym z właścicielem. Kontrola obejmuje 16 przypiętych plików i jeden skrypt pomocniczy. Porównaj lokalne pliki w `workspace/runtime/browser_bridge/source-capsule-r16_5_1` z odpowiadającymi im wpisami profilu. Niezgodność wskazuje, które bajty wymagają uzgodnienia. Gotowość modelu i bramki potwierdź oddzielnie przez odczyt stanu każdej usługi.
+
 ## Instalacje z wykonawcami zewnętrznymi
 
 W odczytanej konfiguracji stanowiska referencyjnego Studio działało na porcie 18765, lokalny serwer modelu na 8772, gateway na 8780, most przeglądarki na 8794, Mission Control na 8766, ingress na 8791, a transport MCP na 8792. Numery portów opisują tę konkretną instalację. Własny profil może używać innego układu.

@@ -60,6 +60,10 @@ Równoważnym polem w pliku JSON jest `repositories_root`. Pozostałe pola to `p
 
 ## Co oznaczają numery wersji
 
-W wydaniu META-SBOM R1 `GET /api/health` zwraca wersję serwera `16.9.68-rc1`. W `pyproject.toml` widnieje osobna wersja dystrybucji Pythona `0.16.9.post50`. Numer poprawki stanowiska i numer ze starszej instrukcji instalacyjnej także mają własny zakres. W zgłoszeniu podaj wynik lokalnego `/api/health`, rewizję Git, polecenie startu, port i używany katalog danych.
+W wydaniu META-SBOM R1 `GET /api/health` zwraca wersję serwera `16.9.68-rc2`. W `pyproject.toml` widnieje osobna wersja dystrybucji Pythona `0.16.9.post51`. Numer poprawki stanowiska i numer ze starszej instrukcji instalacyjnej także mają własny zakres. W zgłoszeniu podaj wynik lokalnego `/api/health`, rewizję Git, polecenie startu, port i używany katalog danych.
 
 Źródła instrukcji: [launcher](../../run_studio.py), [konfiguracja pakietu](../../pyproject.toml), [skrypt PowerShell](../../START_0N.ps1), [serwer i parser opcji](../../src/lion_studio/server.py).
+
+### Kontrola źródeł brokera po aktualizacji
+
+Jeżeli Studio działa, a istniejący profil stanowiska zgłasza `RUNTIME_FILE_PIN_CHANGED`, odczytaj diagnostykę przygotowania brokera. Dla oryginalnego profilu obsługiwanego przez tę poprawkę lokalne archiwum stanowiska dostarcza 16 plików manifestu i jeden pomocnik konfiguracji, razem z oryginalną strukturą `tools/`. Katalogiem tych plików jest `runtime/browser_bridge/source-capsule-r16_5_1/` pod katalogiem danych Studio. Podczas przywracania należy zachować oryginalne bajty. Studio sprawdza pełną zawartość i sumy SHA-256 przed konfiguracją i uruchomieniem. Dodatkowy plik, także pamięć podręczna Pythona, zatrzymuje operację. Zawartość kapsuły należy przechowywać wyłącznie w prywatnej kopii stanowiska. Pozostałe profile nadal korzystają z własnych ścieżek i przypisanych im sum.

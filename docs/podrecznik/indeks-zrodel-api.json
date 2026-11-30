@@ -5,8 +5,8 @@
     "src/lion_polyhedral",
     "tools"
   ],
-  "count": 416,
-  "python": 279,
+  "count": 417,
+  "python": 280,
   "parse_errors": 0,
   "routes": 314,
   "verbs": {
@@ -29,7 +29,7 @@
     {
       "path": "pyproject.toml",
       "bytes": 1334,
-      "sha256": "99b4a51db8ba2080447b76f483b7a5e55a2dcb59a9a60f8af7d8406133b9dc58"
+      "sha256": "383f72904af7ef18c69e0dbfc0e80873fca3df7d9a4879587f5167138783fe70"
     },
     {
       "path": "r24_conversations.py",
@@ -460,6 +460,17 @@
       ]
     },
     {
+      "path": "src/lion_studio/browser_source_capsule.py",
+      "bytes": 4773,
+      "sha256": "4dbb4f87459f13e1089c157315e3553b91bcf3a47af805b80d119b2c8b8c8cb9",
+      "classes": [],
+      "module_functions": [
+        "verify",
+        "select",
+        "run_helper"
+      ]
+    },
+    {
       "path": "src/lion_studio/canonical_delivery.py",
       "bytes": 2461,
       "sha256": "5b63a6bcf6db61f427c1f90863a4220a8c291c5aebf54a8f6b335d49ae785438",
@@ -470,8 +481,8 @@
     },
     {
       "path": "src/lion_studio/canonical_runtime.py",
-      "bytes": 15720,
-      "sha256": "7f16cdfddd4fbcbcad68206bd698e10562d8d675e8b2d26d69b8a3417405e26a",
+      "bytes": 16380,
+      "sha256": "8c836ab6128d377fc6a67f7b49e97549be56dbdf739220a03366a882dc59b787",
       "classes": [],
       "module_functions": [
         "canonical_autostart_requested",
@@ -2687,8 +2698,8 @@
     },
     {
       "path": "src/lion_studio/runtime_bootstrap.py",
-      "bytes": 42481,
-      "sha256": "bbcdc5e81125c6691bbe8c0e291a38d8ce8460be513a847d11e2a34baa0be61c",
+      "bytes": 43125,
+      "sha256": "5ae2e806eac088df625a712ad1f94e4b32bb2b32cf72d5645dde0cd368da8e94",
       "classes": [
         "RuntimeProfileError",
         "RuntimeOwnerMismatch"
@@ -2763,7 +2774,7 @@
     {
       "path": "src/lion_studio/server.py",
       "bytes": 81429,
-      "sha256": "a2c18aff5579b0f9ff8f5e7f6510a33a2faf390052bd302da12becdad1fe13dd",
+      "sha256": "e16b405fef6bec966e267f3df2d577f169f7e474b09a771161867582d7be1241",
       "classes": [
         "ValidationFailure",
         "StudioHTTPServer",
@@ -2780,8 +2791,8 @@
     },
     {
       "path": "src/lion_studio/service_supervisor.py",
-      "bytes": 25944,
-      "sha256": "afa6f73f982f95612d5dc7b775f54ef767a74af8677fe53248a3fc5f1d550d55",
+      "bytes": 26199,
+      "sha256": "b828640c5f8e7ee07ec2660368c686664a3e2882eaab7de51581637c8ab00583",
       "classes": [
         "ServiceSupervisor"
       ],

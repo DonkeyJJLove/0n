@@ -140,8 +140,18 @@ def prepare_existing_stack(workspace, source_root, *, apply=False):
                 upgrade_known=True, plan_only=True)
             result["steps"].append(_summary(stage, runtime_plan))
             stage = "browser_configuration_plan"
-            helper = _browser_configuration(source_root)
-            browser_plan = helper.configure(workspace, apply=False, upgrade_known=True)
+            from functools import partial
+            from . import browser_source_capsule
+            browser = next((row for row in profile.get('services', []) if row.get('id') == 'browser_bridge'), {})
+            capsule = browser_source_capsule.select(profile, browser, workspace, source_root)
+            if capsule:
+                invoke = partial(browser_source_capsule.run_helper, capsule, browser['start']['source_manifest'])
+                configure = partial(invoke, browser_source_capsule.CONFIGURE)
+                prepare = partial(invoke, browser_source_capsule.BUILDER)
+            else:
+                helper = _browser_configuration(source_root)
+                configure, prepare = helper.configure, helper.preparation.prepare
+            browser_plan = configure(workspace, apply=False, upgrade_known=True)
             result["steps"].append(_summary(stage, browser_plan))
             if not apply:
                 result["status"] = "PLANNED"
@@ -151,10 +161,10 @@ def prepare_existing_stack(workspace, source_root, *, apply=False):
                 return result
             # Every owner preflight has succeeded before the first mutation.
             stage = "browser_preparation"
-            prepared = helper.preparation.prepare(workspace, apply=True)
+            prepared = prepare(workspace, apply=True)
             result["applied_steps"].append(_summary(stage, prepared))
             stage = "browser_configuration"
-            configured = helper.configure(workspace, apply=True, upgrade_known=True)
+            configured = configure(workspace, apply=True, upgrade_known=True)
             result["applied_steps"].append(_summary(stage, configured))
             stage = "runtime_configuration"
             configured = runtime_bootstrap.configure_runtime(profile, workspace, source_root,

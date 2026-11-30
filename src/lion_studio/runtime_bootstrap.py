@@ -226,6 +226,10 @@ def verify_start(start):
             raise RuntimeProfileError("RUNTIME_FILE_PIN_CHANGED:" + key)
     if start.get("git"):
         return verify_git_tree(Path(start["allowed_root"]), start["git"])
+    if start.get("browser_source_capsule"):
+        from .browser_source_capsule import verify
+        verify(Path(start["allowed_root"]), start["source_manifest"])
+        return {"status": "VERIFIED", "source_manifest_files": len(start["source_manifest"]), "capsule_files": 17}
     for item in start.get("source_manifest", []):
         path = _path(str(Path(start["allowed_root"]) / item["path"]), Path(start["allowed_root"]), Path(start["allowed_root"]), roots=(Path(start["allowed_root"]),))
         if _file_hash(path, 8 * 1024 * 1024) != item["sha256"]:
@@ -347,12 +351,17 @@ def validate_profile(value, workspace, source_root):
             if kind == "external_python":
                 if set(start) - {"kind", "allowed_root", "script", "script_sha256", "interpreter", "interpreter_sha256", "cwd", "arguments", "git", "source_manifest", "require_prepared_file"}:
                     raise RuntimeProfileError("RUNTIME_PYTHON_START_FIELDS")
-                allowed_root = _path(start.get("allowed_root"), workspace, source_root)
+                from .browser_source_capsule import LAUNCHER, select
+                capsule = select(value, item, workspace, source_root)
+                allowed_root = capsule or _path(start.get("allowed_root"), workspace, source_root)
                 if not allowed_root.is_dir():
                     raise RuntimeProfileError("RUNTIME_ALLOWED_ROOT_NOT_DIRECTORY")
                 token_roots.append(allowed_root)
-                script = _path(start.get("script"), workspace, source_root, roots=(allowed_root,))
-                cwd = _path(start.get("cwd", str(allowed_root)), workspace, source_root, roots=(allowed_root,))
+                if capsule:
+                    script, cwd = capsule / LAUNCHER, capsule
+                else:
+                    script = _path(start.get("script"), workspace, source_root, roots=(allowed_root,))
+                    cwd = _path(start.get("cwd", str(allowed_root)), workspace, source_root, roots=(allowed_root,))
                 interpreter = _path(start.get("interpreter", "${studio_python}"), workspace, source_root, canonical_alias=True)
                 if script.suffix.casefold() != ".py" or not cwd.is_dir() or not interpreter.is_file() or not re.fullmatch(r"python(?:\d+(?:\.\d+)*)?(?:\.exe)?", interpreter.name, re.I):
                     raise RuntimeProfileError("RUNTIME_PYTHON_PATH_CONTRACT")
@@ -365,6 +374,8 @@ def validate_profile(value, workspace, source_root):
                 row["start"] = {"kind": kind, "allowed_root": str(allowed_root), "script": str(script), "cwd": str(cwd),
                     "script_sha256": start["script_sha256"], "interpreter": str(interpreter), "interpreter_sha256": start["interpreter_sha256"],
                     "arguments": [_expand(arg, workspace, source_root) if arg else "" for arg in arguments]}
+                if capsule:
+                    row["start"]["browser_source_capsule"] = True
                 git, manifest = start.get("git"), start.get("source_manifest")
                 if bool(git) == bool(manifest):
                     raise RuntimeProfileError("RUNTIME_EXTERNAL_REQUIRES_GIT_OR_IMPORT_MANIFEST")

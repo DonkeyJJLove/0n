@@ -25,7 +25,7 @@ from .catalog_store import CatalogStore
 from .workspace_db import WorkspaceMigrationError
 from .functional_operations import R15_OPERATIONS
 
-VERSION = "16.9.68-rc1"
+VERSION = "16.9.68-rc2"
 CANONICAL_STARTUP_WAIT_SECONDS = 300
 ROOT = Path(__file__).resolve().parents[2]
 from .workspace_contracts import static_web_directory
