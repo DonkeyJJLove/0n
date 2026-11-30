@@ -6,6 +6,7 @@ from the controller that resolves the private browser source tree.
 """
 from __future__ import annotations
 
+from contextvars import ContextVar
 from copy import deepcopy
 import hashlib
 import json
@@ -13,6 +14,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 from uuid import uuid4
 
 from . import browser_source_capsule as capsule
@@ -75,11 +77,79 @@ def local_autostart_requested(workspace, source_root):
     return bool(extend_watch_only_local_model(profile, workspace, source_root).get('local_model_extension'))
 
 
+# Runtime workers pin ServiceSupervisor's source. The controller owns the
+# extra observation window for the four-service SaaS startup only.
+COLD_START_OBSERVATION_SECONDS = 210
+_startup_observation = ContextVar('studio_canonical_dependency_observation', default=None)
+
+
 class StudioServiceSupervisor(ServiceSupervisor):
+    def dispatch(self, operation, arguments):
+        from .canonical_runtime import ORIGINS
+
+        selected = arguments.get('service_ids') if isinstance(arguments, dict) else None
+        if not (operation == 'ensure' and isinstance(selected, list)
+                and all(isinstance(sid, str) for sid in selected) and set(selected) == ORIGINS.keys()):
+            return super().dispatch(operation, arguments)
+        with self.lock:
+            token = _startup_observation.set({
+                'deadline': time.monotonic() + COLD_START_OBSERVATION_SECONDS,
+                'selected': tuple(selected), 'dependencies': set(), 'initial_checks': set(), 'finished': {},
+            })
+            try:
+                return super().dispatch(operation, arguments)
+            finally:
+                _startup_observation.reset(token)
+
     def _config(self):
         if (self.workspace / pinned.PROFILE_NAME).exists():
-            return load_services(self.workspace, self.source_root)
+            config = load_services(self.workspace, self.source_root)
+            observation = _startup_observation.get()
+            if observation is not None and config.get('configuration_kind') == 'OWNER_BOUND_RUNTIME_PROFILE':
+                services = {row['id']: row for row in config['services']}
+                order = self._order(services, observation['selected'])
+                observation['dependencies'] = {dep for sid in order for dep in services[sid]['dependencies']}
+            return config
         return super()._config()
+
+    def _health(self, service):
+        health = super()._health(service)
+        observation = _startup_observation.get()
+        sid = service['id']
+        if observation is None or sid not in observation['dependencies']:
+            return health
+        # The supervisor makes its initial check inside BEGIN IMMEDIATE. The
+        # next check follows COMMIT of the PID reservation (also on reuse).
+        # Some services need this same database during their own startup.
+        if sid not in observation['initial_checks']:
+            observation['initial_checks'].add(sid)
+            return health
+        if health['connected']:
+            return health
+        if sid in observation['finished']:
+            return {**health, 'startup_observation': observation['finished'][sid]}
+        child = self.processes.get(sid)
+        if child is None:
+            return health  # A persisted PID alone does not establish ownership.
+        while True:
+            if self._closing.is_set():
+                reason = 'SUPERVISOR_CLOSED'
+            elif child.poll() is not None:
+                reason = 'OWNED_DEPENDENCY_PROCESS_EXITED'
+            elif health.get('status') not in ('UNAVAILABLE', 'HEALTH_NOT_READY') and not (
+                    health.get('status') == 'HEALTH_HTTP_ERROR' and health.get('http_status') in (502, 503, 504)):
+                reason = 'DEPENDENCY_HEALTH_REFUSED'
+            else:
+                remaining = observation['deadline'] - time.monotonic()
+                if remaining > 0:
+                    if not self._closing.wait(min(.5, remaining)):
+                        health = super()._health(service)
+                        if health['connected']:
+                            return health
+                    continue
+                reason = 'DEPENDENCY_OBSERVATION_DEADLINE'
+            observation['finished'][sid] = reason
+            return {**health, 'startup_observation': reason}
 
     def _launch(self, start):
         if not start.get('browser_source_capsule'):

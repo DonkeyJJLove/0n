@@ -79,6 +79,17 @@ class ArtifactAnalysisTests(TestCase):
         self.assertEqual(resolve_mode('AUTO','Nie chcę żadnego napisu w nagłówku.')['mode'],'SOURCE_CHANGE')
         self.assertEqual(resolve_mode('AUTO','Oblicz średnią wartości')['mode'],'DATA')
 
+    def test_polish_process_audit_selects_report_unless_changes_are_requested(self):
+        goal = 'Przeprowadź audyt procesesów'
+        _, _, run = self.prepare(description=goal)
+        self.assertEqual(run['product_resolution']['requested'], 'AUTO')
+        self.assertEqual(run['delivery_mode'], 'ANALYSIS')
+        for wording in ('Audyt procesów', 'Wykonaj audyt procesów'):
+            self.assertEqual(resolve_mode('AUTO', wording)['mode'], 'ANALYSIS')
+        self.assertEqual(resolve_mode('AUTO', goal + ' i popraw kod')['mode'], 'SOURCE_CHANGE')
+        self.assertEqual(resolve_mode('AUTO', 'Zaplanuj audyt procesów')['mode'], 'DESIGN')
+        self.assertEqual(resolve_mode('SOURCE_CHANGE', goal)['mode'], 'SOURCE_CHANGE')
+
     def test_local_catalog_namespace_maps_to_same_source_root_only(self):
         local=local_repository_id(self.h.root)
         rows,omitted=self.o.model._sources_for_records([{'sources':[{'path':'README.md','repo':local}]}])

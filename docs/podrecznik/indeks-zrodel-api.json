@@ -1784,8 +1784,8 @@
     },
     {
       "path": "src/lion_studio/problem_delivery.py",
-      "bytes": 4672,
-      "sha256": "32a02dd6710b703604f932f2f0c530d3484cb563f776fa3e727cd76fca2f6260",
+      "bytes": 4747,
+      "sha256": "eeaeb41fe4e03012035c7e9df91bfb27b8f34694c1882d4c899a21087bcd6151",
       "classes": [],
       "module_functions": [
         "view",
@@ -2952,8 +2952,8 @@
     },
     {
       "path": "src/lion_studio/studio_runtime_owner.py",
-      "bytes": 10940,
-      "sha256": "420c742b1f181b15bc1d3163d312b056f6a46dcfdd65c063025422e423c1236c",
+      "bytes": 14485,
+      "sha256": "8293159bfddddbbf9edb4c2c8cc3a12906c0a1ccc895c69b481132c9b5559e99",
       "classes": [
         "StudioServiceSupervisor"
       ],

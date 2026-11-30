@@ -50,10 +50,12 @@ def resolve_mode(requested, goal):
     value=re.sub(r'\b(?:nie|do not|dont)\s+(?:zmieniaj|modyfikuj|pisz|generuj|change|modify|write)\b','',value)
     mutation=bool(re.search(r'\b(?:napraw|zmien|zmodyfikuj|zaimplementuj|dodaj|usun|refaktoryzuj|fix|implement|modify|refactor|remove|update|add)\b',value))
     analytic=bool(re.search(r'\b(?:ocene|ocena|ocen|analize|analiza|analizuj|przeanalizuj|wyjasnij|przebadaj|assess|evaluate|analyse|analyze|explain|review|audit|raport)\b|jaka role|do czego sluzy|what role',value))
-    # An explicit integrity check asks for evidence about the selected artifact.
+    # An explicit audit or integrity check asks for evidence about the selected artifact.
     # Keep mixed instructions on the existing source-change path.
-    integrity_check = bool(re.search(r'\b(?:sprawdz|zweryfikuj)\s+integralnosc\b', value))
-    if integrity_check:
+    evidence_request = re.search(
+        r'\b(?:sprawdz|zweryfikuj)\s+integralnosc\b|\b(?:przeprowadz|wykonaj|zrob)\s+audyt\b|^\s*audyt\b',
+        value)
+    if evidence_request:
         mutation = mutation or bool(re.search(r'\b(?:popraw|skoryguj|dopisz|uzupelnij|przepisz|przywroc)\b', value))
         analytic = True
     mode=('SOURCE_CHANGE' if mutation else 'ANALYSIS' if analytic else
