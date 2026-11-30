@@ -269,7 +269,8 @@ namespace LionStudioTray
         private readonly System.Windows.Forms.Timer clock = new System.Windows.Forms.Timer();
         private readonly Icon appIcon;
         private Reply last;
-        private bool busy, closing, readingServices, pendingExitRefresh;
+        private bool busy, observing, closing, readingServices, pendingExitRefresh;
+        private string pendingStop;
         private Process observedProcess;
         private string observedRef, servicesRef;
         private DateTime lastFinished = DateTime.MinValue, lastServices = DateTime.MinValue;
@@ -310,7 +311,16 @@ namespace LionStudioTray
             menu.Closed += delegate { clock.Interval = 300000; };
             refresh.Click += delegate { UpdateState("status", true); };
             start.Click += delegate { if (!busy && last != null && last.CanStart) UpdateState("start", true); };
-            stop.Click += delegate { if (!busy && last != null && last.CanStop) UpdateState("stop", true); };
+            stop.Click += delegate {
+                if (!stop.Enabled || last == null || !last.CanStop) return;
+                if (observing)
+                {
+                    pendingStop = last.InstanceRef;
+                    status.Text = "Sprawdzanie instancji przed zatrzymaniem…";
+                    ApplyControls();
+                }
+                else UpdateState("stop", true, false, last.InstanceRef);
+            };
             open.Click += delegate { OpenStudio(); };
             var quit = new ToolStripMenuItem("Zamknij tylko ikonę");
             quit.Click += delegate { ExitThread(); };
@@ -335,7 +345,7 @@ namespace LionStudioTray
         {
             open.Enabled = !busy && last != null && last.CanOpen;
             start.Enabled = !busy && last != null && last.CanStart && !Controller.MutationPending;
-            stop.Enabled = !busy && last != null && last.CanStop && !Controller.MutationPending;
+            stop.Enabled = (!busy || observing) && pendingStop == null && last != null && last.CanStop && !Controller.MutationPending;
             refresh.Enabled = !busy;
         }
 
@@ -352,15 +362,16 @@ namespace LionStudioTray
             }
         }
 
-        private async void UpdateState(string action, bool requested, bool openAfterStatus = false)
+        private async void UpdateState(string action, bool requested, bool openAfterStatus = false, string stopInstance = null)
         {
             if (busy || closing) return;
             busy = true;
+            observing = action == "status";
             ApplyControls();
             if (action != "status") status.Text = action == "start" ? "Uruchamianie Studio…" : "Zatrzymywanie Studio…";
             try
             {
-                var reply = await Controller.Call(settings, action, action == "stop" && last != null ? last.InstanceRef : null);
+                var reply = await Controller.Call(settings, action, stopInstance);
                 if (closing) return;
                 last = reply;
                 WatchExit(reply);
@@ -370,6 +381,8 @@ namespace LionStudioTray
                 string owner = reply.Owner == "SCHEDULED" ? " · Harmonogram zadań"
                              : reply.Owner == "DIRECT" ? " · uruchomienie bezpośrednie" : "";
                 detail.Text = "Port " + settings.Port + owner + (reply.Pid > 0 ? " · PID " + reply.Pid : "");
+                if (reply.Reason == "SCHEDULED_COOPERATIVE_STOP_UNAVAILABLE")
+                    detail.Text += " · Zatrzymywanie z ikony wymaga jednorazowego restartu Studio";
                 detail.ToolTipText = reply.Reason;
                 lastFinished = DateTime.UtcNow;
                 if (menu.Visible || requested) ReadServices(requested);
@@ -377,7 +390,7 @@ namespace LionStudioTray
                 if (requested && action != "status")
                     Notify(reply.Refused ? "Kontroler odmówił wykonania polecenia" : status.Text,
                            reply.Refused ? reply.Reason : detail.Text);
-                if (openAfterStatus)
+                if (openAfterStatus && pendingStop == null)
                 {
                     if (reply.CanOpen && !reply.Refused)
                         Process.Start(new ProcessStartInfo("http://127.0.0.1:" +
@@ -401,8 +414,23 @@ namespace LionStudioTray
                 if (!closing)
                 {
                     busy = false;
+                    observing = false;
+                    var target = pendingStop;
+                    pendingStop = null;
                     ApplyControls();
-                    if (pendingExitRefresh)
+                    if (target != null)
+                    {
+                        if (last != null && !last.Refused && last.CanStop && last.InstanceRef == target)
+                        {
+                            UpdateState("stop", true, false, target);
+                        }
+                        else
+                        {
+                            detail.Text += " · Nie potwierdzono instancji wybranej do zatrzymania";
+                            Notify("Studio nie zostało zatrzymane", "Nie potwierdzono wybranej instancji. Sprawdź bieżący stan.");
+                        }
+                    }
+                    if (!busy && pendingExitRefresh)
                     {
                         pendingExitRefresh = false;
                         dispatch.BeginInvoke((MethodInvoker)delegate { UpdateState("status", false); });
