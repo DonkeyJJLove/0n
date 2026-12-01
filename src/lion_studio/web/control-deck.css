@@ -86,7 +86,8 @@
 .meta-row h5 { font-size: .96rem; overflow-wrap: anywhere; margin: 0; }
 .meta-state { font-size: .79rem; color: var(--lion-accent); }
 .meta-panel summary { cursor: pointer; width: fit-content; }
-.meta-panel pre, .meta-decision code { display: block; font-size: .78rem; white-space: pre-wrap; overflow-wrap: anywhere; padding: .65rem; background: var(--lion-surface); border: 1px solid var(--lion-line); }
+.meta-panel pre, .meta-decision textarea { display: block; font-size: .78rem; white-space: pre-wrap; overflow-wrap: anywhere; padding: .65rem; background: var(--lion-surface); border: 1px solid var(--lion-line); }
+.meta-decision textarea { width: 100%; box-sizing: border-box; resize: vertical; color: inherit; margin: .3rem 0; }
 .meta-decision { padding: .25rem .8rem .7rem; border: 1px solid var(--lion-accent-line); margin: .75rem 0; }
 .meta-decision label { display: block; font-size: .9rem; margin-top: .65rem; }
 .meta-decision input { display: block; width: min(100%, 30rem); margin-top: .3rem; }

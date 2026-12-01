@@ -49,11 +49,11 @@ function cli(action, digest, generation) {
   return '.\\.venv\\Scripts\\python.exe .\\meta_sbom_control.py web-code ' + action + option + ' --generation ' + generation;
 }
 
-export function createMetaSbomPanel(api) {
+export function createMetaSbomPanel(api, target = null) {
   const panel = element('section', undefined, 'meta-panel');
   panel.setAttribute('aria-label', 'Sterowanie META-SBOM');
   const heading = element('h3', 'Ochrona zmian źródeł Studio');
-  const introduction = element('p', 'Sprawdź zakres zmiany i jej zapis w dzienniku. Zatwierdzenie dopuszcza osobne wykonanie wskazanego planu.');
+  const introduction = element('p', 'Sprawdź zakres zmiany. Wybierz decyzję przy wniosku, aby otworzyć sekcję „Ręczne generowanie kodu”. Zatwierdzenie dopuszcza późniejsze wykonanie planu.');
   const refreshButton = button('Odśwież stan', () => refresh(true));
   const notice = element('p', '', 'meta-notice');
   notice.setAttribute('role', 'status');
@@ -63,7 +63,8 @@ export function createMetaSbomPanel(api) {
   const formHost = element('div');
   const requestsHost = element('div');
   const eventsHost = element('div');
-  panel.append(heading, introduction, refreshButton, notice, overview, controls, formHost, requestsHost, eventsHost);
+  if (target) panel.append(heading, introduction, refreshButton, notice, requestsHost, formHost, overview, controls, eventsHost);
+  else panel.append(heading, introduction, refreshButton, notice, overview, controls, formHost, requestsHost, eventsHost);
 
   let snapshot = null;
   const offsets = {request: 0, event: 0};
@@ -92,15 +93,22 @@ export function createMetaSbomPanel(api) {
     discardCode();
     setBusy(true);
     try {
-      const params = new URLSearchParams();
-      if (offsets.request) params.set('request_offset', offsets.request);
-      if (offsets.event) params.set('event_offset', offsets.event);
-      const value = await api(statusPath + (params.size ? '?' + params.toString() : ''));
-      if (disposed) return;
-      if (typeof value.protected !== 'boolean' || typeof value.paused !== 'boolean' ||
-          !Number.isSafeInteger(value.generation) || value.generation < 0 ||
-          !Array.isArray(value.requests) || !Array.isArray(value.events)) {
-        throw new Error('Serwer zwrócił niepełny odczyt.');
+      let offset=target ? 0 : offsets.request, total, value;
+      for (;;) {
+        const params = new URLSearchParams();
+        if (offset) params.set('request_offset', offset);
+        if (offsets.event) params.set('event_offset', offsets.event);
+        value = await api(statusPath + (params.size ? '?' + params.toString() : ''));
+        if (disposed) return;
+        if (typeof value.protected !== 'boolean' || typeof value.paused !== 'boolean' ||
+            !Number.isSafeInteger(value.generation) || value.generation < 0 ||
+            !Array.isArray(value.requests) || !Array.isArray(value.events)) {
+          throw new Error('Serwer zwrócił niepełny odczyt.');
+        }
+        if (!target || value.requests.some(row => row.digest === target.digest)) break;
+        total ??= value.request_total;
+        offset += value.requests.length;
+        if (!Number.isSafeInteger(total) || !value.requests.length || offset >= total) break;
       }
       snapshot = value;
       render();
@@ -109,6 +117,7 @@ export function createMetaSbomPanel(api) {
       if (disposed) return;
       clearStatus();
       notice.textContent = 'Stan nieznany. ' + error.message + ' Użyj przycisku „Odśwież stan”.';
+      target?.onRead?.('Stan nieznany po błędzie odczytu');
     } finally { if (!disposed) setBusy(false); }
   }
   function prepare(action, request, trigger) {
@@ -120,7 +129,31 @@ export function createMetaSbomPanel(api) {
     const form = element('form', undefined, 'meta-decision');
     const title = element('h4', actionNames[action]);
     const target = request ? request.path : 'Wszystkie zapisy chronione przez META-SBOM w tym Studio';
-    const command = element('code', cli(action, digest, generation));
+    const manual = element('section');
+    manual.setAttribute('aria-label', 'Ręczne generowanie kodu');
+    const commandLabel = element('label', 'Polecenie PowerShell');
+    const command = element('textarea');
+    command.value = cli(action, digest, generation);
+    command.readOnly = true;
+    command.rows = 3;
+    command.spellcheck = false;
+    commandLabel.append(command);
+    const feedback = element('p');
+    feedback.setAttribute('role', 'status');
+    const copy = button('Kopiuj polecenie', async () => {
+      try {
+        await navigator.clipboard.writeText(command.value);
+        feedback.textContent = 'Skopiowano polecenie.';
+      } catch {
+        if (disposed || formHost.firstElementChild !== form) return;
+        command.focus();
+        command.select();
+        feedback.textContent = 'Polecenie zaznaczone. Naciśnij Ctrl+C, aby je skopiować.';
+      }
+    });
+    manual.append(element('h5', 'Ręczne generowanie kodu'),
+      element('p', 'Otwórz PowerShell w katalogu źródeł działającego Studio. Uruchom poniższe polecenie, aby wydać jednorazowy kod dla wybranej decyzji.'),
+      commandLabel, copy, feedback);
     const label = element('label', 'Jednorazowy kod operatora');
     const input = element('input');
     input.type = 'password';
@@ -130,16 +163,18 @@ export function createMetaSbomPanel(api) {
     label.append(input);
     const submit = element('button', 'Potwierdź decyzję');
     submit.type = 'submit';
+    submit.disabled = true;
+    input.addEventListener('input', () => { submit.disabled = !input.value.trim(); });
     const cancel = button('Anuluj', () => { discardCode(); trigger.focus(); });
     const buttons = element('div', undefined, 'meta-actions');
     buttons.append(submit, cancel);
     form.append(title, facts([['Cel', target], ['Generacja', generation], ...(digest ? [['SHA-256 wniosku', digest]] : [])]),
-      element('p', 'W terminalu otwórz katalog tego Studio. Polecenie wydaje kod tej decyzji na pięć minut.'), command, label, buttons);
+      manual, element('p', 'Wklej kod wypisany przez terminal. Kod jest ważny pięć minut. Aby wysłać decyzję, wybierz „Potwierdź decyzję”.'), label, buttons);
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      if (busy || disposed || !input.value) return;
+      if (busy || disposed || submit.disabled || !input.value.trim()) return;
       const body = {action, expected_generation: generation, ...(digest ? {digest} : {})};
-      const key = input.value;
+      const key = input.value.trim();
       discardCode();
       setBusy(true);
       let outcome;
@@ -159,7 +194,7 @@ export function createMetaSbomPanel(api) {
       refreshButton.focus();
     });
     formHost.append(form);
-    input.focus();
+    copy.focus();
   }
   function decisionButton(action, request) {
     const control = button(actionNames[action], () => prepare(action, request, control));
@@ -209,11 +244,23 @@ export function createMetaSbomPanel(api) {
       ['Generacja decyzji', snapshot.generation]]));
     controls.replaceChildren();
     if (snapshot.protected) controls.append(decisionButton(snapshot.paused ? 'resume' : 'pause'));
-    requestsHost.replaceChildren(element('h4', 'Wnioski w odczycie (' + snapshot.requests.length + ')'));
+    requestsHost.replaceChildren(element('h4', target ? 'Wniosek wybrany w misji' : 'Wnioski w odczycie (' + snapshot.requests.length + ')'));
     requestsHost.firstElementChild.tabIndex = -1;
-    pagination(requestsHost, 'request', snapshot.requests.length, 32, 'Strony wniosków');
-    if (snapshot.requests.length) requestsHost.append(...snapshot.requests.map(requestCard));
-    else requestsHost.append(element('p', 'Brak zarejestrowanych wniosków w tym odczycie.'));
+    if (target) {
+      const request=snapshot.requests.find(row => row.digest === target.digest);
+      if (request) {
+        requestsHost.append(requestCard(request));
+        target.onRead?.((stateLabels[request.state] || request.state || 'Stan nieznany') +
+          (snapshot.paused ? ' · obsługa zapisów wstrzymana' : ''));
+      } else {
+        requestsHost.append(element('p','W odczycie brak wniosku o SHA-256 ' + target.digest + '.'));
+        target.onRead?.('Brak wniosku w odczycie operatora');
+      }
+    } else {
+      pagination(requestsHost, 'request', snapshot.requests.length, 32, 'Strony wniosków');
+      if (snapshot.requests.length) requestsHost.append(...snapshot.requests.map(requestCard));
+      else requestsHost.append(element('p', 'Brak zarejestrowanych wniosków w tym odczycie.'));
+    }
     eventsHost.replaceChildren(element('h4', 'Dziennik decyzji i skutków'));
     eventsHost.firstElementChild.tabIndex = -1;
     pagination(eventsHost, 'event', snapshot.events.length, 100, 'Strony dziennika');
@@ -235,5 +282,7 @@ export function createMetaSbomPanel(api) {
     }
     eventsHost.append(log);
   }
-  return {element: panel, refresh, dispose() { disposed = true; discardCode(); snapshot = null; }};
+  return {element: panel, target, refresh, focusRequest() {
+    (requestsHost.firstElementChild || refreshButton).focus();
+  }, dispose() { disposed = true; discardCode(); snapshot = null; }};
 }

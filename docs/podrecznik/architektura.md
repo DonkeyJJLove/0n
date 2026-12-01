@@ -47,6 +47,8 @@ Po sklonowaniu kodu można uruchomić lokalny edytor, sprawdzić jego tożsamoś
 
 W R1 wykonawca `SourceWorkspace` rejestruje wniosek dla chronionego korzenia i sprawdza zakres przed zapisem. Manifest łączy plan i jego kierunek z konkretnymi bajtami. Autonomy pokazuje decyzję, wykonanie i odczyt jako osobne etapy. [META-SBOM](META-SBOM.md)
 
+Podczas publikacji misji Tiger zapisuje stan `WAITING_META_SBOM` z identyfikatorem kandydata i wynikiem sprawdzenia każdego planu. Zmiana tego stanu lub wyniku tworzy zdarzenie publikacji na osi czasu. Panel **Generacja** czyta stan bieżącej misji również wtedy, gdy operator ogląda jej wcześniejszą rewizję. Przejście do wniosku pobiera stan decyzji z księgi po pełnym SHA-256. Wznowienie korzysta z istniejącego planu i ponownie sprawdza warunki wykonania. Świadectwo zapisu i odczyt pliku potwierdzają skutek w źródłach.
+
 ## Zakres indeksu źródeł
 
 [Indeks źródeł i API](indeks-zrodel-api.json) jest wygenerowany z publicznego drzewa dystrybucji. Pola `scope`, `count`, `python` i `parse_errors` podają zakres i wyniki analizy. Wykaz obejmuje oba pakiety pod `src`, katalog `tools` oraz wybrane wejścia z katalogu głównego. Dla każdego pliku zapisano ścieżkę względną, rozmiar i SHA-256. Pola `classes` i `module_functions` obejmują publiczne definicje najwyższego poziomu w Pythonie. Prywatny katalog roboczy, treść rozmów oraz dane operatora znajdują się poza zakresem indeksu.

@@ -6,6 +6,8 @@ W **Autonomy → META-SBOM** wybierasz, czy wykonawca zmian źródeł może wyko
 
 ## Odczytaj wniosek
 
+Jeśli zaczynasz w **Generacja**, wybierz **Zapis wstrzymany · szczegóły**. Na karcie bieżącej misji kliknij **Otwórz wniosek META-SBOM** przy właściwym pliku. Studio otworzy **Autonomy → META-SBOM**, wyszuka ten wniosek po pełnym SHA-256 i pokaże jego bieżący stan. Możesz wrócić klawiszem **Esc**. Po zakończeniu misji skrót **Zapis potwierdzony · szczegóły** prowadzi do karty ze świadectwem zapisu i skrótem zapisanego pliku.
+
 1. Otwórz **Autonomy**, następnie **META-SBOM**. Przycisk **Odśwież stan** pobiera nowy odczyt. Zakładkę można wybrać strzałkami i otworzyć z klawiatury.
 2. Sprawdź **Ochrona tej instalacji**, **Obsługa zapisów** i numer **generacji**. Odczyt dotyczy korzenia źródeł i bazy powiązanych z działającym Studio. Wnioski innego katalogu danych należy odczytać w jego własnej instalacji.
 3. Przy wniosku porównaj ścieżkę, identyfikator planu, SHA-256 wniosku i szczegóły manifestu. Otwórz **Zakres, zależności i skróty pliku**, aby sprawdzić kierunek `EXECUTE` lub `RESTORE`, rodzaj operacji, względne ścieżki, metadane stanu przed i po zmianie, skróty, zależności oraz koszt plikowy. Dla odtworzenia sprawdź identyfikator odtwarzanego świadectwa. Skrót wniosku identyfikuje cały manifest. Do polecenia zatwierdzającego skopiuj właśnie ten skrót.
@@ -14,7 +16,10 @@ W **Autonomy → META-SBOM** wybierasz, czy wykonawca zmian źródeł może wyko
 
 ## Podejmij decyzję
 
-Wybierz **Zatwierdź wniosek** albo **Cofnij dopuszczenie**. Formularz pokazuje cel, generację, skrót i polecenie PowerShell dla bieżącej decyzji. Uruchom wyświetlone polecenie w katalogu właściwego Studio na MOON. Wklej otrzymany kod do pola **Jednorazowy kod operatora** i wybierz **Potwierdź decyzję**. Przycisk **Anuluj** czyści pole. Kod wygasa po pięciu minutach i można go użyć raz, w tym samym korzeniu, katalogu danych, dla wskazanej akcji, generacji i wniosku.
+1. Przy sprawdzonym pliku wybierz **Zatwierdź wniosek** albo **Cofnij dopuszczenie**. Porównaj cel, SHA-256 wniosku i generację widoczne w formularzu.
+2. W sekcji **Ręczne generowanie kodu** wybierz **Kopiuj polecenie**. Jeśli przeglądarka nie zezwala na dostęp do schowka, panel zaznaczy polecenie. Skopiuj je wtedy skrótem **Ctrl+C**.
+3. Otwórz PowerShell w katalogu źródeł działającego Studio. Wklej i uruchom polecenie. Lokalny program `meta_sbom_control.py web-code` wypisze jednorazowy kod ważny przez pięć minut. Polecenie zawiera wybraną akcję, skrót wniosku i generację. Kod obowiązuje w tym samym korzeniu i katalogu danych.
+4. Wróć do tego formularza i wklej wynik terminala do pola **Jednorazowy kod operatora**. Wybierz **Potwierdź decyzję**, aby wysłać ją do Studio. **Anuluj** zamyka formularz i czyści pole. Po wysłaniu sprawdź komunikat serwera oraz stan wniosku.
 
 Jeśli Studio korzysta z niestandardowego katalogu danych, podaj opcje globalne `--root` i `--workspace` przed nazwą polecenia. Poniższy przykład dla PowerShella odczytuje stan instalacji, a następnie pozwala wpisać konkretny skrót z tabeli i wydaje kod dla tej generacji.
 
@@ -41,6 +46,10 @@ Możesz podjąć tę samą decyzję bezpośrednio w terminalu. Po odczycie aktua
 **Wstrzymaj zapisy** blokuje przyjmowanie nowych wykonań i cofa oczekujące dopuszczenia do stanu `PENDING`. **Wznów obsługę zapisów** pozwala ponownie rozpatrywać wnioski. Oba polecenia terminalowe, `pause` i `resume`, wymagają aktualnej generacji. Oba dotyczą całego chronionego zakresu. Już rozpoczęte operacje mogą wymagać odczytu lub odzyskania stanu.
 
 ## Wykonaj plan i sprawdź skutek
+
+W widoku **Generacja** stan `WAITING_META_SBOM` oznacza, że misja przygotowała kandydata i czeka na decyzję o zapisie. Na osi czasu możesz nadal oglądać ostatnią odpowiedź modelu. Panel bieżącej misji wskazuje pliki i skróty wniosków. Przejdź do wniosku dotyczącego wybranego pliku i porównaj treść kandydata z celem misji. Wniosek `PENDING` czeka na operatora. Po ręcznej decyzji sprawdź jej wynik w księdze.
+
+Termin misji biegnie także podczas oczekiwania na operatora. Wznów zapis przed terminem. Po jego przekroczeniu serwer przy próbie wznowienia kończy misję statusem `TIMED_OUT`. W przypadku kilku plików sprawdź świadectwo każdego z nich. Misja może czekać na kolejny plan po zapisaniu wcześniejszego pliku.
 
 Wróć do funkcji Studio, która utworzyła plan. Dla bezpośredniego planu źródłowego wykonaj ten sam plan w widoku źródeł. W misji w stanie `WAITING_META_SBOM` porównaj ścieżki i skróty wskazane przy publikacji, dopuść wymagane wnioski i wybierz **Wznów zapis tej misji**. Samo otwarcie panelu, odczyt stanu oraz zatwierdzenie w księdze nie uruchamiają zapisu ani wezwania modelu. W widoku **Pakiety zmian funkcjonalności** wróć do tego samego pakietu i wybierz **Wykonaj dokładnie ten pakiet** albo **Przywróć zmienione pliki**, zależnie od kierunku wniosków. Przywrócenie wcześniejszej zawartości wymaga osobnego planu `RESTORE` oraz decyzji dla jego skrótu.
 

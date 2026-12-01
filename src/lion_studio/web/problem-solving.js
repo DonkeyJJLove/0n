@@ -93,10 +93,37 @@ function adapterConflictText(reason,run={}) {
   return message+'W tej misji nie ma operacji w toku. Po zakończeniu innych operacji uruchom ponownie proces Studio, wybierz „Nowe zadanie” i „Przygotuj program”. Historia misji pozostaje dostępna.';
 }
 
+function publicationExpired(run) {
+  return Number.isFinite(run.deadline_unix) && Date.now() / 1000 > run.deadline_unix;
+}
+
+const publicationReasons={
+  META_SBOM_APPROVAL_REQUIRED:'Oczekuje na decyzję operatora',
+  META_SBOM_PAUSED:'Operator wstrzymał obsługę zapisów',
+  META_SBOM_REVOKED:'Operator cofnął dopuszczenie',
+  META_SBOM_STALE:'Źródła zmieniły się od utworzenia wniosku',
+  META_SBOM_NEEDS_REVIEW:'Wymaga przeglądu operatora',
+  META_SBOM_MANDATE_MISMATCH:'Zakres wniosku jest niezgodny z mandatem',
+  APPROVED:'Dopuszczony do wykonania', UNENROLLED:'Poza zakresem ochrony'
+};
+
+function publishedSourceRows(run){
+  const result=run.publication||{};
+  const rows=new Map((result.readback||[]).map(file=>[file.path,{path:file.path,sha256:file.sha256}]));
+  const receipts=result.receipts||run.source_publication_receipts||
+    (result.readbacks||run.publication_readback||[]).flatMap(plan=>plan.receipts||[]);
+  for(const receipt of receipts){
+    if(receipt.kind!=='EXECUTE'||receipt.status!=='APPLIED'||!receipt.path)continue;
+    rows.set(receipt.path,{...rows.get(receipt.path),path:receipt.path,receipt:receipt.receipt_id,digest:receipt.meta_sbom_digest});
+  }
+  return [...rows.values()];
+}
+
 export function problemExecution(run={}) {
   if(run.state==='WAITING_META_SBOM')return {
     stopped:true,contextBlocked:false,waiting:false,transportWaiting:false,
-    text:'Publikacja wstrzymana przez META-SBOM. Sprawdź wnioski w Autonomy, a następnie wznów zapis tej misji.',
+    text:publicationExpired(run)?'Publikacja wstrzymana przez META-SBOM. Upłynął termin wznowienia tej misji.':
+      'Publikacja wstrzymana przez META-SBOM. Operator może sprawdzić wniosek w panelu bieżącej misji.',
     reason:run.source_publication_wait?.reason||'META_SBOM_APPROVAL_REQUIRED',obstacles:[]};
   const retirement=run.transport_retirement;
   if(run.state==='CANCELLED'&&retirement)return {
@@ -290,12 +317,19 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
   const prepare=button('Przygotuj program',prepareProgram,{id:'ps-prepare'});
   const start=button('Uruchom w tle',startProgram,{id:'ps-start',class:'primary'});
   const resumeTransport=button('Wznów to niewysłane żądanie',async()=>{state.run=await client.resumeProblemTransport(state.run);render();},{id:'ps-resume-transport',hidden:true});
-  const publicationNotes=el('div',{class:'ps-publication-wait',hidden:true});
+  const publicationNotes=el('section',{class:'ps-publication-wait',id:'ps-publication-wait',hidden:true,'aria-label':'Publikacja bieżącej misji'});
+  const publicationMessage=el('div',{'aria-live':'polite'});
+  const publicationRequests=el('div',{class:'ps-publication-requests'});
+  const publicationJump=el('button',{type:'button',hidden:true,'aria-controls':'ps-publication-wait',
+    onclick:()=>{publicationNotes.tabIndex=-1;publicationNotes.focus();}},'Zapis wstrzymany · szczegóły');
+  let publicationKey='',observedRevision='';
+  const observedRequests=new Map();
   const resumePublication=button('Wznów zapis tej misji',async()=>{
     const run=state.run;
-    if(run?.state!=='WAITING_META_SBOM'||!run.id||!run.digest)throw Error('Odczytaj bieżący stan wstrzymanej misji.');
+    if(run?.state!=='WAITING_META_SBOM'||!run.id||!run.digest||publicationExpired(run))throw Error('Sprawdź stan i termin wstrzymanej misji.');
     state.run=await client.resumeProblemPublication(run);render();
   },{id:'ps-resume-publication',hidden:true});
+  publicationNotes.append(publicationMessage,publicationRequests,resumePublication);
   const read=button('Odczytaj wywołanie',async()=>{state.run=await client.readProblem(state.run.id);render();},{id:'ps-readback'});
   const cancel=button('Zatrzymaj',async()=>{state.run=await client.cancelProblem(state.run);render();},{id:'ps-cancel',title:'Anuluj misję i uzgodnij wyłącznie jej oczekiwanie SaaS; historia pozostaje zachowana.'});
   const fresh=button('Nowe zadanie',()=>{if(state.run&&!ended(state.run)&&state.run.state!=='PREPARED')throw Error('Najpierw zatrzymaj bieżącą misję.');
@@ -414,11 +448,11 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
     el('div',{class:'ps-monitor-heading'},el('strong',{},'Przestrzeń generacji'),el('span',{},'Źródła · relacje · modele · wykonawcy')),
     sceneToolbar,sceneFrame);
   const tools=el('aside',{class:'ps-tools-column','data-execution-scope':'LIVE','aria-label':'Sterowanie, dziennik i rezultat bieżącej misji'},
-    el('h3',{},'Wykonanie bieżącej misji'),
+    el('h3',{},'Wykonanie bieżącej misji'),publicationNotes,
     el('div',{class:'ps-goal-context'},el('strong',{},context?.label||'Artefakt w kontekście projektu'),
       el('span',{class:'bd-note'},'Cel i wykonanie zostają związane z podanym obok artefaktem. Zmiana wyboru wymaga jawnego nowego zadania.')),
     el('label',{htmlFor:'ps-goal'},'Oczekiwany rezultat'),goal,el('label',{},'Logika procesu',semanticLogic),el('label',{},'Rodzaj rezultatu',deliveryMode),productNote,analysisHost,
-    el('div',{class:'ps-actions'},prepare,start,read,resumeTransport,resumePublication,cancel,fresh),publicationNotes,operationStatus,processControl,
+    el('div',{class:'ps-actions'},prepare,start,read,resumeTransport,cancel,fresh),operationStatus,processControl,
     el('details',{class:'bd-details'},el('summary',{},'Zakres i budżet'),
       el('div',{class:'ps-options'},el('label',{},'Profil budżetu',budgetProfile),el('label',{},'Pierwszy koordynator',provider),el('label',{},'Recenzent',reviewer),
         el('label',{},'Maksymalna liczba działań',steps),el('label',{},'Maksymalna liczba wywołań',calls),el('label',{},'Budżet całej misji',seconds),el('label',{},'Budżet artefaktu (bajty)',artifactBytes),
@@ -437,7 +471,7 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
     taskMode,taskBudget,taskCurrent,agenda,gitStages,taskCalls);
   if(additionalTools)tools.append(additionalTools);
   root.append(el('div',{class:'ps-heading'},el('h2',{},'Generacja'),el('p',{},
-    'Cel → rozpoznanie → propozycja → sprawdzenie → korekta → użyteczny artefakt.'),identity,replayTimeline),
+    'Cel → rozpoznanie → propozycja → sprawdzenie → korekta → użyteczny artefakt.'),identity,publicationJump,replayTimeline),
     el('div',{class:'ps-layout'},monitor,tools,taskColumn));
   host.replaceChildren(root);
   if(typeof client.analysisProfiles==='function')import('./artifact-analysis.js').then(module=>{
@@ -560,16 +594,72 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
     if(destroyed)return;history.replaceChildren(...(response.items||[]).map(item=>button(item.goal+' · '+(captions[item.state]||item.state),
       async()=>{state.run=await client.getProblem(item.id);state.goal=state.run.goal;goal.value=state.goal;
         eventCount=0;feed.replaceChildren();logNodes.clear();lastRevision=null;render();})));}catch(error){if(!destroyed)history.textContent=error.message;}}
+  function showPublication(run){
+    const waiting=run?.state==='WAITING_META_SBOM';
+    const applied=run?.source_effect==='APPLIED_AND_READBACK_RECONCILED';
+    const review=run?.source_publication_wait;
+    publicationNotes.hidden=!(waiting||applied||review&&ended(run));
+    publicationJump.hidden=!(waiting||applied);
+    publicationJump.textContent=applied?'Zapis potwierdzony · szczegóły':'Zapis wstrzymany · szczegóły';
+    publicationJump.dataset.applied=publicationNotes.dataset.applied=String(applied);
+    const revision=run ? [run.id,run.state,run.revision].join('/') : '';
+    if(observedRevision!==revision||publicationNotes.hidden){
+      observedRequests.clear();observedRevision=revision;publicationKey='';
+    }
+    if(publicationNotes.hidden){resumePublication.hidden=true;resumePublication.disabled=true;return;}
+    const plans=applied?publishedSourceRows(run):Array.isArray(review?.plans)?review.plans:[];
+    const expired=!applied&&(waiting&&publicationExpired(run)||run.state==='TIMED_OUT');
+    resumePublication.hidden=!waiting||expired;
+    resumePublication.disabled=resumePublication.hidden||busy||!run.digest||typeof client.resumeProblemPublication!=='function';
+    const commit=run.git_finalization?.commit||run.git_review?.head;
+    const remote=run.git_review?.remote_pr;
+    const integrated=run.git_finalization?.stages?.find(stage=>['FAST_FORWARD','MERGE'].includes(stage.id)&&stage.status==='DONE');
+    const key=JSON.stringify([run.id,run.state,run.source_effect,plans,expired,run.deadline_unix,commit,remote,integrated]);
+    if(key===publicationKey)return;
+    publicationKey=key;
+    const effect=run.source_effect==='NONE'?'Kandydat zachowany. Misja nie zapisała zmian w źródłach.':
+      run.source_effect==='PARTIALLY_APPLIED'?'Część zmian została zapisana. Poniżej pozostałe plany publikacji.':
+      run.source_effect==='APPLIED_AND_READBACK_RECONCILED'?'Zapis w źródłach potwierdzono odczytem.':'Brak potwierdzonego wyniku zapisu w źródłach.';
+    const deadline=!applied&&Number.isFinite(run.deadline_unix)?new Date(run.deadline_unix*1000).toLocaleString('pl-PL',{timeZoneName:'short'}):null;
+    publicationMessage.replaceChildren(el('strong',{},applied?'Zmiany zapisane w źródłach':expired?'Upłynął termin publikacji':waiting?'Zapis wstrzymany przez META-SBOM':'Publikacja zakończonej misji'),
+      el('p',{},effect),...(commit?[el('p',{},'Lokalny commit kandydata ',el('code',{},commit.slice(0,12)))]:[]),
+      ...(integrated?[el('p',{},integrated.id==='FAST_FORWARD'?'Git lokalny · potwierdzono fast-forward':'Git lokalny · potwierdzono scalenie')]:[]),
+      ...(remote?.status?[el('p',{},'GitHub · '+({NOT_CREATED:'brak utworzonego PR',DRAFT_CREATED:'utworzono szkic PR',OPEN:'otwarty PR'}[remote.status]||remote.status),
+        /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(remote.url)?el('a',{href:remote.url,target:'_blank',rel:'noopener noreferrer'},' · Otwórz PR'):null)]:[]),
+      ...(!applied?[el('p',{},waiting&&!expired?'Operator sprawdza wnioski. Po dopuszczeniu wszystkich wymaganych zmian wybierz „Wznów zapis tej misji”.':
+        expired&&waiting?'Aby rozpocząć nowe zadanie, wybierz „Zatrzymaj”, a następnie „Nowe zadanie”.':
+        expired?'Aby przygotować kolejną misję, wybierz „Nowe zadanie”.':'Wnioski tej misji są dostępne do przeglądu.')]:[]),
+      el('small',{},'Misja '+run.id+(deadline?' · termin '+deadline:'')));
+    publicationRequests.replaceChildren(...plans.map(item=>{
+      const read=observedRequests.get(item.digest);
+      const reason=publicationReasons[item.reason]||item.reason||'Brak odczytu decyzji';
+      const row=el('div',{class:'ps-publication-request'},el('strong',{},item.path||'Ścieżka nieustalona'),
+        el('span',{'data-publication-status':item.digest},read?'Odczyt w panelu operatora · '+read:
+          applied?'Zapis potwierdzony':'Przy sprawdzeniu przez misję · '+reason));
+      if(item.receipt)row.append(el('small',{},'Świadectwo ',el('code',{},item.receipt)));
+      if(item.sha256)row.append(el('small',{},'SHA-256 pliku ',el('code',{},item.sha256)));
+      if(/^[a-f0-9]{64}$/.test(item.digest)){
+        row.append(el('button',{type:'button',onclick:()=>openPublicationRequest(run.id,item.digest),'aria-label':'Otwórz wniosek META-SBOM dla '+item.path},'Otwórz wniosek META-SBOM'),
+          el('small',{},'SHA-256 wniosku ',el('code',{},item.digest)));
+      }
+      return row;
+    }));
+    if(!plans.length)publicationRequests.append(el('p',{},applied?'Brak szczegółów plików w tym odczycie.':'Szczegóły wniosków są niedostępne w tym odczycie.'));
+  }
+  async function openPublicationRequest(missionId,digest){
+    try{
+      const deck=globalThis.window?.LionControlDeck;
+      if(!deck?.openMetaRequest)throw Error('Panel operatora META-SBOM jest niedostępny. Odśwież Studio.');
+      await deck.openMetaRequest(digest,label=>{
+        if(destroyed||state.run?.id!==missionId)return;
+        observedRequests.set(digest,label);
+        const statusRow=publicationRequests.querySelector('[data-publication-status="'+digest+'"]');
+        if(statusRow)statusRow.textContent='Odczyt w panelu operatora · '+label;
+      });
+    }catch(error){say(error.message||String(error),true);}
+  }
   function updateControls(){const wait=state.run?.execution_status?.wait;resumeTransport.hidden=!(state.run?.execution_status?.presentation_state==='WAITING_TRANSPORT'&&wait?.paused&&wait?.can_resume&&typeof client.resumeProblemTransport==='function');
-    const waitingForGrant=state.run?.state==='WAITING_META_SBOM';
-    resumePublication.hidden=!waitingForGrant;
-    resumePublication.disabled=busy||!state.run?.digest||typeof client.resumeProblemPublication!=='function';
-    publicationNotes.hidden=!waitingForGrant;
-    if(waitingForGrant){
-      const pending=state.run.source_publication_wait;
-      publicationNotes.replaceChildren(el('strong',{},'Wnioski publikacji • '+state.run.id),
-        ...(pending?.plans||[]).map(item=>el('p',{},el('bdi',{},item.path),el('br',{}),el('code',{},item.digest))));
-    }else publicationNotes.replaceChildren();
+    showPublication(state.run);
     if(control&&control.problem_id!==state.run?.id){control=null;controlSequence++;}
     const active=state.run&&!ended(state.run)&&state.run.state!=='PREPARED';
     const resolving=!state.run&&selectionRequired&&previewState==='RESOLVING';root.setAttribute('aria-busy',String(busy||resolving));operationStatus.dataset.active=String(busy||resolving);

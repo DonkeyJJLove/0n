@@ -1487,15 +1487,15 @@ function render() {
   ({'meta-sbom': renderMetaSbom, holomosaic: renderHolomosaic, communication: renderCommunication, session: renderBrowserSession, factory: renderFactory, descriptions: renderDescription, algorithms: renderAlgorithms, lpcl: renderLPCL, missions: renderRuntimeMissions, fleet: renderFleet, models: renderModels, conversations: renderConversations, runtime: renderRuntime, code: renderCode, core: renderCore, services: renderServices})[D.tab]();
   if (D.busy) { $('#cd-body').inert = true; $('#cd-body').setAttribute('aria-busy', 'true'); }
 }
-async function changeTab(tab) {
+async function changeTab(tab, metaRequest = null) {
   if (!tabs.some(([key]) => key === tab)) throw new Error('Nieznana zakładka Autonomy: ' + tab);
   if (D.tab === 'holomosaic' && tab !== 'holomosaic') { window.LionCommunication?.unmountChat(); $('#cd-body').classList.remove('cm-chat'); }
-  if (D.tab === 'meta-sbom' && tab !== 'meta-sbom') leaveMetaSbom();
+  if (D.tab === 'meta-sbom' && (tab !== 'meta-sbom' || metaSbomPanel?.target !== metaRequest)) leaveMetaSbom();
   D.tab = tab; render();
   if (tab === 'meta-sbom') {
     const {createMetaSbomPanel} = await import('./meta-sbom.js');
     if (!D.open || D.tab !== tab) return;
-    metaSbomPanel ||= createMetaSbomPanel(api);
+    metaSbomPanel ||= createMetaSbomPanel(api, metaRequest);
     renderMetaSbom();
     await metaSbomPanel.refresh();
     if (D.open && D.tab === tab) status('Odczyt nie podejmuje decyzji za operatora.');
@@ -1516,11 +1516,18 @@ async function changeTab(tab) {
   render(); status(tab === 'communication' ? 'Zaplanuj komunikację, obejrzyj każdą gałąź i wykonaj dokładne żądanie. Odczyt stanu nie ponawia wysyłania.' : tab === 'session' ? 'Widoczny formularz jest obserwacją interfejsu. Stan sesji i związanie rozmowy wymagają osobnych dowodów.' : tab === 'factory' ? 'Odczytaj obiekt, zbuduj jawne relacje i przeprowadź skończony eksperyment. Wszystkie operacje przechodzą przez brokera.' : runtimeTabs.has(tab) ? 'Stan pochodzi z odczytu skonfigurowanych usług. „Połączenie” pokazuje źródła i możliwości.' : 'Wybierz istniejący rekord lub przygotuj nowy.');
   $('#cd-tab-' + tab)?.scrollIntoView({block: 'nearest', inline: 'nearest'});
 }
-async function open(tab = D.tab) {
+async function open(tab = D.tab, metaRequest = null) {
   const deck=$('#control-deck');D.open=true;deck.hidden=false;
   if(!deck.open)deck.showModal();
   $('#control-deck-button').setAttribute('aria-expanded','true');
-  configureObservation();await changeTab(tab);$('#cd-tab-'+D.tab)?.focus();
+  configureObservation();await changeTab(tab,metaRequest);if(!metaRequest)$('#cd-tab-'+D.tab)?.focus();
+}
+async function openMetaRequest(digest,onRead) {
+  if (!/^[a-f0-9]{64}$/.test(digest)) throw Error('Nieprawidłowy identyfikator wniosku META-SBOM.');
+  if (D.busy) throw Error('Autonomy wykonuje operację. Spróbuj ponownie po jej zakończeniu.');
+  const target={digest,onRead};
+  await run(()=>open('meta-sbom',target));
+  if (D.open && metaSbomPanel?.target===target) metaSbomPanel.focusRequest();
 }
 function close() {
   leaveMetaSbom();
@@ -1554,7 +1561,7 @@ function mount() {
     if (saveButton) $(saveButton)?.click();
     else status('Ten panel nie zapisuje projektu skrótem. Użyj jawnego przycisku planu lub wywołania.');
   }, {capture: true});
-  window.LionControlDeck = {open: tab => run(() => open(tab)), openObjectPlan: plan => run(() => openObjectPlan(plan)), openObjectActions: context => run(() => openObjectActions(context)), close, refreshRuntime: () => run(async () => { await refreshRuntime(); if (D.open) render(); }), get state() { return clone({open: D.open, tab: D.tab, busy: D.busy, target: D.target, description: D.description, algorithm: D.algorithm, program: D.program, plan: D.plan, receipt: D.receipt, results: D.results, runtimeStatus: D.runtimeStatus, runtimeSnapshot: D.runtimeSnapshot, observing: D.observing, factory, communication, modelSaas, modelChannels, lpclTransfer}); }};
+  window.LionControlDeck = {openMetaRequest, open: tab => run(() => open(tab)), openObjectPlan: plan => run(() => openObjectPlan(plan)), openObjectActions: context => run(() => openObjectActions(context)), close, refreshRuntime: () => run(async () => { await refreshRuntime(); if (D.open) render(); }), get state() { return clone({open: D.open, tab: D.tab, busy: D.busy, target: D.target, description: D.description, algorithm: D.algorithm, program: D.program, plan: D.plan, receipt: D.receipt, results: D.results, runtimeStatus: D.runtimeStatus, runtimeSnapshot: D.runtimeSnapshot, observing: D.observing, factory, communication, modelSaas, modelChannels, lpclTransfer}); }};
 }
 mount();
 

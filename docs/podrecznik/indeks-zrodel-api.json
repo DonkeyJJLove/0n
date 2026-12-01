@@ -2320,8 +2320,8 @@
     },
     {
       "path": "src/lion_studio/problem_solving.py",
-      "bytes": 388192,
-      "sha256": "b9665d2cb7e756eba4ac41c6551f3099c0d10fdd331932b6720c9f05dfe3f53e",
+      "bytes": 389366,
+      "sha256": "dd0cbc244d633183927967ae16112e141275fa011ca7156c425157b4dce7478f",
       "classes": [
         "ProblemModels",
         "ProblemSolving"
@@ -3158,8 +3158,8 @@
     },
     {
       "path": "src/lion_studio/web/branch-development.css",
-      "bytes": 35284,
-      "sha256": "32f995b71f3182f3223f542c9905f02f9d22c6525409bb37a7e7ec483fc4fc18"
+      "bytes": 36384,
+      "sha256": "4aff7c1f32ea7158d75b2e5637ffd90dd9cc858afc72f9043ffe6bf7850cde2e"
     },
     {
       "path": "src/lion_studio/web/branch-development.js",
@@ -3198,13 +3198,13 @@
     },
     {
       "path": "src/lion_studio/web/control-deck.css",
-      "bytes": 31545,
-      "sha256": "166ebe074f25e693198cc689ba60d3d2128d9bd5fd7d386b1ceca6e6235353d3"
+      "bytes": 31665,
+      "sha256": "c6a029e80e5b9fdd6edcc1d24a97f38c25c67b05613dd7f56ef5eaf5cdd37d4e"
     },
     {
       "path": "src/lion_studio/web/control-deck.js",
-      "bytes": 185443,
-      "sha256": "1e4385b2e749992f4ff58085d69626b11218e9e932026aa1a08378e0ef9c950f"
+      "bytes": 185987,
+      "sha256": "9129852f797b74c18eb3c74d8a5c7396215661e8254e6441f069de83543be605"
     },
     {
       "path": "src/lion_studio/web/development-history.js",
@@ -3248,8 +3248,8 @@
     },
     {
       "path": "src/lion_studio/web/meta-sbom.js",
-      "bytes": 11887,
-      "sha256": "11dcdd65c74dc3d3868e41b13eef8053099c433e4727cbf9224a74ee3c91969e"
+      "bytes": 14440,
+      "sha256": "8426d758a219d64ddbb790534f2282f2080f1c9dfa21d6a4fed678a9fd3886e6"
     },
     {
       "path": "src/lion_studio/web/modeler-layout.css",
@@ -3273,8 +3273,8 @@
     },
     {
       "path": "src/lion_studio/web/problem-solving.js",
-      "bytes": 83628,
-      "sha256": "ba2bc670aabbdc458af8143b2b673533d24705335fb35f158a622b798586495d"
+      "bytes": 90303,
+      "sha256": "9983a29a2d0a3163c3568c4f7e173a5f0ce0f9627947da589a159e6124370c53"
     },
     {
       "path": "src/lion_studio/web/process-graph-view.js",
@@ -5371,7 +5371,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5171
+          "line": 5185
         }
       ]
     },
@@ -5382,7 +5382,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5163
+          "line": 5177
         }
       ]
     },
@@ -5404,7 +5404,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5157
+          "line": 5171
         }
       ]
     },
@@ -5437,7 +5437,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5166
+          "line": 5180
         }
       ]
     },
@@ -5448,7 +5448,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5168
+          "line": 5182
         }
       ]
     },
@@ -5459,7 +5459,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5160
+          "line": 5174
         }
       ]
     },
@@ -5470,7 +5470,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5170
+          "line": 5184
         }
       ]
     },
@@ -5481,7 +5481,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5169
+          "line": 5183
         }
       ]
     },
@@ -5503,7 +5503,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5172
+          "line": 5186
         }
       ]
     },
@@ -5525,7 +5525,7 @@
         {
           "file": "src/lion_studio/problem_solving.py",
           "symbol": "api",
-          "line": 5167
+          "line": 5181
         }
       ]
     },

@@ -78,3 +78,19 @@
 .ps-scene-frame.ps-native-active>.ps-native-scene{min-height:min-content;height:auto}
 .ps-monitor-column .ui-process-scene{min-height:min-content;height:auto;overflow:visible}
 .ps-monitor-column .ui-process-views{min-height:var(--ui-scene-min-height,220px)}
+.ps-publication-wait {
+  border:1px solid var(--lion-line-strong);border-inline-start:4px solid var(--lion-warning,#e6b866);
+  border-radius:6px;padding:10px 12px;background:var(--lion-surface);overflow-wrap:anywhere;
+}
+.ps-publication-wait[hidden] {display:none}
+.ps-publication-wait p {margin:5px 0}
+.ps-publication-wait small {color:var(--lion-muted)}
+.ps-publication-requests {display:grid;gap:8px;margin:9px 0;max-height:30vh;overflow:auto}
+.ps-publication-request {display:grid;justify-items:start;gap:4px;padding-block:6px;border-top:1px solid var(--lion-line)}
+.ps-workspace .ps-heading button[aria-controls="ps-publication-wait"] {border-color:var(--lion-warning,#e6b866)}
+.ps-publication-wait[data-applied=true],
+.ps-workspace .ps-heading button[aria-controls="ps-publication-wait"][data-applied=true] {border-color:var(--lion-accent)}
+@media (prefers-reduced-motion:no-preference) {
+  .ps-publication-wait:not([hidden]):not([data-applied=true]) {animation:ps-publication-appear 700ms ease-out}
+  @keyframes ps-publication-appear {from {box-shadow:0 0 0 2px var(--lion-warning,#e6b866)}}
+}

@@ -2,6 +2,8 @@
 import http.client
 import json
 from pathlib import Path
+import shutil
+import subprocess
 import tempfile
 from threading import Thread
 import unittest
@@ -10,6 +12,16 @@ from unittest.mock import patch
 from lion_studio.meta_operator import issue_web_code
 from lion_studio.server import StudioHTTPServer
 from lion_studio.source_workspace import SourceWorkspace
+
+
+class OperatorControlPanelTests(unittest.TestCase):
+    def test_scoped_cli_copy_and_separate_decision_submission(self):
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('Node is required for the operator panel fixture')
+        fixture = Path(__file__).parent / 'fixtures' / 'meta_sbom_operator_ui.cjs'
+        result = subprocess.run([node, str(fixture)], capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 class OperatorControlHttpTests(unittest.TestCase):

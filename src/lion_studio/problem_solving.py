@@ -1206,6 +1206,8 @@ class ProblemSolving:
         run=self._load(identifier)['payload']
         from .problem_journal import project
         return {'schema':'lion.problem-log-export/v1','problem_id':run['id'],'goal':run['goal'],'state':run['state'],
+            'source_effect':run.get('source_effect'),
+            'source_publication_wait':deepcopy(run.get('source_publication_wait')) if run['state']=='WAITING_META_SBOM' else None,
             'journal':project(run),'calls':[{k:deepcopy(c[k]) for k in
                 ('id','provider','purpose','status','proposal_status','archive_ref','prompt_sha256','context_digest') if k in c}
                 for c in run.get('calls',[])],
@@ -4839,15 +4841,27 @@ class ProblemSolving:
             run['nodes']['root']['state'] = ('VERIFIED' if run['goal_verified'] else
                 'OBSERVED_DECLARED_RESULT' if run.get('declared_outcome_verified') else 'RESULT_RETAINED')
             for marker in ('defer', 'reason', 'blockage'): run.pop(marker, None)
-        self._event(run, 'READBACK', 'Odczytano stan publikacji bez ponawiania zapisu', state=run['state'])
+        message = ('Potwierdzono zapis zmian w źródłach' if run.get('source_effect') == 'APPLIED_AND_READBACK_RECONCILED'
+                   else 'Odczytano stan publikacji bez ponawiania zapisu')
+        self._event(run, 'READBACK', message, phase_id='PUBLISH_RESULT', state=run['state'],
+                    source_effect=run.get('source_effect'),
+                    candidate_digest=(run.get('publication_candidate') or {}).get('artifact_digest'))
         return self._save(run)
 
     def _wait_publication(self, run, decisions):
         wait = {'reason': 'META_SBOM_OPERATOR_REVIEW', 'plans': decisions,
                 'candidate_digest': run['publication_candidate']['artifact_digest']}
-        run.update(state='WAITING_META_SBOM', reason=wait['reason'], source_publication_wait=wait)
-        run['source_effect'] = 'PARTIALLY_APPLIED' if run.get('source_publication_receipts') else 'NONE'
-        self._save(run)
+        effect = 'PARTIALLY_APPLIED' if run.get('source_publication_receipts') else 'NONE'
+        if (run['state'] != 'WAITING_META_SBOM' or run.get('source_publication_wait') != wait
+                or run.get('source_effect') != effect):
+            run.update(state='WAITING_META_SBOM', reason=wait['reason'], source_publication_wait=wait,
+                       source_effect=effect)
+            blocked = sum(not row['allowed'] for row in decisions)
+            message = (f'Meta-SBOM wstrzymał zapis źródeł · blokada dotyczy {blocked}/{len(decisions)} planów'
+                       if blocked else 'Meta-SBOM dopuszcza zapis · publikacja oczekuje na wznowienie')
+            self._event(run, 'PUBLICATION', message, phase_id='PUBLISH_RESULT', state=run['state'],
+                        source_effect=effect, **deepcopy(wait))
+            self._save(run)
         return {'state': 'WAITING', 'reason': wait['reason'], 'evidence': {'complete': False},
                 'result': {'source_effect': run['source_effect'], 'operator_review': wait}}
 

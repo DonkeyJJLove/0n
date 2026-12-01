@@ -1,8 +1,9 @@
 """Exercise the real two-file publication path with deterministic in-memory model responses."""
 import json
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+from lion_studio.development_history import DevelopmentHistory
 from lion_studio.problem_solving import ProblemSolving
 
 from lion_studio.source_workspace import SourceWorkspace, source_writer_lock
@@ -11,6 +12,22 @@ import test_problem_loop_r16_9_24 as fixture
 
 
 class MetaSbomProblemPublicationTests(unittest.TestCase):
+    def test_existing_wait_exports_its_snapshot_without_backfilling_a_transition(self):
+        plans = [{'plan_id': 'plan-a', 'path': 'alpha.py', 'allowed': False,
+                  'reason': 'META_SBOM_APPROVAL_REQUIRED'}]
+        wait = {'reason': 'META_SBOM_OPERATOR_REVIEW', 'plans': plans, 'candidate_digest': 'retained'}
+        run = {'id': 'problem-old', 'goal': 'Update alpha.py', 'state': 'WAITING_META_SBOM',
+               'events': [], 'publication_candidate': {'artifact_digest': 'retained'},
+               'source_effect': 'NONE', 'source_publication_wait': wait}
+        service = Mock(spec=ProblemSolving)
+        service._load.return_value = {'payload': run}
+        exported = ProblemSolving.export_log(service, run['id'])
+        self.assertEqual(exported['source_publication_wait'], wait)
+        self.assertEqual(exported['journal']['events'], [])
+        self.assertEqual(ProblemSolving._wait_publication(service, run, plans)['state'], 'WAITING')
+        service._event.assert_not_called()
+        service._save.assert_not_called()
+
     def test_partial_operator_grant_waits_without_effect_and_resume_reuses_the_reviewed_batch(self):
         case = fixture.ProblemLoopTests()
         case.setUp()
@@ -72,6 +89,24 @@ class MetaSbomProblemPublicationTests(unittest.TestCase):
         wait = run['source_publication_wait']
         self.assertEqual(wait['candidate_digest'], run['publication_candidate']['artifact_digest'])
         self.assertEqual([plan['allowed'] for plan in wait['plans']], [False, False])
+        def wait_events(current):
+            return [event for event in current['journal']['events'] if event.get('state') == 'WAITING_META_SBOM'
+                    and event['kind'] == 'PUBLICATION']
+        initial_events = wait_events(run)
+        self.assertEqual(len(initial_events), 1)
+        initial_event = initial_events[0]
+        self.assertEqual(initial_event['phase_id'], 'PUBLISH_RESULT')
+        self.assertEqual(initial_event['source_effect'], 'NONE')
+        for field in ('reason', 'plans', 'candidate_digest'):
+            self.assertEqual(initial_event[field], wait[field])
+        exported = service.export_log(run['id'])
+        self.assertEqual(wait_events(exported), initial_events)
+        self.assertEqual(exported['source_publication_wait'], wait)
+        timeline = DevelopmentHistory(case.owner).timeline(run['id'])['items']
+        self.assertEqual(timeline[-1]['state'], 'WAITING_META_SBOM')
+        self.assertEqual(timeline[-1]['event_kind'], 'PUBLICATION')
+        self.assertEqual(timeline[-1]['message'], initial_event['message'])
+        self.assertEqual(service.get(run['id'])['run']['digest'], run['digest'])
         independent = SourceWorkspace(case.workspace, case.root)
         requests = independent.meta_sbom.status()['requests']
         self.assertEqual({r['path'] for r in requests}, set(targets))
@@ -95,6 +130,7 @@ class MetaSbomProblemPublicationTests(unittest.TestCase):
 
         run = resume(run)
         self.assertEqual(phase_result()['state'], 'WAITING')
+        self.assertEqual(wait_events(run), initial_events)
         self.assertEqual(run['state'], 'WAITING_META_SBOM')
         self.assertEqual([r['allowed'] for r in run['source_publication_wait']['plans']], [False, False])
         self.assertEqual({r['plan_id'] for r in independent.meta_sbom.status()['requests']}, initial_plans)
@@ -105,6 +141,8 @@ class MetaSbomProblemPublicationTests(unittest.TestCase):
         waiting = resume(run)
         self.assertEqual(waiting['state'], 'WAITING_META_SBOM')
         self.assertCountEqual([r['allowed'] for r in waiting['source_publication_wait']['plans']], [False, True])
+        self.assertEqual(len(wait_events(waiting)), 2)
+        self.assertEqual(wait_events(waiting)[1]['plans'], waiting['source_publication_wait']['plans'])
         with self.assertRaises(ConflictError):
             resume(run)
         self.assertEqual(contents(), [b'value = 1\n'] * 2)
@@ -114,6 +152,14 @@ class MetaSbomProblemPublicationTests(unittest.TestCase):
         applied = resume(waiting)
         self.assertEqual(applied['state'], 'RESULT_READY')
         self.assertEqual(applied['source_effect'], 'APPLIED_AND_READBACK_RECONCILED')
+        exported = service.export_log(run['id'])
+        self.assertIsNone(exported['source_publication_wait'])
+        self.assertEqual(wait_events(exported), wait_events(waiting))
+        readback = next(row for row in exported['journal']['events'] if row.get('phase_id') == 'PUBLISH_RESULT'
+                        and row['kind'] == 'READBACK' and row.get('state') == 'RESULT_READY')
+        self.assertEqual(readback['source_effect'], applied['source_effect'])
+        self.assertEqual(readback['candidate_digest'], wait['candidate_digest'])
+        self.assertLess(wait_events(waiting)[-1]['seq'], readback['seq'])
         self.assertEqual(contents(), [b'value = 2\n'] * 2)
         receipts = independent.receipts()['items']
         self.assertEqual({r['plan_id'] for r in receipts}, initial_plans)
