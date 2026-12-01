@@ -497,7 +497,11 @@ function transformArtifact(id,patch){
 }
 const sourceSnapshotKeys=['project','events','localEvents','dirty','imported','selection','scope','sceneTrail','tab','face','console','issues','simulation','schedule','durationOverrides','undo','redo','expanded','filters','relationModeChoice','lastReason','saved'];
 function sourceSnapshot(){return copy(Object.fromEntries(sourceSnapshotKeys.map(key=>[key,state[key]])));}
-function restoreSourceSnapshot(saved){clearSimulation();invalidateNavigation();Object.assign(state,copy(saved));$('#search').value=state.filters.query||'';liveSource?.onViewChanged();render();scene.fit();}
+function restoreSourceSnapshot(saved){clearSimulation();invalidateNavigation();Object.assign(state,copy(saved));
+ // Preserve the recorded result, but never silently reacquire the simulation
+ // camera when returning through the source view stack. Playback is explicit.
+ if(state.console==='simulation')state.console='activity';
+ $('#search').value=state.filters.query||'';liveSource?.onViewChanged();render();scene.fit();}
 function returnSourceView(){const previous=sourceViewHistory.back(sourceSnapshot());if(!previous)return false;restoreSourceSnapshot(previous);toast('Wrócono do poprzedniej perspektywy; szkic i historia zmian są zachowane.');return true;}
 async function openArchitectureView(project,{preserveReturn=false}={}){
  if(preserveReturn){const saved=sourceViewHistory.enter(sourceSnapshot(),project);if(saved)restoreSourceSnapshot(saved);else{initProject(copy(project),[],true);await hydrateNavigation();}}

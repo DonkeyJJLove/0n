@@ -36,6 +36,7 @@ function captureContext(pointedSelection=null) {
  try {subject=studio&&window.LionSelfModel?.subjectForSelection?.(selection);} catch(_) { /* A missing UI catalog does not invalidate the pointed object. */ }
  const canonical=relation?null:(pin.artifact_id||functional.artifact_id||null);
  if(!subject){const historical=functional.snapshot_id;subject={ref:historical?{kind:'FUNCTIONAL_OBJECT',id:canonical||record.id,revision:pin.revision||record.revision||1,snapshot_id:functional.snapshot_id,snapshot_digest:functional.snapshot_digest}:{kind:relation?'RELATION':'ARTIFACT',id:record.id,revision:record.revision||1,project_id:project.project_id},context:{project_id:project.project_id,project_revision:project.revision,project:copy(project)},label:record.name||record.id,record:copy(record)};}
+ if(project.metadata?.live_generation && window.LionLiveSource?.historical)subject.context.live_history=true;
  return copy({selection_origin:'SCENE',artifact_id:canonical,object_id:record.id,selection_type:relation?'relation':'artifact',
   label:record.name||record.kind||record.id,revision:pin.revision||record.revision||1,digest:pin.digest||null,
   project_id:project.project_id,project_revision:project.revision,source_root:metadata.source_workspace?.source_root||studio?.state?.sourceRoot||null,
@@ -63,12 +64,14 @@ async function pickArtifact(){
  try{const catalog=await api('/api/self-model/catalog');for(const item of catalog.items||[])choices.push({label:item.name,ref:item.artifact_ref||{kind:'UI_COMPONENT',id:item.component_id},context:{}});}catch(error){state.textContent=error.message;}
  function draw(){const filter=query.value.trim().toLocaleLowerCase();const rows=choices.filter(item=>(item.label+' '+JSON.stringify(item.ref)).toLocaleLowerCase().includes(filter));list.replaceChildren(...rows.map(item=>button(item.label+' · '+(typeof item.ref==='string'?item.ref:item.ref.id),async()=>{
   const value=await api('/api/development/selection/resolve',{ref:item.ref,context:item.context||{},origin:'PANEL'}),bound=value.selection,record=bound.artifact;
-  const context={...(item.view||{}),selection_type:'artifact',selection_origin:'PANEL',artifact_id:record.id,object_id:record.id,label:record.name||record.id,revision:record.revision,digest:record.digest,record:copy(record),bound_subject:bound,subject:{ref:bound.ref,context:item.context||{}}};
+  const context={...(item.view||{}),selection_type:'artifact',selection_origin:'PANEL',artifact_id:record.id,object_id:record.id,label:record.name||record.id,revision:record.revision,digest:record.digest,record:copy(record),bound_subject:bound,subject:{ref:copy(item.ref),context:item.context||{}}};
   picker.close();picker.remove();adoptContext(context);
  })));state.textContent=rows.length+' dostępnych wskazań';}
  query.addEventListener('input',draw);draw();
 }
-function contextKey(context){return context?JSON.stringify([context.selection_type,context.artifact_id,context.object_id,context.revision,context.digest,context.project_id,context.project_revision,context.snapshot_id,context.snapshot_digest,context.subject?.context?.ui_element]):'';}
+function contextKey(context){return context?JSON.stringify([context.selection_type,context.artifact_id,context.object_id,context.revision,context.digest,context.project_id,context.project_revision,context.snapshot_id,context.snapshot_digest,context.subject?.context?.ui_element,
+ context.project?.metadata?.live_scope,context.project?.metadata?.live_generation,context.project?.metadata?.catalog_view?.catalog_id,
+ context.project?.metadata?.catalog_view?.revision,context.project?.metadata?.source_model?.live_parent,context.subject?.context?.live_history]):'';}
 function bindingMatchesContext(binding,context=S.context){
  if(!context||context.selection_type!=='artifact')return false;
  const scope=binding?.data?.scope;if(!scope||scope.source==='NONE')return false;

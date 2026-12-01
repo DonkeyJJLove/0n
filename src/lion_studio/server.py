@@ -377,7 +377,7 @@ class StudioHTTPServer(ThreadingHTTPServer):
                 self._development = BranchDevelopment(self.store.workspace, self.self_model, self.devices,
                     self.self_model.registry, source_root=self.self_workspace.root,
                     ensure_provider=self.ensure_native_browser, invoke=self.control.dispatch,
-                    ensure_local_provider=self.ensure_local_model)
+                    ensure_local_provider=self.ensure_local_model, live_workspace=self.live_workspace)
             return self._development
 
     def ensure_local_model(self):

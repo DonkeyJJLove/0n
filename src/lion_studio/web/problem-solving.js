@@ -256,7 +256,9 @@ export function problemAgenda(run={}) {
 
 export function mountProblemSolving({host,context,client,initialGoal='',predecessorId=null,onStatus,additionalTools}={}) {
   const doc=host.ownerDocument||document;
-  const key=JSON.stringify({ref:context?.subject?.ref||null,revision:context?.revision,digest:context?.digest,project_revision:context?.project_revision,origin:context?.selection_origin||context?.origin,selection_digest:context?.bound_subject?.selection_digest,snapshot:context?.snapshot_id});
+  const key=JSON.stringify({ref:context?.subject?.ref||null,revision:context?.revision,digest:context?.digest,project_revision:context?.project_revision,origin:context?.selection_origin||context?.origin,selection_digest:context?.bound_subject?.selection_digest,snapshot:context?.snapshot_id,live:context?.subject?.context?.project?.metadata?.live_generation,
+    liveScope:context?.subject?.context?.project?.metadata?.live_scope,liveParent:context?.subject?.context?.project?.metadata?.source_model?.live_parent,
+    liveHistory:context?.subject?.context?.live_history});
   let state=sessions.get(key);
   if(!state){state={goal:initialGoal,run:null,requestId:null,predecessorId,coordinator:'SAAS',reviewer:'AUTO',
     maxSteps:64,maxCalls:128,maxSeconds:3600,publish:true,maxArtifactBytes:384000,deliveryMode:'AUTO',semanticLogic:'TIGER',analysis:{}};sessions.set(key,state);}
@@ -556,6 +558,7 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
     const origins={SCENE:'scena źródłowa',PANEL:'wybór w panelu',CONFIGURATION:'konfiguracja',HISTORY:'zapis historyczny'};
     identity.replaceChildren(el('strong',{},record.name||record.id),el('span',{},record.id+' · '+(record.revision===undefined?'wersja nieustalona':'r'+record.revision)+' · '+(record.digest||subject.selection_digest||'').slice(0,12)),
       el('small',{},'Wybór: '+(origins[subject.origin]||subject.origin||origin)+(viewRun?' · kontekst misji '+viewRun.id+' zamrożony':' · podgląd przed uruchomieniem')+(historical?' · zapis etapu r'+replayView.selected.revision+' · tylko odczyt':subject.historical?' · wersja historyczna, tylko odczyt':'')));
+    if(subject?.selection_resolution?.source_unverified)identity.append(el('small',{},'Źródło bez potwierdzonych bajtów · tylko odczyt struktury.'));
     if(previewError&&!state.run)identity.append(el('span',{class:'ps-error'},previewError));
   }
   function scheduleProduct(){if(typeof client.resolveProduct!=='function')return;clearTimeout(productTimer);const sequence=++productSequence;
@@ -573,7 +576,7 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
   async function prepareProgram(){
     if(!state.goal.trim())throw Error('Opisz oczekiwany rezultat.');
     if(!logicChoices.includes(state.semanticLogic||'TIGER'))throw Error('Wybrana logika procesu jest niedostępna.');
-    if(selectionRequired){await resolvePreview(true);if(previewState!=='READY'||!preview?.artifact)throw Error(previewError||'Wymagany jest rozpoznany artefakt.');if(preview.historical)throw Error('Wersja historyczna służy do odczytu. Wybierz bieżący artefakt dla nowej misji.');}
+    if(selectionRequired){await resolvePreview(true);if(previewState!=='READY'||!preview?.artifact)throw Error(previewError||'Wymagany jest rozpoznany artefakt.');if(preview.historical)throw Error('Wersja historyczna służy do odczytu. Wybierz bieżący artefakt dla nowej misji.');if(preview.selection_resolution?.source_unverified)throw Error('Brak potwierdzonego odczytu bajtów tego źródła.');}
     state.requestId ||= 'problem-'+crypto.randomUUID();
     const args={id:state.requestId,description:state.goal,semantic_logic:state.semanticLogic||'TIGER',coordinator:state.coordinator,review_provider:state.reviewer||'AUTO',publish_sources:state.publish,
       acceptance_policy:'GOAL_OBLIGATIONS_V1',
@@ -665,7 +668,7 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
     const resolving=!state.run&&selectionRequired&&previewState==='RESOLVING';root.setAttribute('aria-busy',String(busy||resolving));operationStatus.dataset.active=String(busy||resolving);
     operationLabel.textContent=busy?busyLabel:resolving?'Materializacja wskazanego artefaktu i odczyt źródeł…':'Gotowe do działania';
     prepare.textContent=busy&&busyLabel==='Przygotowywanie programu…'?'Przygotowuję…':'Przygotuj program';
-    goal.readOnly=busy||Boolean(active);prepare.disabled=busy||Boolean(active)||!logicChoices.includes(state.semanticLogic||'TIGER')||!state.goal.trim()||(selectionRequired&&(previewState!=='READY'||preview?.historical));
+    goal.readOnly=busy||Boolean(active);prepare.disabled=busy||Boolean(active)||!logicChoices.includes(state.semanticLogic||'TIGER')||!state.goal.trim()||(selectionRequired&&(previewState!=='READY'||preview?.historical||preview?.selection_resolution?.source_unverified));
     start.disabled=busy||state.run?.state!=='PREPARED'||(selectionRequired&&(!state.run?.bound_subject||state.run.bound_subject.historical));read.disabled=busy||problemExecution(state.run||{}).contextBlocked||!(state.run?.active_call||state.run?.state==='OUTCOME_UNKNOWN'||state.run?.state==='FINISHING');
     const retirementPending=state.run?.state==='CANCELLED'&&state.run?.transport_retirement?.closed===false;
     cancel.disabled=busy||!state.run||(ended(state.run)&&!retirementPending);

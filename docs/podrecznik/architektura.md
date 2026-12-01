@@ -29,6 +29,12 @@ Wejście katalogu projektu to [run_studio.py](../../run_studio.py). Zwykły star
 
 Własność projektu jest rozdzielona według operacji. Drzewo robocze dostarcza bieżące bajty, Git przechowuje zatwierdzone źródła, a zapisany projekt utrzymuje decyzje autora o geometrii i relacjach. Obserwacja projektu wiąże pomiar z jego zakresem i generacją. Polecenia odświeżenia, zapis projektu, commit i push mają odrębne wyniki. W diagnozie należy porównywać obserwacje tego samego projektu i zakresu. [Kontrakt ewolucji](../model/ewolucja.md) · [Procedura operatora](OBSLUGA.md#scena-i-struktura)
 
+### Ciągłość wyboru LIVE, symulacji i Manual
+
+Rewizja zapisanego projektu nie jest generacją obserwacji ani identyfikatorem jej katalogu. Manual rozwiązuje wskazanie za pośrednictwem istniejącego właściciela [LiveWorkspace](../../src/lion_studio/live_workspace.py): sprawdza projekt, zakres, generację, katalog i rewizję względem publikacji serwera. Widok nawigacyjny jest odtwarzany z przypiętego katalogu. Wnętrze pliku zachowuje odniesienie do nadrzędnej generacji LIVE; plik i deklaracja są rozpoznawane według rodzaju, ścieżki, SHA-256, nazwy kwalifikowanej i pozycji symbolu, a nie podobieństwa nazw. Wewnętrzny fragment bez odpowiednika katalogowego zachowuje własną tożsamość związaną z plikiem.
+
+[problem_selection.py](../../src/lion_studio/problem_selection.py) wiąże generację i przypięcie źródła z digestem wyboru, ponownie sprawdza aktualność przed przygotowaniem i wykonaniem oraz zachowuje format starszych zapisów misji. Odczyt historycznej projekcji nie dopuszcza nowej misji. Niepełna obserwacja pozwala rozpoznać węzeł, ale nie poświadcza nieodczytanych bajtów. Wybór, symulacja, uruchomienie programu oraz zgoda META-SBOM pozostają oddzielnymi operacjami. Nie powstaje drugi rejestr ani dodatkowy obserwator.
+
 ## Droga wiadomości
 
 Funkcja w Brokerze wskazuje wersję powiązania. Powiązanie wskazuje urządzenie i kontrakt danych. Utworzenie sesji przypina te odniesienia. Plan określa treść, kontekst, adresata, identyfikator żądania i skrót planu. Po poleceniu wykonania transport prowadzi wymianę pod tym samym identyfikatorem. Studio sprawdza zwróconą treść względem schematu wyjścia. Wynik można ponownie odczytać z historii tej sesji.

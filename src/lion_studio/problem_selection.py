@@ -14,9 +14,15 @@ ORIGINS = frozenset({'SCENE', 'PANEL', 'CONFIGURATION', 'HISTORY'})
 
 
 def selection_digest(packet):
-    return digest({**{key: packet[key] for key in ('ref', 'identity_ref', 'origin',
+    identity = {**{key: packet[key] for key in ('ref', 'identity_ref', 'origin',
         'context_digest', 'projection_digest', 'historical')},
-        'artifact_pin':{key:packet['artifact'][key] for key in ('id','revision','digest') if key in packet['artifact']}})
+        'artifact_pin':{key:packet['artifact'][key] for key in ('id','revision','digest') if key in packet['artifact']}}
+    resolution = packet.get('selection_resolution') or {}
+    # Do not change the digest of already retained, pre-LIVE missions.
+    if 'live_generation' in resolution:
+        identity['live_pin'] = {key: resolution[key] for key in
+            ('live_scope', 'live_generation', 'live_project_revision', 'catalog_id', 'revision', 'source_pin')}
+    return digest(identity)
 
 
 def materialization_digest(packet):
@@ -30,7 +36,8 @@ def from_subject(subject, origin):
     if type(record) is not dict or not record.get('id'):
         raise ValueError('PROBLEM_SELECTION_MATERIALIZATION_REQUIRED')
     historical = subject['ref'].get('kind') == 'FUNCTIONAL_OBJECT' or bool(
-        record.get('metadata', {}).get('functional_space', {}).get('readonly_snapshot'))
+        record.get('metadata', {}).get('functional_space', {}).get('readonly_snapshot')) or bool(
+        subject.get('selection_resolution', {}).get('historical'))
     packet = {'schema': SCHEMA, 'policy': POLICY, 'status': 'READY',
         'origin': origin, 'ref': deepcopy(subject['ref']),
         'identity_ref': subject.get('identity_ref', record['id']),
@@ -59,8 +66,37 @@ def resolve_subject(owner, reference, context, *, register):
     resolution = None
     if hasattr(owner, '_catalog_selection'):
         reference, context, resolution = owner._catalog_selection(reference, context)
-    subject = (owner.model.subject(reference, context) if register
+    historical = bool(resolution and (resolution.get('historical') or resolution.get('source_unverified')))
+    subject = (owner.model.subject(reference, context) if register and not historical
                else owner.model.fresh_subject(reference, context))
+    if resolution and 'live_generation' in resolution:
+        live = owner.live_workspace
+        context_project = context.get('project') or {}
+        parent = context_project.get('metadata', {}).get('source_model', {}).get('live_parent') or {}
+        project_id = parent.get('project_id', context_project.get('project_id'))
+        if not live.selection_current(project_id, resolution['live_scope'], resolution['live_generation'],
+                resolution['live_project_revision'], resolution['catalog_id'], resolution['revision']):
+            resolution['historical'] = historical = True
+        pin = resolution.get('source_pin')
+        sources = subject.get('sources', [])
+        if not historical and pin and any(row.get('path') == pin['path']
+                and row.get('sha256') != pin['sha256'] for row in sources):
+            raise ConflictError('DEVELOPMENT_CATALOG_SOURCE_CHANGED')
+        retained, omitted = [], []
+        for row in sources:
+            expected = row.get('expected_sha256') or (pin['sha256'] if pin and row.get('path') == pin['path'] else None)
+            changed = expected and row.get('sha256') != expected
+            if changed or (historical and not expected):
+                omitted.append({'path': row.get('path'), 'reason': 'LIVE_PINNED_BYTES_UNAVAILABLE'})
+            else:
+                retained.append(row)
+        if omitted:
+            subject['sources'] = retained
+            subject.setdefault('coverage', {}).setdefault('source_omissions', []).extend(omitted)
+            subject['core']['sources'] = [owner.model._pin(row) for row in retained]
+            subject['context_digest'] = digest({'original_context_digest': subject['context_digest'],
+                'live_scope': resolution['live_scope'], 'live_generation': resolution['live_generation'],
+                'source_omissions': omitted})
     metadata=subject.get('artifact',{}).get('metadata',{})
     if metadata.get('navigation_role')=='context_boundary':
         raise ValueError('PROBLEM_SELECTION_POINTER_REQUIRES_OWNER_RESOLUTION')
@@ -123,6 +159,8 @@ def bind(body, subject):
         raise ConflictError('PROBLEM_SELECTION_STALE: resolve the exact selected object again')
     if packet['historical'] or packet['origin'] == 'HISTORY':
         raise ValueError('PROBLEM_SELECTION_HISTORY_READ_ONLY: choose a current object for a new mission')
+    if packet.get('selection_resolution', {}).get('source_unverified'):
+        raise ValueError('PROBLEM_SELECTION_SOURCE_UNVERIFIED: current source bytes required')
     return packet
 
 
@@ -146,9 +184,13 @@ def check_current(owner, run):
     if run.get('source_publication_plans') or run.get('source_effect', 'NONE') != 'NONE':
         return
     previous = run['bound_subject']
-    subject,context = resolve_subject(owner,run['reference'],run['context'].get('operator_context',{}),register=False)
+    resolution = previous.get('selection_resolution') or {}
+    # operator_context is the canonical pointed view, not the original boundary.
+    reference = resolution['canonical_ref'] if 'live_generation' in resolution else run['reference']
+    subject,context = resolve_subject(owner,reference,run['context'].get('operator_context',{}),register=False)
     current = from_subject(subject, previous['origin'])
-    if current['selection_digest'] != previous['selection_digest']:
+    if (current['selection_digest'] != previous['selection_digest']
+            or current.get('selection_resolution', {}).get('source_unverified')):
         raise ConflictError('PROBLEM_SELECTION_STALE: frozen mission subject changed at its owner')
 
 

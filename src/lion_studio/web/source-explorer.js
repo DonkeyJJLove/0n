@@ -334,6 +334,11 @@ async function analyze(path, symbol) {
   if (state.dirty) throw new Error('Przed wejściem do modelu wnętrza zapisz albo odrzuć szkic tekstu pliku. Analiza dotyczy przypiętych plików na dysku.');
   let result;
   const pin=livePin(),key=pinKey(pin);
+  const sceneProject=window.LionStudio?.getSceneContext?.()?.project, sceneMeta=sceneProject?.metadata;
+  const liveParent=pin?.mode==='LIVE'&&pin.generation===sceneMeta?.live_generation&&sceneMeta?.catalog_view
+    ? {project_id:sceneProject.project_id,project_revision:sceneProject.revision,scope:sceneMeta.live_scope,
+       generation:sceneMeta.live_generation,catalog_id:sceneMeta.catalog_view.catalog_id,catalog_revision:sceneMeta.catalog_view.revision}
+    : sceneMeta?.source_model?.live_parent;
   if(pin?.mode==='HISTORY')return openFile(path);
   try {
     let verified;
@@ -359,6 +364,7 @@ async function analyze(path, symbol) {
   const dialog = $('#source-file-dialog'); const wasOpen = dialog.open;
   if (wasOpen) dialog.close();
   try {
+    if(liveParent&&result.project?.metadata?.source_model)result.project.metadata.source_model.live_parent=structuredClone(liveParent);
     const opened = await window.LionStudio.revealSourceArtifact(result);
     if (opened === false && wasOpen) dialog.showModal();
   } catch (error) { if (wasOpen && !dialog.open) dialog.showModal(); throw error; }

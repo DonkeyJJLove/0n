@@ -14,6 +14,12 @@ Wybierz **＋ Artefakt**, podaj nazwę, rodzaj i obiekt nadrzędny, opisz odpowi
 
 ![Formularz nowego artefaktu z nazwą, rodzajem, obiektem nadrzędnym i odpowiedzialnością](obrazy/nowy-artefakt.png)
 
+### Wybór do Manual po symulacji
+
+W widoku LIVE wskaż plik albo jego funkcję w otwartym wnętrzu. Otwórz **Manual → Rozwój → Generacja** i poczekaj na zweryfikowaną tożsamość artefaktu. Możesz również użyć **Wybierz artefakt** w Manual. Powrót do nadrzędnej perspektywy nie wymaga zapisywania projektu. Przy powrocie z wnętrza pliku wynik symulacji zostaje zachowany, a kamera wraca do nawigacji; odtwarzanie otwórz ponownie jawnie. Samo przygotowanie programu nie uruchamia modelu ani nie dopuszcza zapisu źródeł.
+
+Jeśli w czasie rozpoznawania zmieniła się generacja lub SHA-256 wybranego źródła, sprawdź komunikat, wróć na żywo i jawnie wybierz bieżący artefakt. Stare wskazanie pozostaje historyczne; przy braku potwierdzonych bajtów nie przygotujesz nowej misji dla tego pliku. Zapisany przebieg symulacji zachowuje własne przypięcie.
+
 ## Walidacja, symulacja i czas
 
 **Sprawdź model** sprawdza strukturę projektu. W zakładce **Walidacja** odczytasz błędy i ostrzeżenia dotyczące bieżących połączeń. **Symuluj** oblicza przebieg modelu, uwzględniając bramki i powiązania parametrów. W przykładzie demonstracyjnym odbiorcy z niespełnionym lub nierozstrzygniętym warunkiem pozostają zablokowani. Widoczny wynik `CONVERGED_WITH_BLOCKS` zawiera liczbę kroków i listę rezultatów. Polecenie **Analizuj czas** służy do badania scenariusza czasowego. Symulację można wykonać bez aktywnego modelu generatywnego.

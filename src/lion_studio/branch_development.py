@@ -143,13 +143,14 @@ def first_snapshot_difference(left, right, path='project'):
 
 class BranchDevelopment:
     def __init__(self, workspace, self_model, devices, registry, source_root=None, ensure_provider=None, invoke=None,
-                 ensure_local_provider=None):
+                 ensure_local_provider=None, live_workspace=None):
         self.workspace = Path(workspace).resolve()
         self.model, self.devices, self.registry = self_model, devices, registry
         self.root = Path(source_root or self_model.source_root).resolve()
         self.source = SourceWorkspace(workspace, self.root)
         self.ensure_provider = ensure_provider
         self.ensure_local_provider = ensure_local_provider
+        self.live_workspace = live_workspace
         self.invoke = invoke
         from .development_observations import DevelopmentObservations
         self.observations = DevelopmentObservations(self.workspace)
@@ -232,31 +233,163 @@ class BranchDevelopment:
             raise ValueError('DEVELOPMENT_ONE_SEND_ATTEMPT_REQUIRED')
         return result
 
-    def _catalog_selection(self, reference, context):
+    def _source_model_selection(self, reference, context):
+        """Regenerate a transient source lens; never trust its client geometry or pin."""
+        from .source_model import project_source_reading, SCHEMA as SOURCE_MODEL_SCHEMA
+        from .structural_geometry import analyze_layout
+        from .model import normalize_workspace
+        from .navigation import scope_view
+
+        candidate = context['project']
+        meta = candidate['metadata']['source_model']
+        if (type(meta) is not dict or meta.get('schema') != SOURCE_MODEL_SCHEMA
+                or not isinstance(meta.get('source_root'), str)
+                or Path(meta['source_root']).resolve() != self.root
+                or reference.get('project_id') != candidate.get('project_id')
+                or context.get('project_id', candidate.get('project_id')) != candidate.get('project_id')
+                or context.get('project_revision', candidate.get('revision')) != candidate.get('revision')):
+            raise ConflictError('DEVELOPMENT_SOURCE_MODEL_SELECTION_CHANGED')
+        reading = self.source.analyze(meta.get('path'), meta.get('symbol'))
+        if reading.get('sha256') != meta.get('sha256'):
+            raise ConflictError('DEVELOPMENT_CATALOG_SOURCE_CHANGED')
+        projected = project_source_reading(reading, reading.get('source_root', self.root), meta.get('symbol'))
+        expected = analyze_layout(projected['project'], {'apply': True, 'relation_kinds': ['*']})['project']
+        parent = meta.get('live_parent')
+        live = None
+        if parent is not None:
+            fields = {'project_id','project_revision','scope','generation','catalog_id','catalog_revision'}
+            if type(parent) is not dict or set(parent) != fields or self.live_workspace is None:
+                raise ConflictError('DEVELOPMENT_LIVE_SELECTION_PIN_REQUIRED')
+            live = self.live_workspace.selection_view(**parent)
+            expected['metadata']['source_model']['live_parent'] = deepcopy(parent)
+        # Timestamps of newly generated, non-persisted source views are not
+        # identity fields. All nodes, relations, source pins and metadata are.
+        supplied = normalize_workspace(candidate)
+        expected = normalize_workspace(expected)
+        for key in ('created_at', 'updated_at'):
+            supplied.pop(key, None)
+            expected.pop(key, None)
+        if not same_project_snapshot(supplied, expected):
+            raise ConflictError('DEVELOPMENT_SOURCE_MODEL_SELECTION_CHANGED: ' +
+                first_snapshot_difference(supplied, expected))
+        selected = next((n for n in expected['artifacts'] if n['id'] == reference.get('id')), None)
+        if selected is None or selected.get('revision', 1) != reference.get('revision', 1):
+            raise ConflictError('DEVELOPMENT_SELECTION_REVISION_CHANGED')
+        loc = selected.get('metadata', {}).get('self_source', {})
+        if loc.get('path') != meta['path'] or loc.get('sha256') != meta['sha256']:
+            raise ConflictError('DEVELOPMENT_SOURCE_MODEL_NODE_UNRESOLVED')
+        source_pin = {'path': meta['path'], 'sha256': meta['sha256']}
+        projection = {'project_id': candidate['project_id'], 'path': meta['path'],
+                      'sha256': meta['sha256'], 'display_id': selected['id'], 'kind': selected['kind']}
+        if live:
+            # The live catalogue has canonical file/declaration nodes. Resolve
+            # exact source coordinates, not a similarly named symbol.
+            catalog = self.devices.catalogs().get(live['catalog_id'], live['catalog_revision'])
+            matches = []
+            for node in catalog['nodes']:
+                pin = node.get('source') or {}
+                if (pin.get('path') != meta['path'] or pin.get('sha256') != meta['sha256']
+                        or node.get('kind') != selected['kind']):
+                    continue
+                if selected['kind'] == 'file' or (
+                        loc.get('qualified_name') and loc.get('qualified_name') ==
+                        node.get('metadata', {}).get('qualified_name') and loc.get('line') == pin.get('line_start')):
+                    matches.append(node)
+            if selected['kind'] in {'file','function','method','class','section'}:
+                if len(matches) != 1:
+                    raise ConflictError('DEVELOPMENT_SOURCE_MODEL_NODE_UNRESOLVED')
+                base = live['project']
+                lens = scope_view(catalog, matches[0]['id'], limit=1, context_limit=1)
+                for key in ('project_id','revision','name','created_at','updated_at','frame'):
+                    if key in base: lens[key] = deepcopy(base[key])
+                lens['metadata'] = {**deepcopy(base['metadata']), **lens['metadata']}
+                target = next(n for n in lens['artifacts'] if n['id'] == matches[0]['id'])
+                ref = {'kind':'ARTIFACT','id':target['id'],'revision':target.get('revision',1),
+                       'project_id':base['project_id']}
+                bound = {**deepcopy(context),'project_id':base['project_id'],
+                         'project_revision':base['revision'],'project':normalize_workspace(lens)}
+                if 'record_ref' in bound:
+                    bound['record_ref'] = {k:ref[k] for k in ('kind','id','revision')}
+                resolved, resolved_context, proof = self._catalog_selection(ref, bound, _verified=(live, catalog))
+                proof.update(display_ref=deepcopy(reference), source_model_projection=projection)
+                return resolved, resolved_context, proof
+            # A call-site/contract/fragment is its own source-derived object,
+            # not a declaration with the same name. Keep its exact file pin.
+            observed = self.live_workspace.read(parent['project_id'], parent['generation'], meta['path'])
+            if observed.get('sha256') != meta['sha256']:
+                raise ConflictError('DEVELOPMENT_CATALOG_SOURCE_CHANGED')
+
+        proof = {'schema':'lion.catalog-selection-resolution/v1','basis':'SERVER_REGENERATED_SOURCE_MODEL',
+                 'display_ref':deepcopy(reference),'canonical_ref':deepcopy(reference),
+                 'source_model_projection':projection,'source_pin':source_pin}
+        if live:
+            proof.update(live_scope=live['scope'],live_generation=live['generation'],
+                live_project_revision=live['project_revision'],catalog_id=live['catalog_id'],
+                revision=live['catalog_revision'],coverage_status=live['coverage_status'],
+                historical=live['historical'] or context.get('live_history') is True)
+        return reference, {**deepcopy(context),'project':normalize_workspace(expected)}, proof
+
+    def _catalog_selection(self, reference, context, *, _verified=None):
         """Resolve a checked navigation lens to its actual pinned catalog node."""
         if type(reference) is not dict or reference.get('kind') != 'ARTIFACT' or context.get('functional_space'):
             return reference, context, None
         candidate = context.get('project')
-        if type(candidate) is not dict or not candidate.get('metadata', {}).get('catalog_view'):
+        if type(candidate) is not dict:
+            return reference, context, None
+        candidate_meta = candidate.get('metadata', {})
+        if candidate_meta.get('source_model'):
+            return self._source_model_selection(reference, context)
+        if not candidate_meta.get('catalog_view'):
+            if 'live_generation' in candidate_meta or 'live_scope' in candidate_meta:
+                raise ConflictError('DEVELOPMENT_LIVE_SELECTION_PIN_REQUIRED')
+            try:
+                existing = self.devices.store.get(reference.get('project_id') or context.get('project_id'))
+            except KeyError:
+                existing = {}
+            if existing.get('metadata', {}).get('catalog_view'):
+                raise ConflictError('DEVELOPMENT_CATALOG_SELECTION_PIN_REQUIRED')
             return reference, context, None
         pid = reference.get('project_id') or context.get('project_id')
         saved = self.devices.store.get(pid)
+        meta = candidate['metadata']
         origin = saved.get('metadata', {}).get('catalog_view', {})
-        view = candidate['metadata']['catalog_view']
-        if (candidate.get('project_id') != pid or candidate.get('revision') != saved['revision']
-                or context.get('project_revision', saved['revision']) != saved['revision']
-                or not isinstance(view, dict) or view.get('catalog_id') != origin.get('catalog_id')
+        view = meta['catalog_view']
+        if (candidate.get('project_id') != pid or context.get('project_id', pid) != pid
+                or context.get('project_revision', candidate.get('revision')) != candidate.get('revision')
+                or not isinstance(view, dict)):
+            raise ConflictError('DEVELOPMENT_CATALOG_SELECTION_CHANGED')
+        live = None
+        base = saved
+        if ('live_generation' in meta or 'live_scope' in meta
+                or str(view.get('catalog_id', '')).startswith('live-catalog:')):
+            if self.live_workspace is None:
+                raise ConflictError('DEVELOPMENT_LIVE_SELECTION_OWNER_UNAVAILABLE')
+            if _verified is None:
+                live = self.live_workspace.selection_view(pid, meta.get('live_generation'), meta.get('live_scope'),
+                    view.get('catalog_id'), view.get('revision'), candidate.get('revision'))
+            else:
+                # This is an internal handoff of the owner-verified source lens.
+                live = deepcopy(_verified[0])
+                if (live['project']['project_id'] != pid or live['generation'] != meta.get('live_generation')
+                        or live['scope'] != meta.get('live_scope') or live['catalog_id'] != view.get('catalog_id')
+                        or live['catalog_revision'] != view.get('revision')
+                        or live['project_revision'] != candidate.get('revision')):
+                    raise ConflictError('DEVELOPMENT_LIVE_SELECTION_PIN_CHANGED')
+            live['historical'] = live['historical'] or context.get('live_history') is True
+            base = live['project']
+        elif (candidate.get('revision') != saved['revision']
+                or view.get('catalog_id') != origin.get('catalog_id')
                 or view.get('revision') != origin.get('revision')):
             raise ConflictError('DEVELOPMENT_CATALOG_SELECTION_CHANGED')
-        catalog = self.devices.catalogs().get(view['catalog_id'], view['revision'])
+        catalog = _verified[1] if _verified is not None else self.devices.catalogs().get(view['catalog_id'], view['revision'])
         from .architecture import project_view
         from .navigation import scope_view, DRAFT_SCHEMA
         from .model import normalize_workspace
 
         def envelope(project):
             for key in ('project_id', 'revision', 'name', 'created_at', 'updated_at', 'frame'):
-                if key in saved: project[key] = deepcopy(saved[key])
-            project['metadata'] = {**deepcopy(saved.get('metadata', {})), **project['metadata']}
+                if key in base: project[key] = deepcopy(base[key])
+            project['metadata'] = {**deepcopy(base.get('metadata', {})), **project['metadata']}
             return normalize_workspace(project)
 
         empty_draft = None
@@ -284,9 +417,9 @@ class BranchDevelopment:
             expected['metadata']['navigation_draft'] = empty_draft
         # A persisted scene is already an owner-approved projection. Navigation
         # lenses, which do not increment the project revision, must be regenerated.
-        persisted = same_project_snapshot(normalize_workspace(candidate), saved)
+        persisted = same_project_snapshot(normalize_workspace(candidate), normalize_workspace(base))
         if persisted:
-            expected = deepcopy(saved)
+            expected = normalize_workspace(deepcopy(base))
         if not same_project_snapshot(normalize_workspace(candidate), expected):
             difference = first_snapshot_difference(normalize_workspace(candidate), expected)
             recorder(self.workspace).record('mission','VIEW_MISMATCH',operation=difference)
@@ -296,20 +429,50 @@ class BranchDevelopment:
             raise ConflictError('DEVELOPMENT_SELECTION_REVISION_CHANGED')
         metadata = selected.get('metadata', {})
         target = metadata.get('navigation_target_id') if metadata.get('navigation_role') == 'context_boundary' else metadata.get('catalog_node_id')
-        if target not in {n['id'] for n in catalog['nodes']}:
+        node = next((n for n in catalog['nodes'] if n['id'] == target), None)
+        if node is None:
             raise ValueError('DEVELOPMENT_CATALOG_SELECTION_PIN_REQUIRED')
+        source_pin = None
+        source_unverified = False
+        if live:
+            binding = node.get('source') or {}
+            path, pin = binding.get('path'), binding.get('sha256')
+            if isinstance(path, str) and isinstance(pin, str) and re.fullmatch('[0-9a-f]{64}', pin):
+                source_pin = {'path': path, 'sha256': pin}
+                if not live['historical']:
+                    observed = self.live_workspace.read(pid, live['generation'], path)
+                    if observed.get('sha256') != pin:
+                        raise ConflictError('DEVELOPMENT_CATALOG_SOURCE_CHANGED')
+            elif node.get('kind') in {'file', 'function', 'method', 'class', 'section'}:
+                # A partially observed directory can be displayed. An unread
+                # source object cannot be admitted as a current source subject.
+                source_unverified = True
+            if not self.live_workspace.selection_current(pid, live['scope'], live['generation'],
+                    live['project_revision'], live['catalog_id'], live['catalog_revision']):
+                live['historical'] = True
         pointed = envelope(scope_view(catalog, target, limit=1, context_limit=1))
         real = next(n for n in pointed['artifacts'] if n['id'] == target)
         resolved = {'kind': 'ARTIFACT', 'id': target, 'revision': real.get('revision', 1), 'project_id': pid}
         proof = {'schema': 'lion.catalog-selection-resolution/v1', 'display_ref': deepcopy(reference),
                  'canonical_ref': resolved, 'catalog_id': catalog['catalog_id'], 'revision': catalog['revision'],
                  'basis': 'PERSISTED_PINNED_VIEW' if persisted else 'SERVER_REGENERATED_PINNED_VIEW', 'boundary_reference': metadata.get('navigation_role') == 'context_boundary'}
+        if live:
+            proof.update(basis='PUBLISHED_LIVE_VIEW' if persisted else 'SERVER_REGENERATED_LIVE_VIEW',
+                live_scope=live['scope'], live_generation=live['generation'],
+                live_project_revision=live['project_revision'], coverage_status=live['coverage_status'],
+                historical=live['historical'], source_pin=source_pin,
+                source_unverified=source_unverified)
         return resolved, {**deepcopy(context), 'project': pointed, 'project_id': pid,
-                          'project_revision': saved['revision']}, proof
+                          'project_revision': base['revision']}, proof
 
     def _branch(self, reference, context, *, overview=False):
         selection_reference, selection_context = reference, context
         reference, context, selection_resolution = self._catalog_selection(reference, context)
+        if selection_resolution and (selection_resolution.get('historical') or selection_resolution.get('source_unverified')):
+            raise ConflictError('DEVELOPMENT_LIVE_SELECTION_READ_ONLY')
+        if (selection_resolution and selection_resolution.get('source_model_projection')
+                and not context['project'].get('metadata', {}).get('catalog_view')):
+            raise ValueError('DEVELOPMENT_SOURCE_MODEL_REQUIRES_BOUND_ARTIFACT_MISSION')
         subject = self.model.subject(reference, context)
         if selection_resolution: subject['selection_resolution'] = selection_resolution
         ref = subject['ref']

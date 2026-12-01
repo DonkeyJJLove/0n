@@ -592,6 +592,47 @@ class LiveWorkspace:
             session.view_cache = (generation, deepcopy(view))
         return view
 
+    def selection_view(self, project_id, generation, scope, catalog_id, catalog_revision,
+                       project_revision):
+        """Resolve a UI lens against the published owner, without starting a scan.
+
+        Project CAS and live catalog identities are independent. Older published
+        views can be read but cannot authorize a new mission. PARTIAL coverage
+        is retained; the caller checks the selected node's actual source pin.
+        """
+        if (type(generation) is not int or generation < 1
+                or type(project_revision) is not int or project_revision < 0
+                or type(catalog_revision) is not int or catalog_revision < 1
+                or not isinstance(scope, str) or not isinstance(catalog_id, str)):
+            raise ConflictError("DEVELOPMENT_LIVE_SELECTION_PIN_REQUIRED")
+        packet = self.view(project_id, generation)
+        project = packet["project"]
+        metadata = project.get("metadata", {})
+        observation = packet.get("observation") or {}
+        if (packet.get("project_id") != project_id or project.get("project_id") != project_id
+                or packet.get("generation") != generation or metadata.get("live_generation") != generation
+                or metadata.get("live_scope") != scope or observation.get("scope") != scope
+                or packet.get("catalog_id") != catalog_id or packet.get("catalog_revision") != catalog_revision
+                or project.get("revision") != project_revision
+                or observation.get("project_revision") != project_revision
+                or metadata.get("catalog_view", {}).get("catalog_id") != catalog_id
+                or metadata.get("catalog_view", {}).get("revision") != catalog_revision):
+            raise ConflictError("DEVELOPMENT_LIVE_SELECTION_PIN_CHANGED")
+        return {"project": project, "scope": scope, "generation": generation,
+                "catalog_id": catalog_id, "catalog_revision": catalog_revision,
+                "project_revision": project_revision, "coverage_status": observation.get("status", "UNKNOWN"),
+                "historical": not self.selection_current(project_id, scope, generation, project_revision,
+                                                          catalog_id, catalog_revision)}
+
+    def selection_current(self, project_id, scope, generation, project_revision, catalog_id, catalog_revision):
+        saved, root = self._binding(project_id)
+        if root is None or self._scope(project_id, root) != scope or saved["revision"] != project_revision:
+            return False
+        head = self._head(scope)
+        return bool(head and head.get("generation") == generation
+                    and head.get("project_revision") == project_revision
+                    and head.get("catalog_id") == catalog_id and head.get("catalog_revision") == catalog_revision)
+
     def files(self, project_id, generation, path="", q="", offset=0, limit=100):
         inventory.valid_path(path, root=True)
         if not isinstance(q,str) or len(q)>500 or type(offset) is not int or offset < 0 or type(limit) is not int or not 1<=limit<=500:
