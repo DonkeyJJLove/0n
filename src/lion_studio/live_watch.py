@@ -4,6 +4,8 @@ import os
 from pathlib import Path
 import struct
 import sys
+import threading
+import time
 
 from .repositories import _linked_directory, _protected
 
@@ -113,6 +115,7 @@ class _WindowsChanges:
         self.handle = create(str(root), 1, 7, None, 3, 0x42000000, None)
         if self.handle == ctypes.c_void_p(-1).value:
             raise ctypes.WinError(ctypes.get_last_error())
+        self.pending = False
         self.overlap = Overlapped()
         self.buffer = ctypes.create_string_buffer(65536)
         self.count = dword()
@@ -126,22 +129,26 @@ class _WindowsChanges:
             raise
 
     def _arm(self):
-        self.reset(self.overlap.event)
+        if not self.reset(self.overlap.event):
+            raise ctypes.WinError(ctypes.get_last_error())
         self.overlap.internal = self.overlap.internal_high = 0
         if not self.read_changes(self.handle, self.buffer, len(self.buffer), True, 0x1f,
                                  None, ctypes.byref(self.overlap), None):
             if ctypes.get_last_error() != 997:  # ERROR_IO_PENDING
                 raise ctypes.WinError(ctypes.get_last_error())
+        self.pending = True
 
     def read(self):
         if not self.result(self.handle, ctypes.byref(self.overlap), ctypes.byref(self.count), False):
             error = ctypes.get_last_error()
             if error == 996:  # ERROR_IO_INCOMPLETE
                 return set(), False
+            self.pending = False
             if error != 1022:  # ERROR_NOTIFY_ENUM_DIR
                 raise ctypes.WinError(error)
             self._arm()
             return set(), True
+        self.pending = False
         data = bytes(self.buffer[:self.count.value])
         self._arm()
         pos, paths = 0, set()
@@ -161,39 +168,201 @@ class _WindowsChanges:
 
     def close(self):
         if self.overlap.event:
-            self.cancel(self.handle, ctypes.byref(self.overlap))
-            self.result(self.handle, ctypes.byref(self.overlap), ctypes.byref(self.count), True)
+            if self.pending:
+                # The OVERLAPPED and buffer must outlive completion, even after cancellation.
+                self.cancel(self.handle, ctypes.byref(self.overlap))
+                self.result(self.handle, ctypes.byref(self.overlap), ctypes.byref(self.count), True)
+                self.pending = False
             self.release(self.overlap.event)
         self.release(self.handle)
 
 
-class ProjectWatch:
-    """One project-scoped event stream, polled and closed by its owning worker."""
-    def __init__(self, root):
-        self.paths = set()
-        self._stream = None
+class _RecoveringStream:
+    """One native stream. A reconnect always requests a full census of the gap."""
+    def __init__(self, root, factory):
+        self.root, self.factory = root, factory
+        self.stream = None
+        self.last_error = None
+        self.failures = 0
+        self.reconnects = 0
+        self.retry_at = 0.0
+        self.delay = 0.5
+        self.gap = False
+        self.closed = False
+        self._open()
+
+    def _failed(self, phase, exc):
+        self.last_error = {"phase": phase, "type": type(exc).__name__,
+                           "winerror": getattr(exc, "winerror", None), "errno": getattr(exc, "errno", None)}
+        self.failures += 1
+        self.retry_at = time.monotonic() + self.delay
+        self.delay = min(30.0, self.delay * 2)
+        self.gap = True
+
+    def _open(self):
         try:
-            if sys.platform.startswith('linux'):
-                self._stream = _Inotify(Path(root))
-            elif os.name == 'nt':
-                self._stream = _WindowsChanges(Path(root))
-        except (AttributeError, OSError):
-            pass
+            self.stream = self.factory(self.root)
+        except (OSError, AttributeError) as exc:
+            self._failed("open", exc)
 
     @property
     def available(self):
-        return self._stream is not None
+        return self.stream is not None
+
+    @property
+    def diagnostics(self):
+        return {"available": self.available, "failures": self.failures, "reconnects": self.reconnects,
+                "last_error": self.last_error, "retry_after_s": max(0, round(self.retry_at-time.monotonic(), 2))}
+
+    def read(self):
+        if self.closed:
+            return set(), False
+        if self.stream is None:
+            if time.monotonic() < self.retry_at:
+                return set(), False
+            self._open()
+            if self.stream is None:
+                return set(), False
+        try:
+            paths, lost = self.stream.read()
+        except OSError as exc:
+            gap_started = not self.gap
+            try:
+                self.stream.close()
+            finally:
+                self.stream = None
+                self._failed("read", exc)
+            return set(), gap_started
+        if self.gap:
+            self.reconnects += 1
+            lost = True
+        self.gap = False
+        self.delay = 0.5
+        self.retry_at = 0
+        return paths, lost
+
+    def close(self):
+        self.closed = True
+        if self.stream is not None:
+            try:
+                self.stream.close()
+            finally:
+                self.stream = None
+
+
+class _WindowsOwner:
+    """Issue, rearm, cancel and release NT I/O on one thread for the watcher lifetime."""
+    WAIT = 0.5
+
+    def __init__(self, root, factory):
+        self.condition = threading.Condition()
+        self.closed = False
+        self.ready = threading.Event()
+        self.requested = 0
+        self.completed = 0
+        self.paths = set()
+        self.lost = False
+        self.stalled = False
+        self.state = {"available": False}
+        self.thread = threading.Thread(target=self._run, args=(root, factory),
+                                       name="studio-windows-directory-watch", daemon=True)
+        self.thread.start()
+        self.ready.wait(self.WAIT)
+
+    def _run(self, root, factory):
+        native = None
+        try:
+            native = _RecoveringStream(root, factory)
+            with self.condition:
+                self.state = native.diagnostics
+                self.ready.set()
+            while True:
+                with self.condition:
+                    self.condition.wait_for(lambda: self.closed or self.requested != self.completed)
+                    if self.closed:
+                        return
+                    ticket = self.requested
+                paths, lost = native.read()
+                with self.condition:
+                    self.paths.update(paths)
+                    self.lost |= lost
+                    self.completed = ticket
+                    self.state = native.diagnostics
+                    self.condition.notify_all()
+        finally:
+            try:
+                if native is not None:
+                    native.close()
+            finally:
+                with self.condition:
+                    self.closed = True
+                    self.state = {**self.state, "available": False}
+                    self.ready.set()
+                    self.condition.notify_all()
+
+    def read(self):
+        with self.condition:
+            if self.closed:
+                return set(), False
+            if self.completed == self.requested:
+                self.requested += 1
+                self.condition.notify()
+            elif self.stalled:
+                return set(), False  # keep one outstanding call even if the device stalls
+            if not self.condition.wait_for(lambda: self.completed == self.requested or self.closed, self.WAIT):
+                self.stalled = True
+                return set(), True
+            paths, lost = self.paths, self.lost or self.stalled
+            self.paths, self.stalled, self.lost = set(), False, False
+            return paths, lost
+
+    @property
+    def available(self):
+        with self.condition:
+            return self.state["available"] and not self.stalled and not self.closed
+
+    @property
+    def diagnostics(self):
+        with self.condition:
+            return {**self.state, "available": self.available, "owner_timeout": self.stalled}
+
+    def close(self):
+        with self.condition:
+            self.closed = True
+            self.condition.notify_all()
+        # A slow filesystem driver may still own the native buffer. Its private
+        # daemon retains it until cancellation completes; the caller need not wait.
+        self.thread.join(self.WAIT * 2)
+
+
+class ProjectWatch:
+    """One reusable project-scoped notification stream, including provider recovery."""
+    def __init__(self, root):
+        self.paths = set()
+        self._stream = None
+        self.backend = "unsupported"
+        if os.name == "nt":
+            self.backend = "ReadDirectoryChangesW"
+            self._stream = _WindowsOwner(Path(root), _WindowsChanges)
+        elif sys.platform.startswith("linux"):
+            self.backend = "inotify"
+            self._stream = _RecoveringStream(Path(root), _Inotify)
+
+    @property
+    def available(self):
+        return self._stream is not None and self._stream.available
+
+    @property
+    def diagnostics(self):
+        status = self._stream.diagnostics if self._stream else {"available": False}
+        return {"backend": self.backend, **status}
 
     def poll(self):
-        self.paths = set()
         if self._stream is None:
+            self.paths = set()
             return False, False
-        try:
-            self.paths, lost = self._stream.read()
-            return bool(self.paths), lost
-        except OSError:
-            self.close()
-            return False, True
+        self.paths, lost = self._stream.read()
+        return bool(self.paths), lost
 
     def close(self):
         if self._stream is not None:

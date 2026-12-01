@@ -384,7 +384,8 @@ class LiveWorkspace:
             note = dict(checked_at=now(), started_at=opened, checking=False, git=git_after,
                         metrics={"source_bytes_read":total, "passes":2 * (attempt + 1), "duration_ms":round((time.monotonic()-start)*1000),
                                  "strategy":"FULL" if selected is None else "CHANGED_PATHS",
-                                 "notifier_available":s.watch.available, "changed_path_count":len(selected or ())},
+                                 "notifier_available":s.watch.available, "notifier":s.watch.diagnostics,
+                                 "changed_path_count":len(selected or ())},
                         coverage=coverage)
             complete = coverage["complete"]
             if not same or not complete and not any(r.get("sha256") for r in rows.values()):

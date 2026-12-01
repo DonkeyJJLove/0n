@@ -54,6 +54,10 @@ W R1 wykonawca `SourceWorkspace` rejestruje wniosek dla chronionego korzenia i s
 
 Podczas publikacji misji Tiger zapisuje stan `WAITING_META_SBOM` z identyfikatorem kandydata i wynikiem sprawdzenia każdego planu. Zmiana tego stanu lub wyniku tworzy zdarzenie publikacji na osi czasu. Panel **Generacja** czyta stan bieżącej misji również wtedy, gdy operator ogląda jej wcześniejszą rewizję. Przejście do wniosku pobiera stan decyzji z księgi po pełnym SHA-256. Wznowienie korzysta z istniejącego planu i ponownie sprawdza warunki wykonania. Świadectwo zapisu i odczyt pliku potwierdzają skutek w źródłach.
 
+### Powiadomienia o zmianie katalogu
+
+W Windows operacje `ReadDirectoryChangesW` dla otwartego projektu mają jednego trwałego właściciela. Ten sam wątek otwiera uchwyt, zleca i ponawia odczyt oraz go zamyka. Zakończenie żądania HTTP pozwala nadal odbierać zmiany w katalogu. Po utracie powiadomień Studio wykonuje pełną kontrolę i ponawia połączenie z systemem plików. Powrót powiadomień uruchamia kolejne uzgodnienie, które obejmuje zmiany z przerwy. W diagnostyce generacji obiekt `metrics.notifier` pokazuje stan obserwatora i ostatni błąd, a `metrics.strategy` podaje, czy skanowano pełen zakres, czy zmienione ścieżki.
+
 ## Zakres indeksu źródeł
 
 [Indeks źródeł i API](indeks-zrodel-api.json) jest wygenerowany z publicznego drzewa dystrybucji. Pola `scope`, `count`, `python` i `parse_errors` podają zakres i wyniki analizy. Wykaz obejmuje oba pakiety pod `src`, katalog `tools` oraz wybrane wejścia z katalogu głównego. Dla każdego pliku zapisano ścieżkę względną, rozmiar i SHA-256. Pola `classes` i `module_functions` obejmują publiczne definicje najwyższego poziomu w Pythonie. Prywatny katalog roboczy, treść rozmów oraz dane operatora znajdują się poza zakresem indeksu.

@@ -31,7 +31,7 @@ from .workspace_db import WorkspaceMigrationError
 from .supervision_http import Admission, Frozen, gate_for
 from .functional_operations import R15_OPERATIONS
 
-VERSION = "16.9.69-rc2"
+VERSION = "16.9.69-rc3"
 CANONICAL_STARTUP_WAIT_SECONDS = 300
 ROOT = Path(__file__).resolve().parents[2]
 from .workspace_contracts import static_web_directory
@@ -242,7 +242,8 @@ class StudioHTTPServer(ThreadingHTTPServer):
         from .live_workspace import LiveWorkspace
         self.live_workspace = LiveWorkspace(self.self_workspace)
         self.live_build = {'protocol': 'lion.studio-live/v1', 'pid': os.getpid(),
-                           'workspace_module_sha256': sha256(Path(__file__).with_name('live_workspace.py').read_bytes()).hexdigest()}
+                           'workspace_module_sha256': sha256(Path(__file__).with_name('live_workspace.py').read_bytes()).hexdigest(),
+                           'watch_module_sha256': sha256(Path(__file__).with_name('live_watch.py').read_bytes()).hexdigest()}
         if not self.supervised:
             for project in self.store.list_projects(include_archived=True):
                 self.store.verify(project["id"])
