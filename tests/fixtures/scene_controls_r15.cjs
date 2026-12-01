@@ -49,6 +49,7 @@ function change(id,value){const target=q(id);target.value=value;for(const fn of 
   sourceViewHistory:sourceHistory,selfProjection:null,artifact:id=>live.project.artifacts.find(x=>x.id===id),
   architectureView:()=>live.project.metadata.catalog_view,navigation:()=>live.project.metadata.navigation,
   navigationTarget:a=>a?.id,render(){},clearObjectFilters(){},
+  clearSimulation(){calls.push('clear-simulation');},
   navigateArchitecture:async(scope,options)=>{enteredCatalog={scope,options};live.scope=scope;live.project.metadata.navigation={node_id:scope,mode:'git',offset:options?.offset??0,limit:10,context_limit:3};return true;},
   returnSelfProjection(){nav.selfProjection=null;return true;},
   returnSourceView(){const prior=sourceHistory.back(live);if(!prior)return false;Object.assign(live,prior);return true;}
@@ -60,7 +61,12 @@ function change(id,value){const target=q(id);target.value=value;for(const fn of 
  studio.goBackInScene=()=>nav.goBackInScene();
  const control=q('cad-back'); async function clickBack(){assert.equal(control.disabled,false);for(const cb of panel.listeners.click)await cb({target:control});}
  window.LionSceneControls.refresh();assert.equal(control.disabled,true);
+ const countClears=()=>calls.filter(call=>call==='clear-simulation').length;
+ const beforeScopes=countClears();
  await nav.enter('a');await nav.enter('b');await nav.enter('neighbor');
+ assert.equal(countClears()-beforeScopes,3,'each scope change releases the previous simulation camera');
+ nav.enterLocal('neighbor');
+ assert.equal(countClears()-beforeScopes,3,'staying in the same scope preserves the camera');
  await clickBack();assert.equal(live.scope,'b','cross-branch entry returns to the previous scope');
  await clickBack();assert.equal(live.scope,'a');await clickBack();assert.equal(live.scope,null);assert.equal(control.disabled,true);
  assert.equal(live.dirty,true);assert.deepEqual(live.undo,['operator edit']);
