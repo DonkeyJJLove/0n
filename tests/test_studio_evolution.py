@@ -22,6 +22,16 @@ def stage(identity, **fields):
 
 
 class EvolutionSimulationTests(unittest.TestCase):
+    def test_generation_overrides_bind_to_exact_simulation_generation(self):
+        for key in ("01", "０１", "²", "0", "51"):
+            with self.subTest(key=key):
+                result = simulate_process(default_process(), 2, {"verification_passes": {
+                    "type": "boolean", "value": True, "by_generation": {key: False}}})
+                self.assertEqual(result["status"], "INVALID")
+                self.assertEqual(result["events"], [])
+                issue = next(item for item in result["diagnostics"] if item["code"] == "EVOLUTION_GENERATION_VALUES")
+                self.assertEqual(issue["path"], "/assumptions/verification_passes/by_generation")
+
     def test_default_multigeneration_explicit_feedback_and_candidate_hashes(self):
         spec = default_process()
         result = simulate_process(spec, 3)

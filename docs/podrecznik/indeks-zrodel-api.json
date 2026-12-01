@@ -5,8 +5,8 @@
     "src/lion_polyhedral",
     "tools"
   ],
-  "count": 433,
-  "python": 294,
+  "count": 436,
+  "python": 297,
   "parse_errors": 0,
   "routes": 323,
   "verbs": {
@@ -49,10 +49,12 @@
     },
     {
       "path": "run_checks.py",
-      "bytes": 1236,
-      "sha256": "bf5ec9019793b6f9bbd69dbd998615e71b92cd7cc37f41239df2bf90e4af22dd",
+      "bytes": 2570,
+      "sha256": "aacccdc4c8ce6619f5d3e25ee4e1457cb9c0c3f6a698b75499570d0957bb8379",
       "classes": [],
-      "module_functions": []
+      "module_functions": [
+        "check_repository"
+      ]
     },
     {
       "path": "run_core.py",
@@ -418,8 +420,8 @@
     },
     {
       "path": "src/lion_studio/artifact_evolution.py",
-      "bytes": 30252,
-      "sha256": "7095ec7e0f3d85ea691d2aedb6219d47979e6abde87b62899afdfe07a92df695",
+      "bytes": 31000,
+      "sha256": "db877cd50ab55899cfad6c831753df7ab15348f04bb83751d6128734ccd96ba8",
       "classes": [],
       "module_functions": [
         "reconcile_readings",
@@ -1298,8 +1300,8 @@
     },
     {
       "path": "src/lion_studio/evolution.py",
-      "bytes": 41485,
-      "sha256": "a26e629e27ab57f869be1c1908e8ffe0e399f68b685594e4722b9438778ce171",
+      "bytes": 41644,
+      "sha256": "9cb59faec79e2b6c480fcf9bb7fee80bd03048488f2136f8fc718a5f9e364bfe",
       "classes": [],
       "module_functions": [
         "validate_process",
@@ -2910,8 +2912,8 @@
     },
     {
       "path": "src/lion_studio/spawn.py",
-      "bytes": 22917,
-      "sha256": "67b43e840e57f89a9a52b71b75080565768acd4952467d57695b02e28c6bb901",
+      "bytes": 23163,
+      "sha256": "f43543467c93d93ddcda1a71fbadbe4a5549881608e2a07bc7da4846aff84d8a",
       "classes": [],
       "module_functions": [
         "prepare_candidate"
@@ -2919,8 +2921,8 @@
     },
     {
       "path": "src/lion_studio/store.py",
-      "bytes": 11129,
-      "sha256": "914c4fd9dfe2e0e1b3e0efff87233d922403d251bd6a971267f52216136c5e78",
+      "bytes": 11403,
+      "sha256": "2cc4bd6a0c9dfb60b9ea635a4af354ac0f4b2451a06e186f57c4ea92b07d2893",
       "classes": [
         "ConflictError",
         "IntegrityError",
@@ -3468,6 +3470,13 @@
       ]
     },
     {
+      "path": "studio_control.py",
+      "bytes": 300,
+      "sha256": "6ad684acef75b152594eb6c7fe7a75fa05bb24858ff22688f20d8f53a6a324a7",
+      "classes": [],
+      "module_functions": []
+    },
+    {
       "path": "tools/browser_bridge/README_R9_PL.md",
       "bytes": 4748,
       "sha256": "589492fa1dcbea41e8610383f36c505fe1041a5bf5effccecc3bd52ce19eedd1"
@@ -3973,6 +3982,20 @@
       ]
     },
     {
+      "path": "tools/local_checkout_inventory.py",
+      "bytes": 6447,
+      "sha256": "9d26e1f95d547b0c44e0d86b59245d291b7cda7a419b3dee05fd351c79317513",
+      "classes": [],
+      "module_functions": [
+        "utc_now",
+        "git",
+        "decode_paths",
+        "local_group",
+        "collect",
+        "main"
+      ]
+    },
+    {
       "path": "tools/local_model/launch_owned_model.py",
       "bytes": 310,
       "sha256": "78b3f88849a758dd30573d56da796ec6b2a7a4aada1478cbf40a224d9d46caa9",
@@ -4025,8 +4048,8 @@
     },
     {
       "path": "tools/package_r13.py",
-      "bytes": 11977,
-      "sha256": "0c59da4bc0c951751f70d9cdcb5accd3a2a446dacc6c2a6ae37e7785d1f7c8b0",
+      "bytes": 11830,
+      "sha256": "b745e43afe02cdfbd9780510077628252224211e6570d40f0d6d3817bb81263f",
       "classes": [],
       "module_functions": [
         "encoded",
@@ -4040,8 +4063,8 @@
     },
     {
       "path": "tools/package_r14_upgrade.py",
-      "bytes": 13440,
-      "sha256": "e9452fa3846e8c7b03897d0cbca78c96e2ddc00988e7c926ae71a196f1a35211",
+      "bytes": 13538,
+      "sha256": "87417a09e7aba2bd5897367a2e5a6567b7fbc3690dfddc326b65c4d268ca3e3e",
       "classes": [],
       "module_functions": [
         "sha",
@@ -4057,8 +4080,8 @@
     },
     {
       "path": "tools/package_r15_1_patch.py",
-      "bytes": 14298,
-      "sha256": "bc990f26b4bcc934a83f60f430bd6be674c8f05990352622c475fa3a27b214f1",
+      "bytes": 14396,
+      "sha256": "9e51c3c9c4b462eb50a4c886d39bbc1c85e0e01553a1ea81fcaffa803102eddb",
       "classes": [],
       "module_functions": [
         "sha",
@@ -4075,8 +4098,8 @@
     },
     {
       "path": "tools/package_r15_2_patch.py",
-      "bytes": 14402,
-      "sha256": "20a854b11755e98e21c7cebe4420ba7245215483416d7d761d148108dcb43bc0",
+      "bytes": 14500,
+      "sha256": "f6b4c7faa7058102bf9989aa2099d194860c2359a0debb79d4b11f0b7309aadb",
       "classes": [],
       "module_functions": [
         "sha",
@@ -4093,8 +4116,8 @@
     },
     {
       "path": "tools/package_r15_upgrade.py",
-      "bytes": 16990,
-      "sha256": "af112c212b01878430adb95e3d463f6008a9f1c61361b7b556ad3fdb812a439f",
+      "bytes": 17088,
+      "sha256": "e239c46f7584faaa6d223e5b5b99e06b4454e11926e33857b45a51157fe5ad2a",
       "classes": [],
       "module_functions": [
         "sha",
@@ -4111,8 +4134,8 @@
     },
     {
       "path": "tools/package_r16_1_upgrade.py",
-      "bytes": 16238,
-      "sha256": "a8205d69993f32725a66830c0c503543824e0c9164ee7374ba2e1c656d530297",
+      "bytes": 16336,
+      "sha256": "d73b47975500cd9e726cbe5f4378da4275c9913c58961b917c07537595b378ec",
       "classes": [],
       "module_functions": [
         "sha",
@@ -4129,8 +4152,8 @@
     },
     {
       "path": "tools/package_r16_2_upgrade.py",
-      "bytes": 18445,
-      "sha256": "c5e00f643e49bbca7eb9d3a091182a4553d80e748fdbe46ca701c69fd683739b",
+      "bytes": 18543,
+      "sha256": "e64abc3ea0e3c869b6ef54a8251cdd5b887c76d1219bd834bd8d8942f25ddccc",
       "classes": [],
       "module_functions": [
         "sha",
@@ -4148,8 +4171,8 @@
     },
     {
       "path": "tools/package_r16_upgrade.py",
-      "bytes": 14725,
-      "sha256": "02516c8b98bc6e4b01a226c05e221ca1df468cf7a996714da62389f4ee055b6b",
+      "bytes": 14823,
+      "sha256": "a32bb2f26417a87fe6bda19eb2a49256fa436ed287dc25461b83258fa38a0471",
       "classes": [],
       "module_functions": [
         "sha",
@@ -4166,13 +4189,17 @@
     },
     {
       "path": "tools/package_studio.py",
-      "bytes": 12767,
-      "sha256": "8f4b71494380f9d301ff4255ebc24addfc30a442443327dc84d7141f4805e552",
+      "bytes": 16209,
+      "sha256": "38526b0860f322e25ffc10e3ac9cfd73a806795fe21ed73c5dcc586a18eb44d1",
       "classes": [],
       "module_functions": [
         "sha",
         "permitted",
+        "linked",
+        "unpacked_paths",
         "files",
+        "source_paths",
+        "required_source",
         "read_reviewed",
         "release_version",
         "build_release",
@@ -4181,8 +4208,8 @@
     },
     {
       "path": "tools/package_test_release.py",
-      "bytes": 10146,
-      "sha256": "6c89c44c2d25abf9b35254dbbe92a90b89c80864f6d94d4d6633a4a02160e47b",
+      "bytes": 10007,
+      "sha256": "35ac3ddcff129df5156ce573f75d797b5ab53f181b46c00a3b2ee0e858177710",
       "classes": [],
       "module_functions": [
         "read_tree",
@@ -4444,6 +4471,19 @@
       "classes": [],
       "module_functions": [
         "check_runtime_stopped"
+      ]
+    },
+    {
+      "path": "tools/repository_inventory.py",
+      "bytes": 10952,
+      "sha256": "e0951642c35bd567b4d7b22bfced85360bc4454353c9ed4007332606542ec312",
+      "classes": [],
+      "module_functions": [
+        "classify",
+        "git",
+        "contents_digest",
+        "inventory",
+        "main"
       ]
     },
     {

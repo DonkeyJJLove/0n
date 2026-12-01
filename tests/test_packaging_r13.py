@@ -63,7 +63,8 @@ class R13DeltaTests(unittest.TestCase):
         self.write(self.source / "README.md", b"R13 candidate\n")
         self.write(self.source / "docs/R13_TESTY.md", b"Current tests\n")
         self.write(self.source / "reports/r13/validation.json", b'{"offline":true}\n')
-        self.write(self.source / "APPLY_R13.py", (ROOT / "APPLY_R13.py").read_bytes())
+        launcher = Path("archive/releases/installers/APPLY_R13.py")
+        self.write(self.source / launcher, (ROOT / launcher).read_bytes())
         self.private = {"workspace/operator.sqlite3": b"private workspace", ".venv/private": b"venv",
                         ".git/HEAD": b"operator git", "docs/operator-notes.md": b"operator notes"}
         for name, raw in self.private.items():

@@ -30,6 +30,9 @@ $workspaceTest = Join-Path ([IO.Path]::GetTempPath()) ('0n-dev-' + [guid]::NewGu
 | Publikacja artefaktu | `tests/test_studio_artifact_registry.py` | Historię rewizji i rozstrzygnięcie konkurencyjnych zapisów na SQLite. |
 | Adapter usługi lub tożsamość rozmowy | `tests/test_runtime_bridge.py`, `tests/test_studio_r8_2_conversations.py` | Kontrakt żądania i odpowiedzi, tożsamość rozmowy i zachowanie przy powtórzeniu. |
 | Indeksowanie kodu źródłowego | `tools/test_index_sources.py` | Odczyt struktury bez wykonania analizowanego kodu, skróty plików i oznaczenie luk w odczycie. |
+| Powiązanie dokumentu ze źródłem lub zmiana nazwy symbolu | `tests/test_studio_documentation_r8.py` | Odczyt mapy, utworzenie powiązania, wykrycie rozbieżności bajtów lub sygnatury i zachowanie wcześniejszej rewizji. |
+| Ewolucja procesu lub wybór kandydata | `tests/test_studio_evolution.py`, `tests/test_studio_artifact_evolution.py` | Powtarzalność symulacji, dane wejściowe następnej generacji i wpływ niezgodnego odczytu. |
+| Publikacja zmian źródeł | `tests/test_meta_sbom_problem_publication.py`, `tests/test_git_finalization_r95.py` | Zatrzymanie na decyzji operatora, ponowienie zapisu oraz końcowy stan Git. |
 
 Trzy zestawy można uruchomić z publicznych źródeł po `uv sync`. W sprawdzonej kopii przeszło wszystkich 39 przypadków.
 
@@ -42,13 +45,28 @@ foreach ($suite in 'test_studio_lpcl.py', 'test_studio_artifact_registry.py', 't
 
 Szerszą regresję uruchamia polecenie `& $py -B .\run_checks.py`. Runner dodaje `src` i `tools` do ścieżek importu, także dla potomnych interpreterów. Odkrywa `tests/test_*.py`, dołącza test indeksatora z `tools`, a następnie oblicza geometrię referencyjną o 24 wierzchołkach, 36 krawędziach i 14 ścianach. Niektóre historyczne próby wymagają prywatnych zapisów, w tym `context_receipt_live_r16_7_6.json` i `saas_readiness_incident_r16_9_20.json`. Publiczne repozytorium ich nie zawiera. Wynik szerszej regresji zależy więc od dostępności jej danych wejściowych. Weryfikację połączenia z modelem wykonuje się oddzielnie. Jej wynik obejmuje identyfikator żądania, odbiór odpowiedzi i odczyt tej odpowiedzi w pierwotnym wątku. [Runner](../../run_checks.py) · [Geometria](../../tools/geometry_profile.py)
 
+Siedem zestawów `test_upgrade_installer_*` sprawdza aktualizacje R14, R15, R15.1, R15.2, R16, R16.1 i R16.2. Każdy odczytuje własny skrypt wejściowy z katalogu paczki, np. `APPLY_R14.py` lub `APPLY_R16_2.py`. Do odtworzenia tych prób potrzebne są oryginalne skrypty z właściwych paczek. Tych siedmiu plików brakowało już w bazowym commicie `f73b4cf`. Zakres pozostałych zachowanych skryptów i manifestów podaje [wykaz archiwum wydań](../../archive/releases/README.md).
+
 ## Budowa i sprawdzenie wheel
 
+Do wydania pobierz treść wskazanego commita przez `git archive`. Osobny katalog zapobiega dołączeniu lokalnych plików pasujących do wzorców zasobów pakietu, np. roboczego skryptu w `web/`. Poniższe polecenia tworzą sdist, budują wheel z tego sdist i porównują jego zasoby z wyeksportowanymi źródłami.
+
 ```powershell
-uv build --wheel --out-dir dist
-$wheel = Get-ChildItem -LiteralPath .\dist -Filter '*.whl' |
-    Sort-Object LastWriteTime -Descending | Select-Object -First 1
-& $py -B .\tools\check_studio_wheel.py $wheel.FullName
+$wydanie = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ('0n-release-' + [guid]::NewGuid()))
+$zrodla = Join-Path $wydanie.FullName 'source'
+$wynik = Join-Path $wydanie.FullName 'dist'
+$zip = Join-Path $wydanie.FullName 'source.zip'
+git archive --format=zip "--output=$zip" HEAD
+if ($LASTEXITCODE -ne 0) { throw 'Błąd eksportu drzewa Git' }
+Expand-Archive -LiteralPath $zip -DestinationPath $zrodla
+uv build --sdist --out-dir $wynik $zrodla
+if ($LASTEXITCODE -ne 0) { throw 'Błąd budowy sdist' }
+$sdist = Get-ChildItem -LiteralPath $wynik -Filter '*.tar.gz'
+uv build --wheel --out-dir $wynik $sdist.FullName
+if ($LASTEXITCODE -ne 0) { throw 'Błąd budowy wheel' }
+$wheel = Get-ChildItem -LiteralPath $wynik -Filter '*.whl'
+& $py -B (Join-Path $zrodla 'tools/check_studio_wheel.py') $wheel.FullName
+if ($LASTEXITCODE -ne 0) { throw 'Błąd kontroli zasobów wheel' }
 ```
 
 Kontrola porównuje rzeczywiste bajty interfejsu, danych aplikacji, parsera Acorn oraz dokumentów pochodzenia z tymi w archiwum wheel. Brak zasobu, jego powtórzenie lub zmiana treści kończy sprawdzenie błędem. Do wydania trafia atlas `ai_platform_architecture.public.json.gz`. Jeżeli na komputerze deweloperskim istnieją prywatny atlas, zapis zdarzenia w moście, lokalna konfiguracja wdrożenia lub skrypt właściciela przeglądarki, kontrola porównuje z nimi także zawartość archiwum. Wykrywa przeniesienie identycznych bajtów pod inną nazwą. Stare pliki prywatne pozostawione w katalogu wynikowym powodują przerwanie kolejnego budowania. W takim przypadku zbuduj pakiet w świeżej kopii źródeł. [Kontrola pakietu](../../tools/check_studio_wheel.py) · [Warunki budowania](../../src/lion_studio/_public_build.py)
@@ -59,4 +77,33 @@ Dystrybucja udostępnia polecenia `lion-polyhedral-studio` i `lion-polyhedral-de
 
 ## Wersje, wyniki i zmiany
 
+1. Ustal bazowy commit, właściciela zmienianego zachowania i test z tabeli. Dla zmiany kontraktu sprawdź wcześniejsze dane, powtórzenie operacji i warunki odrzucenia. W modelu dokumentacji powiąż rzeczywisty symbol z plikiem w `docs/model/`. Po edycji przypiętego dokumentu lub źródła odczytaj wynik audytu i zapisz nową rewizję po przeglądzie. [Model dokumentacji](../model/README.md)
+2. Opisz zachowanie dla użytkownika w odpowiednim rozdziale podręcznika. Gdy zmienia się właściciel operacji, zaktualizuj także [architekturę](architektura.md). Zmianę trasy HTTP lub zakresu źródeł odzwierciedl w generowanym indeksie. W checkoutcie dodaj nowe pliki do indeksu Git, następnie wykonaj `python docs/podrecznik/generuj_indeks.py . docs/podrecznik/indeks-zrodel-api.json` i obejrzyj różnice.
+3. Wykonaj wybrane regresje. Po zmianie zasobów aplikacji zbuduj wheel i uruchom kontrolę jego zawartości. Sprawdź `git diff --cached --name-status` przed commitem i zachowaj liczbę testów, błędy lub pominięcia w wyniku rzeczywistego przebiegu. Dzienniki operatora zapisuj w jego katalogu danych.
+4. Po opublikowaniu źródeł porównaj `git rev-parse HEAD` z pierwszą kolumną wyniku `git ls-remote origin refs/heads/main` dla wydania z `main`. Po wdrożeniu sprawdź stan nowego przebiegu startowego i jego `run_id`. [Nadzór](NADZOR.md)
+
 Wersja pakietu zadeklarowana w metadanych setuptools wynosi `0.16.9.post53`. Serwer w tej rewizji podaje `16.9.69-rc1` w `/api/health`. W zgłoszeniu błędu warto zapisać commit, wersję Pythona, obie wersje aplikacji, użyte polecenie oraz najmniejszy test odtwarzający problem. Przy zmianie kontraktu opisz także zachowanie dla wcześniejszych danych oraz ponowienia tej samej operacji. W przykładach i zgłoszeniach używaj danych syntetycznych. Aktywny workspace zawiera m.in. historię rozmów, bazy i konfigurację połączeń. [Metadane dystrybucji](../../pyproject.toml) · [Serwer Studio](../../src/lion_studio/server.py)
+
+## Inwentaryzacja repozytorium
+
+Z korzenia checkoutu wykonaj `python run_checks.py --repository`. Polecenie sprawdza klasyfikację plików commita `HEAD`, porównuje zapisany indeks źródeł z roboczą kopią oraz uruchamia testy inwentarza, powiązań dokumentacji i ewolucji. Wykonaj tę kontrolę również po utworzeniu commita, aby sprawdzić ostateczny układ plików przeznaczonych do publikacji.
+
+Do sprawdzenia konkretnego wydania wybierz commit, zapisz jego pełny spis poza katalogiem roboczym i zweryfikuj raport dla tej samej rewizji. [Narzędzie inwentaryzacji](../../tools/repository_inventory.py)
+
+```powershell
+$rev = git rev-parse HEAD
+$raport = Join-Path $env:TEMP "0n-repo-$rev.json"
+python tools/repository_inventory.py --root . --ref $rev --output $raport
+python tools/repository_inventory.py --root . --ref $rev --verify $raport
+```
+
+Inwentarz Git obejmuje pojedyncze pliki z wybranego drzewa, ich role, rozmiary i identyfikatory. Przykładowo kod wykonawczy należy do `src/`, testy do `tests/`, a instrukcje utrzymaniowe do `docs/podrecznik/`. Dla pliku nowego rodzaju sprawdź klasyfikację narzędzia. Wynik `--summary` ułatwia porównanie liczebności grup między rewizjami. Opcja `--check` stosuje reguły układu bieżącego repozytorium i kończy pracę kodem 1, gdy znajdzie naruszenie. Opcja `--verify` umożliwia sprawdzenie zgodności raportu także dla wcześniejszych układów katalogów.
+
+Historyczne instalatory `APPLY_*` mają miejsce w `archive/releases/installers/`, a manifesty przeniesionych wydań w `archive/releases/manifests/`. Podczas odtwarzania dawnej aktualizacji sprawdź instrukcję dla jej numeru i użyj układu plików rozpakowanej paczki. Działające wejścia Studio, profile, zasoby dystrybucji i ich testy mają osobne miejsca w bieżącym drzewie. Zakres dystrybucji Pythona definiują [pyproject.toml](../../pyproject.toml) i [MANIFEST.in](../../MANIFEST.in). Wheel służy do uruchomienia aplikacji, archiwum sdist do budowy wheel, a checkout do pracy nad źródłami i pełnym zestawem testów.
+
+Lokalny audyt obejmuje pliki znajdujące się obecnie na dysku, w tym pliki ignorowane i nieśledzone. Polecenie poniżej zapisuje lokalny raport poza checkoutem. Zawiera prywatne nazwy i ścieżki stanowiska. Do porównania wydań udostępniaj raport z drzewa Git. [Audyt kopii roboczej](../../tools/local_checkout_inventory.py)
+
+```powershell
+$lokalnyRaport = Join-Path $env:TEMP ('0n-stanowisko-' + [guid]::NewGuid() + '.json')
+python tools/local_checkout_inventory.py --root . --output $lokalnyRaport
+```

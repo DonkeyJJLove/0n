@@ -52,7 +52,8 @@ class DeltaReleaseTests(unittest.TestCase):
         self.write(self.source / 'src/lion_studio/web/source-explorer.js', b'// fixed\n')
         self.write(self.source / 'src/lion_studio/new_module.py', b'NEW = True\n')
         self.write(self.source / 'README.md', b'Candidate\n')
-        shutil.copy2(ROOT / 'APPLY_R12_RC1.py', self.source / 'APPLY_R12_RC1.py')
+        launcher = Path('archive/releases/installers/APPLY_R12_RC1.py')
+        self.write(self.source / launcher, (ROOT / launcher).read_bytes())
         self.write(self.source / 'reports/r12/validation.json', b'{"offline":true}\n')
         self.private = {'workspace/operator.sqlite3': b'private db', '.venv/private': b'venv',
                         '.git/HEAD': b'user git', 'docs/operator-notes.md': b'user notes'}

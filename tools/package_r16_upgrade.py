@@ -13,6 +13,11 @@ import tomllib
 import tempfile
 import zipfile
 
+if __name__ == "__main__" and not __package__:
+    from package_studio import required_source, source_paths
+else:
+    from tools.package_studio import required_source, source_paths
+
 ROOT = Path(__file__).resolve().parents[1]
 WORKSPACE = ROOT.parents[1]
 PREFIX = 'LION_BACKGROUND_MISSIONS_R16/'
@@ -135,20 +140,20 @@ def prepare(source, package, variants, *, test_report=None):
     source, package = Path(source).resolve(), Path(package).absolute()
     if source == package or source.is_relative_to(package) or package.is_relative_to(source):
         raise ValueError('Package staging must be separate from source')
-    version = tomllib.loads((source / 'pyproject.toml').read_text(encoding='utf-8'))['project']['version']
+    sources = source_paths(source)
+    version = tomllib.loads(required_source(sources, 'pyproject.toml').read_text(encoding='utf-8'))['project']['version']
     if version != '0.16.0rc1':
         raise ValueError('Candidate must explicitly declare R16 version')
     if not variants:
         raise ValueError('Missing reviewed baseline variants')
+    helpers = {'APPLY_R16.py': required_source(sources, 'APPLY_R16.py'),
+        'r16_install_core.py': required_source(sources, 'tools/r16_upgrade/r16_install_core.py'),
+        'r16_runtime_guard.py': required_source(sources, 'tools/r16_upgrade/r16_runtime_guard.py')}
     source_content = {}
-    for path in sorted(source.rglob('*')):
-        name = path.relative_to(source).as_posix()
+    for name, path in sources.items():
         if selected(name):
             safe_name(name)
-            if path.is_symlink():
-                raise ValueError('Linked candidate path: ' + name)
-            if path.is_file():
-                source_content[name] = path.read_bytes()
+            source_content[name] = path.read_bytes()
     before_union = {name for _, _, files in variants for name in files}
     missing = [name for name in before_union if selected(name) and name not in source_content]
     if missing:
@@ -199,13 +204,10 @@ def prepare(source, package, variants, *, test_report=None):
     catalog = {'schema': 'lion.background-missions-upgrade/v1', 'release': 'R16', 'version': version,
         'payload': payload, 'payload_sources': payload_sources, 'variants': catalog_variants}
     write(package / 'PATCH_CATALOG.json', encoded(catalog))
-    helpers = {'APPLY_R16.py': source / 'APPLY_R16.py',
-        'r16_install_core.py': source / 'tools/r16_upgrade/r16_install_core.py',
-        'r16_runtime_guard.py': source / 'tools/r16_upgrade/r16_runtime_guard.py'}
     for name, path in helpers.items():
         write(package / name, path.read_bytes())
-    readme = source / 'docs/R16_INSTALL_PL.md'
-    if readme.is_file():
+    readme = sources.get('docs/R16_INSTALL_PL.md')
+    if readme is not None:
         write(package / 'README.md', readme.read_bytes().replace(
             b'](R16_MISJE_W_TLE_PL.md)', b'](docs/R16_MISJE_W_TLE_PL.md)'))
     else:

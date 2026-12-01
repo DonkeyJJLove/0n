@@ -18,6 +18,7 @@ from .model import _json_issues, _same_value
 PROCESS_SCHEMA = "lion.evolution-process/v1"
 RESULT_SCHEMA = "lion.evolution-simulation/v1"
 MAX_GENERATIONS, MAX_STAGES, MAX_STEPS = 50, 200, 2000
+GENERATION_KEYS = frozenset(str(number) for number in range(1, MAX_GENERATIONS + 1))
 MAX_BINDINGS, MAX_GATE_DEPTH, MAX_GATE_NODES = 2000, 16, 256
 MAX_INPUT_BYTES, MAX_VALUE_BYTES = 256 * 1024, 8192
 MAX_TRACE_BYTES, TRACE_VALUE_BYTES = 8 * 1024 * 1024, 1024
@@ -201,8 +202,9 @@ def validate_process(spec):
             issues.append(_issue("EVOLUTION_TYPED_VALUE", path, "Założenie wymaga type i value."))
             continue
         values = declaration.get("by_generation", {})
-        if not isinstance(values, dict) or any(not key.isdigit() or not 1 <= int(key) <= MAX_GENERATIONS for key in values):
-            issues.append(_issue("EVOLUTION_GENERATION_VALUES", path, "by_generation używa kluczy 1..50."))
+        if not isinstance(values, dict) or not GENERATION_KEYS.issuperset(values):
+            issues.append(_issue("EVOLUTION_GENERATION_VALUES", path + "/by_generation",
+                                 f"Użyj numeru generacji od 1 do {MAX_GENERATIONS}, zapisanego cyframi ASCII bez zera na początku."))
             values = {}
         if any(not _matches(value, declaration["type"]) for value in [declaration.get("value"), *values.values()]):
             issues.append(_issue("EVOLUTION_VALUE_TYPE", path, "Wartość nie odpowiada zadeklarowanemu typowi."))

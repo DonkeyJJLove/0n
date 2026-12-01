@@ -49,6 +49,20 @@ class DocumentationModelTests(unittest.TestCase):
         self.assertEqual(status["knowledge_owner"], "KnowledgeStore")
         self.assertTrue(self.model.path.samefile(self.model.knowledge.path))
 
+    def test_checkout_index_entries_can_be_linked_and_audited(self):
+        project = Path(__file__).resolve().parents[1]
+        model = DocumentationModel(self.workspace, project)
+        status = model.dispatch("status")
+        self.assertEqual(status["index"]["status"], "READ")
+        self.assertEqual(status["links"], 0)
+        entries = status["index"]["index"]["links"]
+        self.assertTrue(entries)
+        for entry in entries:
+            with self.subTest(source=entry["source_path"], document=entry["doc_path"]):
+                link = model.dispatch("link", entry)["link"]
+                result = model.dispatch("audit", {"id": link["id"]})
+                self.assertEqual(result["items"][0]["status"], "CURRENT")
+
     def test_link_versions_history_search_and_optimistic_conflict(self):
         first = self.link(artifact_id="registry:żółw", contract_refs=["contract:temperature/v2"])
         self.source.write_text("def affine(x: float, y: int = 1) -> float:\n    return x + y\n", encoding="utf-8")

@@ -19,6 +19,8 @@ Domyślny adres to `http://127.0.0.1:18765/`. Na skonfigurowanym stanowisku uruc
 
 ## Dokumentacja
 
+[Mapa dokumentacji](docs/README.md) prowadzi do podręcznika, modelu dokumentacji dla Studio i materiałów poszczególnych wydań.
+
 | Chcę… | Gdzie zacząć |
 | --- | --- |
 | Zainstalować Studio, otworzyć scenę lub dobrać parametry startu | [Uruchomienie](docs/podrecznik/START.md) |
@@ -31,6 +33,8 @@ Domyślny adres to `http://127.0.0.1:18765/`. Na skonfigurowanym stanowisku uruc
 | Zrozumieć podział odpowiedzialności i zależności wykonawcze | [Architektura](docs/podrecznik/architektura.md) |
 | Prześledzić żądanie HTTP, zapis SQLite lub znaleźć kod operacji | [API i dane](docs/podrecznik/api-i-dane.md) · [Indeks źródeł i tras](docs/podrecznik/indeks-zrodel-api.json) |
 | Zmienić kod, wykonać testy lub zbudować paczkę Pythona | [Rozwój i testy](docs/podrecznik/ROZWOJ-I-TESTY.md) |
+| Ustalić przeznaczenie pliku lub odtworzyć pełny spis danej rewizji | [Inwentaryzacja repozytorium](docs/podrecznik/ROZWOJ-I-TESTY.md#inwentaryzacja-repozytorium) |
+| Prześledzić drogę od symulacji i propozycji zmiany do potwierdzonego zapisu | [Model ewolucji i dowody wykonania](docs/model/ewolucja.md) |
 | Sprawdzić pochodzenie komponentów, licencje i zakres migracji | [Pochodzenie i granice systemu](docs/podrecznik/POCHODZENIE-I-GRANICE.md) |
 
 Lokalny moduł rozmów R24 zachowuje wiadomości, powiązania i historię zdarzeń w SQLite. Operator może osobno sprawdzić dostarczenie odpowiedzi od modelu. META-SBOM R1 wiąże decyzję operatora z zapisem lub odtworzeniem konkretnego planu przez wykonawcę zmian źródeł. Pełna migracja wykonawców z `ai_platform` pozostaje otwartym etapem projektu.

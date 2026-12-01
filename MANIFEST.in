@@ -1,1 +1,5 @@
 global-exclude ai_platform_architecture.json.gz reviewed-preclick-incident.json deployment-bindings.local.json browser-owner-helper.local.py
+# The test suite runs from Git with its fixtures, launchers and release history.
+# Setuptools' default sdist selection includes only tests/test*.py.
+prune tests
+prune archive

@@ -1,6 +1,4 @@
-/.venv/
 /uv.lock
-/.lion-upgrade-backups/
 
 # 0!n: local state and generated files
 .venv/
@@ -8,7 +6,12 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 workspace/
+broker-worktrees/
 .lion-upgrade-backups/
+.source-trash/
+.lion-source-tmp-*
+.lion-source-quarantine-*
+*.lion-install-tmp
 .0n-migration.json
 configs/project-location.json
 

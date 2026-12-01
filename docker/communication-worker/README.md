@@ -58,6 +58,8 @@ docker volume create lion-studio-worker-r9-data
 docker run --name lion-studio-worker-r9 --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 64 --memory 256m --cpus 1 --publish 127.0.0.1:18991:18991 --mount type=volume,source=lion-studio-worker-r9-data,target=/data --mount "type=bind,source=$workerTokenPath,target=/run/secrets/worker-token,readonly" lion-studio-worker:r9
 ```
 
+Polecenie budowy korzysta z [reguł kontekstu](../../.dockerignore) w katalogu głównym. Dopuszczone są Dockerfile workera i `tools/communication_worker.py`. Dzięki temu lokalny dziennik, inne skrypty i token utworzony w `workspace/secrets` pozostają poza danymi wysyłanymi do buildera. Gdy do Dockerfile dodajesz polecenie `COPY`, wpisz do reguł kontekstu dokładną ścieżkę nowego pliku.
+
 Worker wymaga tokena przy nasłuchu poza loopback, więc domyślny Dockerfile korzysta z montowanego pliku. Obraz nie zawiera sekretu. Wolumen zachowuje dziennik i tę samą tożsamość po restarcie; inny `--worker-ref` z tym samym dziennikiem jest odrzucany. Przy mapowaniu portu zachowaj `18991:18991`, ponieważ HTTP Host musi zawierać rzeczywisty port workera. Rejestracja w Studio wymaga `token_file` równego `$workerTokenPath` zapisanego jako absolutna ścieżka JSON. Nie uruchamiaj workera z publicznym mapowaniem portu.
 
 `docker stop lion-studio-worker-r9` zatrzymuje ten konkretny kontener. Usuwanie wolumenu usuwa dowody idempotencji; nie jest częścią zwykłego restartu.

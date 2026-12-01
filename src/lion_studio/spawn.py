@@ -29,7 +29,9 @@ _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 _PREPARATION_LOCK = RLock()
 _PROTECTED = frozenset({"workspace", "broker-worktrees", "legacy-lion", "legacydocs", "backup", "backups",
-    "venv", "node_modules", "__pycache__", "build", "dist", "tests", "tokens", "secrets", "credentials"})
+    "venv", "node_modules", "__pycache__", "build", "dist", "tests", "tokens", "secrets", "credentials",
+    "deployment-bindings.local.json", "browser-owner-helper.local.py", "project-location.json",
+    "ai_platform_architecture.json.gz", "reviewed-preclick-incident.json"})
 
 
 def _json(value):
@@ -70,7 +72,8 @@ def _protected(name):
     return (lower.startswith(".") or lower in _PROTECTED or lower.endswith(".egg-info")
             or stem in {"token", "tokens", "secret", "secrets", "credentials"}
             or stem.endswith(("_token", "_secret", "_credentials"))
-            or lower.endswith((".bak", ".backup", "~")))
+            or lower.endswith((".bak", ".backup", ".local.md", "~"))
+            or (".moon" in lower and lower.endswith(".json")))
 
 
 def _allowed_path(relative):

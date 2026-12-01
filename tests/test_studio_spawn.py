@@ -98,6 +98,32 @@ class StudioSpawnTests(unittest.TestCase):
         for forbidden in ("configs/token.json", "workspace/private.txt", "docs/legacy-lion/old.py", "MANIFEST.json"):
             self.assertFalse((target / forbidden).exists())
 
+    def test_machine_files_are_excluded_from_new_candidates_and_retained_manifests(self):
+        from lion_studio.spawn import _digest, _validate_manifest
+        private_paths = (
+            "configs/deployment-bindings.local.json", "configs/browser-owner-helper.local.py",
+            "configs/project-location.json", "configs/routes.MOON-lab.json", "configs/operator.local.md",
+            "src/lion_studio/data/ai_platform_architecture.json.gz",
+        )
+        for path in private_paths:
+            self.put(path, "synthetic host fixture")
+        result = self.prepare()
+        manifest = result["manifest"]
+        listed = {row["path"] for row in manifest["files"] + result["coverage"]["omitted"]}
+        self.assertTrue(listed.isdisjoint(private_paths))
+        target = Path(result["path"])
+        for path in private_paths:
+            self.assertFalse((target / path).exists())
+        # A previous-version plan may still have its original, valid digest.
+        # Revalidate its contents against the current file boundary on resume.
+        files = [dict(manifest["files"][0], path=private_paths[0])]
+        old = {**manifest, "files": files, "source_digest": _digest(files),
+               "coverage": {**manifest["coverage"], "copied_file_count": len(files)}}
+        old.pop("manifest_digest")
+        old["manifest_digest"] = _digest(old)
+        with self.assertRaisesRegex(ValueError, "SPAWN_MANIFEST_FILE_INVALID"):
+            _validate_manifest(old, old["configuration"], self.root, old["request_digest"])
+
     def test_exact_retry_and_restart_do_not_create_another_plan_or_effect_or_refresh_source(self):
         first = self.prepare()
         plans, runs = self.owner.list_plans(), self.owner.list_runs()
@@ -251,7 +277,13 @@ class StudioSpawnTests(unittest.TestCase):
         self.assertEqual(result["status"], "PREPARED")
         self.assertEqual(result["manifest"]["source_root"], str(actual_root))
         copied = {item["path"] for item in result["manifest"]["files"]}
-        self.assertIn("src/lion_studio/spawn.py", copied)
+        omissions = {item["path"]: item["reason"] for item in result["coverage"]["omitted"]}
+        self.assertTrue(copied.isdisjoint(omissions))
+        # A growing checkout can place this module beyond the default 128-file window.
+        if "src/lion_studio/spawn.py" not in copied:
+            self.assertEqual(omissions["src/lion_studio/spawn.py"], "FILE_COUNT_LIMIT")
+            self.assertEqual(result["materialized_file_count"], 128)  # includes the generated manifest
+        self.assertIn("src/lion_studio/__init__.py", copied)
         self.assertIn("run_studio.py", copied)
         self.assertNotIn("MANIFEST.json", copied)
         self.assertLessEqual(result["materialized_file_count"], 128)
@@ -263,8 +295,8 @@ class StudioSpawnTests(unittest.TestCase):
             source_bytes = observed[item["path"]]
             self.assertEqual(source_bytes, (candidate / item["path"]).read_bytes())
             self.assertEqual(hashlib.sha256(source_bytes).hexdigest(), item["sha256"])
-        self.assertTrue(any(item["path"] == "src/lion_studio/data/ai_platform_architecture.json.gz"
-                            for item in result["coverage"]["omitted"]))
+        self.assertEqual(omissions["src/lion_studio/data/ai_platform_architecture.public.json.gz"],
+                         "BROKER_UTF8_EXTENSION_ONLY")
 
     def test_hardlinked_source_and_forged_manifest_pin_are_refused(self):
         import os

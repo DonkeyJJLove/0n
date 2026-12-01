@@ -186,6 +186,50 @@ class ArtifactEvolutionTests(unittest.TestCase):
         request["generations"][0]["candidates"] = [{"id": "foreign", "project": changed}]
         self.assertIn("PROJECT_ID_MISMATCH", evolve(request)["generations"][0]["candidates"][0]["selection_blockers"])
 
+    def test_smallest_delta_counts_relation_definitions_and_project_fields(self):
+        base = project()
+        changed = copy.deepcopy(base)
+        changed["relation_types"] = [
+            {**row, "description": "Measured flow"} if row["id"] == "dataflow" else row
+            for row in base["relation_types"] if row["id"] != "related_to"
+        ] + [{"id": "observes", "label": "Observation", "description": ""}]
+        changed["frame"]["assumptions"].append("local")
+        changed["metadata"]["source"] = "operator"
+        changed["name"] = "Revised model"
+        changed["external_ref"] = "model/v2"
+        result = evolve({"base_project": base, "criteria": criteria(), "selection": "smallest_delta",
+                         "generations": [{"candidates": [{"id": "a-revised", "project": changed},
+                                                        {"id": "z-original", "project": base}]}]})
+        frame = result["generations"][0]
+        self.assertEqual(frame["selected_id"], "z-original")
+        delta = next(c["delta"] for c in frame["candidates"] if c["id"] == "a-revised")
+        self.assertTrue(delta["semantic_changed"])
+        self.assertEqual(delta["changed_objects"], 4)
+        self.assertEqual([(r["collection"], r["id"], r["state"]) for r in delta["records"]], [
+            ("relation_types", "dataflow", "CHANGED"), ("relation_types", "observes", "ADDED"),
+            ("relation_types", "related_to", "REMOVED"), ("project", base["project_id"], "CHANGED")])
+        self.assertEqual([f["path"] for f in delta["records"][-1]["fields"]],
+                         ["/external_ref", "/frame/assumptions", "/metadata/source", "/name"])
+
+    def test_readback_distinguishes_canonical_json_even_when_python_values_compare_equal(self):
+        base = project()
+        base["metadata"]["flags"] = [True]
+        base["artifacts"][0]["metadata"]["setting"] = 1
+        observed = copy.deepcopy(base)
+        observed["metadata"]["flags"] = [1]
+        observed["artifacts"][0]["metadata"]["setting"] = 1.0
+        result = evolve({"base_project": base, "criteria": criteria(), "generations": [
+            {"candidates": [{"id": "unchanged", "project": base}], "readback": {"project": observed}}]})
+        self.assertEqual(result["status"], "READBACK_MISMATCH")
+        readback = result["generations"][0]["readback"]
+        self.assertFalse(readback["matched"])
+        delta = readback["delta"]
+        self.assertNotEqual(delta["before_semantic_digest"], delta["after_semantic_digest"])
+        self.assertTrue(delta["semantic_changed"])
+        self.assertEqual(delta["changed_objects"], 2)
+        self.assertEqual([(r["collection"], r["fields"][0]["path"]) for r in delta["records"]],
+                         [("artifacts", "/metadata/setting"), ("project", "/metadata/flags")])
+
     def test_criteria_mutation_dynamic_callbacks_and_nonfinite_limits_are_rejected(self):
         base = project()
         request = {"base_project": base, "criteria": criteria(), "algorithm": algorithm()}

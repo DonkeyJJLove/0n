@@ -3,6 +3,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -24,6 +25,62 @@ installer = load("studio_installer_r9_1", ROOT / "install_upgrade.py")
 
 
 class PackagingR91Tests(unittest.TestCase):
+    def test_git_checkout_only_builds_tracked_sources(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            source, baseline = folder / "source", folder / "baseline"
+            source.mkdir()
+            baseline.mkdir()
+            subprocess.run(["git", "init", "-q", str(source)], check=True)
+            (source / "src").mkdir()
+            (source / "src/model.py").write_text("value = 1\n")
+            (source / "pyproject.toml").write_text('[project]\nversion="0.9.1"\n')
+            subprocess.run(["git", "-C", str(source), "add", "src/model.py", "pyproject.toml"], check=True)
+            (source / "src/private-capture.py").write_text("capture\n")
+            (source / "reports").mkdir()
+            (source / "reports/private.json").write_text("{}\n")
+            archived = source / "archive/releases/installers"
+            archived.mkdir(parents=True)
+            (archived / "APPLY_R9_1.ps1").write_text("untracked\n")
+            output = folder / "output.zip"
+            packaging.build_release(source, baseline, [], output)
+            with zipfile.ZipFile(output) as package:
+                paths = {name.removeprefix(packaging.PREFIX) for name in package.namelist()}
+                self.assertEqual(paths, {"src/model.py", "pyproject.toml", "MANIFEST.json", "UPGRADE_MANIFEST.json"})
+
+    def test_archived_sources_keep_bundle_paths_and_exact_reviewed_bytes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            source, baseline = folder / "source", folder / "baseline"
+            baseline.mkdir()
+            launchers = source / "archive/releases/installers"
+            manifests = source / "archive/releases/manifests"
+            launchers.mkdir(parents=True)
+            manifests.mkdir()
+            retained = {"APPLY_R9.ps1": b"old launcher\r\n", "RECEIPT_R9.json": b"{}\n"}
+            for name, raw in retained.items():
+                (baseline / name).write_bytes(raw)
+            (baseline / "MANIFEST.json").write_text(json.dumps({
+                "files": {name: packaging.sha(raw) for name, raw in retained.items()}}))
+            (launchers / "APPLY_R9.ps1").write_bytes(retained["APPLY_R9.ps1"])
+            (manifests / "RECEIPT_R9.json").write_bytes(retained["RECEIPT_R9.json"])
+            (launchers / "APPLY_R9_1.ps1").write_bytes(b"selected release\n")
+            (launchers / "APPLY_R13.py").write_bytes(b"other release\n")
+            (source / "pyproject.toml").write_text('[project]\nversion="0.9.1"\n')
+            output = folder / "release.zip"
+            packaging.build_release(source, baseline, [], output)
+            self.assertFalse((source / "MANIFEST.json").exists())
+            self.assertFalse((source / "UPGRADE_MANIFEST.json").exists())
+            with self.assertRaisesRegex(ValueError, "flat release tree"):
+                packaging.build_release(source, baseline, [], manifest_only=True)
+            with zipfile.ZipFile(output) as package:
+                paths = {path.removeprefix(packaging.PREFIX) for path in package.namelist()}
+                self.assertEqual(paths, set(retained) | {
+                    "APPLY_R9_1.ps1", "pyproject.toml", "MANIFEST.json", "UPGRADE_MANIFEST.json"})
+                for name, raw in retained.items():
+                    self.assertEqual(package.read(packaging.PREFIX + name), raw)
+                self.assertEqual(package.read(packaging.PREFIX + "APPLY_R9_1.ps1"), b"selected release\n")
+
     def test_published_r9_archive_identity_cannot_be_replaced(self):
         expected = "3d915500c7f791f1fde7480e425a4441c6588f87cc695f78629ea74599122430"
         self.assertEqual(packaging.REVIEWED_RELEASE_ARCHIVES["LION_POLYHEDRAL_STUDIO_R9.zip"], expected)
@@ -43,7 +100,7 @@ class PackagingR91Tests(unittest.TestCase):
             self.assertEqual(packaging.release_version(root), ("0.9.1", "R9.1"))
 
     def test_apply_reuses_existing_runtime_profile_and_owner_guard(self):
-        script = (ROOT / "APPLY_R9_1.ps1").read_text(encoding="ascii")
+        script = (ROOT / "archive/releases/installers/APPLY_R9_1.ps1").read_text(encoding="ascii")
         self.assertIn("#requires -Version 5.1", script)
         self.assertIn("WindowsIdentity]::GetCurrent()", script)
         self.assertIn("LION_STUDIO_OWNER_SID", script)

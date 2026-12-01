@@ -1,6 +1,7 @@
 """Build a managed Studio release, retaining reviewed predecessor byte hashes.
 
-Run after review/tests; ZIP output must be outside the source tree. Local
+Run after review/tests; ZIP output must be outside the source tree. Only
+--manifest-only writes generated manifests into a flat release input. Local
 workspace, legacy user documents, host profiles, caches and credentials are
 excluded. This tool never configures or starts runtime services.
 """
@@ -8,8 +9,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
+import stat
+import subprocess
 import tomllib
 import zipfile
 
@@ -22,6 +26,15 @@ CODE_ROOTS = {"src", "tests", "specs", "tools", "docs", "configs", "reports", "e
 ROOT_FILES = {".gitignore", "README.md", "SOURCES.md", "CHECKPOINT.json", "SOURCE_COVERAGE.json",
               "STUDIO_CONTRACT.md", "TEMPORAL_CONTRACT.md", "pyproject.toml", "LICENSE", "LICENSE.txt"}
 PRIVATE_FILES = {"uv.lock", ".0n-migration.json", "configs/project-location.json"}
+# Local operator captures and bindings also stay out of packages from a tree
+# transported without its Git metadata. Reviewed predecessor hashes are separate.
+PRIVATE_SOURCE_FILES = {
+    "src/lion_studio/data/ai_platform_architecture.json.gz",
+    "tools/browser_bridge/reviewed-preclick-incident.json",
+    "tools/r16_7_9_local_model/QUALIFICATION.json", "tools/r16_7_9_local_model/supervisor_before.json",
+    "tools/saas_l7/VALIDATION.json",
+    "configs/deployment-bindings.local.json", "configs/browser-owner-helper.local.py",
+}
 MANIFEST_NAMES = {"MANIFEST.json", "UPGRADE_MANIFEST.json"}
 # Canonical published predecessor names are identities, not version hints.
 # Renaming a modified archive to the familiar release name must not silently
@@ -51,9 +64,69 @@ def permitted(relative):
             and not any(part.casefold() in {".env", "credentials.json", "secrets.json", "tokens.json"} or part.casefold().startswith(".env.") for part in parts))
 
 
+def linked(path):
+    attrs = path.lstat()
+    return stat.S_ISLNK(attrs.st_mode) or bool(getattr(attrs, "st_file_attributes", 0) & 0x400)
+
+
+def unpacked_paths(root):
+    for directory, children, names in os.walk(root, followlinks=False):
+        folder = Path(directory)
+        children[:] = [name for name in children if permitted((folder / name).relative_to(root).as_posix() + "/")
+                       and not linked(folder / name)]
+        for name in names:
+            yield folder / name
+
+
 def files(root):
-    root = Path(root)
-    return [path for path in sorted(root.rglob("*")) if path.is_file() and permitted(path.relative_to(root).as_posix())]
+    """Use the checkout index; an unpacked historical release may have no Git."""
+    root = Path(root).resolve()
+    git_dir = root / ".git"
+    # Flat distributions may carry excluded marker files such as .git/HEAD.
+    # An index, an object database, or a worktree pointer identifies a checkout.
+    if git_dir.is_file() or git_dir.is_symlink() or (git_dir / "index").exists() or (git_dir / "objects").is_dir():
+        env = os.environ.copy()
+        for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE"):
+            env.pop(key, None)
+        result = subprocess.run(["git", "-C", str(root), "ls-files", "--cached", "-z"],
+                                check=True, stdout=subprocess.PIPE, env=env)
+        paths = (root / os.fsdecode(name) for name in result.stdout.split(b"\0") if name)
+    else:
+        paths = unpacked_paths(root)
+    for path in paths:
+        relative = path.relative_to(root).as_posix()
+        if not permitted(relative) or not path.is_file():
+            continue
+        current = path
+        while current != root:
+            if linked(current):
+                raise ValueError("Linked package source: " + relative)
+            current = current.parent
+        yield path
+
+
+def source_paths(root, archived_names=()):
+    """Map reviewed bundle names to source files, including historical flat releases."""
+    aliases = {}
+    for name in archived_names:
+        if re.fullmatch(r"APPLY_R[0-9_]+(?:RC[0-9]+)?\.(?:ps1|py)", name):
+            aliases["archive/releases/installers/" + name] = name
+        elif name not in MANIFEST_NAMES and re.fullmatch(r"[A-Z0-9_]+\.json", name):
+            aliases["archive/releases/manifests/" + name] = name
+    archived, flat = {}, {}
+    for path in files(root):
+        relative = path.relative_to(root).as_posix()
+        if relative in aliases:
+            archived[aliases[relative]] = path
+        elif not relative.startswith("archive/") and relative not in PRIVATE_SOURCE_FILES:
+            flat[relative] = path
+    return {**archived, **flat}
+
+
+def required_source(sources, name):
+    if name not in sources:
+        raise ValueError("Missing or excluded release input: " + name)
+    return sources[name]
 
 
 def read_reviewed(source, expected_sha256=None):
@@ -129,15 +202,16 @@ def build_release(root, baseline, previous, output=None, baseline_sha256=None, *
             baseline_names[Path(path).name] = fingerprint
     inherited = json.loads(base.get("UPGRADE_MANIFEST.json", b"{}"))
     retained = set(json.loads(base.get("MANIFEST.json", b'{"files":{}}')).get("files", {}))
+    launcher = "APPLY_" + label.replace(".", "_")
+    sources = source_paths(root, retained | {launcher + ".ps1", launcher + ".py"})
     selected = {}
-    for path in files(root):
-        relative = path.relative_to(root).as_posix()
+    for relative, path in sources.items():
         if relative in MANIFEST_NAMES:
             continue
-        if path.is_symlink():
-            raise ValueError("Linked package source: " + relative)
         if (relative in retained or relative.split("/")[0] in CODE_ROOTS or relative in ROOT_FILES
-                or "/" not in relative and (relative.endswith((".py", ".ps1")))):
+                or "/" not in relative and relative.endswith((".py", ".ps1"))):
+            if manifest_only and path != root / relative:
+                raise ValueError("Manifest-only needs a flat release tree; build and unpack the ZIP for archived sources")
             selected[relative] = path.read_bytes()
     missing = sorted(retained - selected.keys())
     if missing:
@@ -183,17 +257,17 @@ def build_release(root, baseline, previous, output=None, baseline_sha256=None, *
                "baseline_qualification": "Exact reviewed release bytes and inherited predecessor hashes; unknown local edits remain conflicts",
                "data_migration": "Installer rollback restores managed code only; workspace profiles, database changes and external runtime remain separate."}
     upgrade_raw = (json.dumps(upgrade, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-    (root / "MANIFEST.json").write_bytes(manifest_raw)
-    (root / "UPGRADE_MANIFEST.json").write_bytes(upgrade_raw)
     selected.update({"MANIFEST.json": manifest_raw, "UPGRADE_MANIFEST.json": upgrade_raw})
     if manifest_only:
+        (root / "MANIFEST.json").write_bytes(manifest_raw)
+        (root / "UPGRADE_MANIFEST.json").write_bytes(upgrade_raw)
         return {"status": "MANIFESTS_FROZEN", "version": version, "to": label,
                 "files": len(selected), "managed_files": len(managed),
                 "manifest_sha256": sha(manifest_raw), "upgrade_manifest_sha256": sha(upgrade_raw)}
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for relative, raw in sorted(selected.items()):
-            if (root / relative).read_bytes() != raw:
+            if relative not in MANIFEST_NAMES and sources[relative].read_bytes() != raw:
                 raise ValueError("Source changed during packaging: " + relative)
             archive.writestr(PREFIX + relative, raw)
     return {"status": "PACKAGED", "version": version, "to": label, "path": str(output),

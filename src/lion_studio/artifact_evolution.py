@@ -18,6 +18,7 @@ SCHEMA = "lion.artifact-evolution/v1"
 MAX_BYTES = 16 * 1024 * 1024
 MAX_GENERATIONS = 16
 MAX_READINGS = 500
+PROJECT_COLLECTIONS = ("artifacts", "relations", "groups", "relation_types")
 
 
 def _bounded(value):
@@ -102,7 +103,7 @@ def _project_projection(project):
             tile.pop("label", None)
             tile["ports"].sort(key=lambda item: item["id"])
         node["tiles"].sort(key=lambda item: item["id"])
-    for field in ("artifacts", "relations", "groups", "relation_types"):
+    for field in PROJECT_COLLECTIONS:
         out[field].sort(key=lambda item: item["id"])
     return out
 
@@ -110,15 +111,26 @@ def _project_projection(project):
 def _project_delta(before, after):
     old, new = _project_projection(before), _project_projection(after)
     result = {"before_semantic_digest": digest(old), "after_semantic_digest": digest(new)}
+    if result["before_semantic_digest"] == result["after_semantic_digest"]:
+        return {**result, "records": [], "changed_objects": 0, "semantic_changed": False}
     records = []
-    for field in ("artifacts", "relations", "groups"):
+    for field in PROJECT_COLLECTIONS:
         a, b = {x["id"]: x for x in old[field]}, {x["id"]: x for x in new[field]}
         for identity in sorted(a.keys() | b.keys()):
-            if identity not in a or identity not in b or a[identity] != b[identity]:
+            fields = changes(a.get(identity), b.get(identity), exact_json=True)
+            if fields:
                 records.append({"collection": field, "id": identity,
                                 "state": "ADDED" if identity not in a else "REMOVED" if identity not in b else "CHANGED",
-                                "fields": changes(a.get(identity), b.get(identity))})
-    result.update(records=records, changed_objects=len(records), semantic_changed=old != new)
+                                "fields": fields})
+    # The project owns the frame, metadata and additional top-level properties.
+    # Count it once, independently of the objects in the four collections.
+    project_fields = changes({k: v for k, v in old.items() if k not in PROJECT_COLLECTIONS},
+                             {k: v for k, v in new.items() if k not in PROJECT_COLLECTIONS},
+                             exact_json=True)
+    if project_fields:
+        records.append({"collection": "project", "id": old["project_id"],
+                        "state": "CHANGED", "fields": project_fields})
+    result.update(records=records, changed_objects=len(records), semantic_changed=bool(records))
     return result
 
 
@@ -464,11 +476,12 @@ def evolve(request):
             source = "SUPPLIED_READBACK_NOT_RUNTIME_ATTESTATION"
         issues = validate_workspace(observed)
         valid = not any(issue["severity"] == "error" for issue in issues)
-        matched = valid and _project_projection(selected) == _project_projection(observed)
+        readback_delta = _project_delta(selected, observed) if valid else None
+        matched = valid and not readback_delta["semantic_changed"]
         result["projects"][digest(observed)] = deepcopy(observed)
         proof["readback"] = {"source": source, "matched": matched, "project_digest": digest(observed),
                              "candidate_project_digest": digest(selected), "diagnostics": issues,
-                             "delta": _project_delta(selected, observed) if valid else None,
+                             "delta": readback_delta,
                              "runtime_effect": "NONE", "authority_effect": "NONE"}
         if after_readings is not None and cid in generation_sources:
             proof["readback"]["reading_delta"] = reconcile_readings(generation_sources[cid], after_readings)

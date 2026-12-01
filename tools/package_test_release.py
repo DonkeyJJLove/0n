@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import zipfile
 
-from package_studio import CODE_ROOTS, ROOT_FILES, permitted, release_version, sha
+from package_studio import CODE_ROOTS, ROOT_FILES, files, permitted, release_version, sha, source_paths
 
 ROOT = Path(__file__).resolve().parents[1]
 PREFIX = "LION_R12_RC1/"
@@ -19,16 +19,7 @@ BASELINE_ARCHIVE_SHA256 = "dd4191b90f6ab525bea3447842bf1f93030934b9f807541feaa98
 
 def read_tree(root):
     root = Path(root).resolve()
-    content = {}
-    for path in sorted(root.rglob("*")):
-        relative = path.relative_to(root).as_posix()
-        if not permitted(relative):
-            continue
-        if path.is_symlink():
-            raise ValueError("Linked package source: " + relative)
-        if path.is_file():
-            content[relative] = path.read_bytes()
-    return content
+    return {path.relative_to(root).as_posix(): path.read_bytes() for path in files(root)}
 
 
 def selected(relative):
@@ -51,7 +42,9 @@ def build_delta(root, baseline, reviewed, output, *, baseline_archive_sha256=Non
     if root == baseline or root.is_relative_to(baseline) or baseline.is_relative_to(root):
         raise ValueError("Baseline must be a separate frozen input directory")
     version, label = release_version(root)
-    current, before = read_tree(root), read_tree(baseline)
+    sources = source_paths(root, {"APPLY_R12_RC1.py"})
+    current = {relative: path.read_bytes() for relative, path in sources.items()}
+    before = read_tree(baseline)
     if "MANIFEST.json" not in before or "pyproject.toml" not in before or "src/lion_studio/communication_devices.py" not in before:
         raise ValueError("Delta requires the complete frozen R11 baseline")
     baseline_manifest = json.loads(before["MANIFEST.json"])
@@ -154,7 +147,7 @@ def build_delta(root, baseline, reviewed, output, *, baseline_archive_sha256=Non
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for relative, raw in sorted(changed.items()):
-            if relative not in GENERATED and (root / relative).read_bytes() != raw:
+            if relative not in GENERATED and sources[relative].read_bytes() != raw:
                 raise ValueError("Source changed during packaging: " + relative)
             info = zipfile.ZipInfo(PREFIX + relative, date_time=(2026, 10, 19, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED

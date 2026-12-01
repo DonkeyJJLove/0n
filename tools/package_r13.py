@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 import zipfile
 
-from package_studio import CODE_ROOTS, ROOT_FILES, permitted, release_version, sha
+from package_studio import CODE_ROOTS, ROOT_FILES, files, permitted, release_version, sha, source_paths
 
 ROOT = Path(__file__).resolve().parents[1]
 PREFIX = "LION_R13_RC1/"
@@ -32,16 +32,7 @@ def encoded(value):
 
 def read_tree(root):
     root = Path(root).resolve()
-    content = {}
-    for path in sorted(root.rglob("*")):
-        relative = path.relative_to(root).as_posix()
-        if not permitted(relative):
-            continue
-        if path.is_symlink():
-            raise ValueError("Linked package source: " + relative)
-        if path.is_file():
-            content[relative] = path.read_bytes()
-    return content
+    return {path.relative_to(root).as_posix(): path.read_bytes() for path in files(root)}
 
 
 def selected(relative):
@@ -103,7 +94,8 @@ def build_delta(root, baseline, reviewed, output, *, baseline_archive_sha256=Non
     version, label = release_version(root)
     if version != "0.13.0rc1":
         raise ValueError("R13 RC1 builder requires project version 0.13.0rc1")
-    current = read_tree(root)
+    sources = source_paths(root, {"APPLY_R13.py"})
+    current = {relative: path.read_bytes() for relative, path in sources.items()}
     before, baseline_manifest = reviewed_tree(baseline)
     ancestors = [before]
     manifests = [baseline_manifest]
@@ -198,7 +190,7 @@ def build_delta(root, baseline, reviewed, output, *, baseline_archive_sha256=Non
     output.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for relative, raw in sorted(changed.items()):
-            if relative not in GENERATED and (root / relative).read_bytes() != raw:
+            if relative not in GENERATED and sources[relative].read_bytes() != raw:
                 raise ValueError("Source changed during packaging: " + relative)
             info = zipfile.ZipInfo(PREFIX + relative, date_time=(2026, 10, 19, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED

@@ -1,0 +1,10 @@
+# docker/communication-worker/Dockerfile uses this repository as its context.
+**
+!tools/
+tools/**
+!tools/communication_worker.py
+!docker/
+docker/**
+!docker/communication-worker/
+docker/communication-worker/**
+!docker/communication-worker/Dockerfile

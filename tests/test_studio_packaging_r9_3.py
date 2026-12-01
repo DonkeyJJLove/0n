@@ -43,7 +43,7 @@ class PackagingR93Tests(unittest.TestCase):
             self.assertEqual(packaging.release_version(root), ("0.9.3", "R9.3"))
 
     def test_apply_qualifies_new_runtime_profile_and_exact_gateway_stop(self):
-        script = (ROOT / "APPLY_R9_3.ps1").read_text(encoding="ascii")
+        script = (ROOT / "archive/releases/installers/APPLY_R9_3.ps1").read_text(encoding="ascii")
         self.assertIn("#requires -Version 5.1", script)
         self.assertIn("WindowsIdentity]::GetCurrent()", script)
         self.assertIn("LION_STUDIO_OWNER_SID", script)
@@ -82,8 +82,8 @@ class PackagingR93Tests(unittest.TestCase):
 
 
     def test_native_gateway_guard_is_unchanged_from_reviewed_r9_2_source(self):
-        old = (ROOT / "APPLY_R9_2.ps1").read_text(encoding="ascii")
-        new = (ROOT / "APPLY_R9_3.ps1").read_text(encoding="ascii")
+        old = (ROOT / "archive/releases/installers/APPLY_R9_2.ps1").read_text(encoding="ascii")
+        new = (ROOT / "archive/releases/installers/APPLY_R9_3.ps1").read_text(encoding="ascii")
         marker = "function Initialize-GatewayProcessGuard {"
         old_start, new_start = old.index(marker), new.index(marker)
         old_block = old[old_start:old.index("\ntry {", old_start)]

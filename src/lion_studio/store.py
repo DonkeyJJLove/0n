@@ -33,9 +33,9 @@ class IntegrityError(Exception):
     pass
 
 
-def changes(old, new, path=""):
-    """Compact structural delta; changed arrays are preserved in revision snapshots."""
-    if old == new:
+def changes(old, new, path="", *, exact_json=False):
+    """Compact structural delta. exact_json compares leaves as encoded by digest()."""
+    if not exact_json and old == new:
         return []
     if isinstance(old, dict) and isinstance(new, dict):
         result = []
@@ -46,8 +46,12 @@ def changes(old, new, path=""):
             elif key not in new:
                 result.append({"op": "remove", "path": p, "before_digest": digest(old[key])})
             else:
-                result.extend(changes(old[key], new[key], p))
+                result.extend(changes(old[key], new[key], p, exact_json=exact_json))
         return result
+    # Arrays are atomic in the delta. Compare them (and scalars) here so
+    # nested dictionaries are traversed only once in exact mode.
+    if exact_json and canonical(old) == canonical(new):
+        return []
     return [{"op": "replace", "path": path or "/", "before_digest": digest(old), "after_digest": digest(new)}]
 
 

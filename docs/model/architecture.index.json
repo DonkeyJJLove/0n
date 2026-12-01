@@ -20,33 +20,48 @@
     },
     {
       "source_path": "src/lion_studio/supervision.py",
-      "doc_path": "docs/podrecznik/NADZOR.md",
+      "doc_path": "docs/model/ewolucja.md",
       "symbol": "Supervisor"
     },
     {
       "source_path": "src/lion_studio/supervision_probes.py",
-      "doc_path": "docs/podrecznik/NADZOR.md",
+      "doc_path": "docs/model/ewolucja.md",
       "symbol": "build_probes"
     },
     {
       "source_path": "src/lion_studio/supervision_agent.py",
-      "doc_path": "docs/podrecznik/NADZOR.md",
+      "doc_path": "docs/model/ewolucja.md",
       "symbol": "analyze_local"
     },
     {
       "source_path": "src/lion_studio/supervision_activity.py",
-      "doc_path": "docs/podrecznik/NADZOR.md",
+      "doc_path": "docs/model/ewolucja.md",
       "symbol": "recent_activity"
     },
     {
       "source_path": "src/lion_studio/supervision_report.py",
-      "doc_path": "docs/podrecznik/NADZOR.md",
+      "doc_path": "docs/model/ewolucja.md",
       "symbol": "read_report"
     },
     {
       "source_path": "src/lion_studio/supervision_http.py",
-      "doc_path": "docs/podrecznik/NADZOR.md",
+      "doc_path": "docs/model/ewolucja.md",
       "symbol": "Admission"
+    },
+    {
+      "source_path": "src/lion_polyhedral/evolution.py",
+      "doc_path": "docs/model/ewolucja.md",
+      "symbol": "DependencyGraph.impact"
+    },
+    {
+      "source_path": "src/lion_studio/evolution.py",
+      "doc_path": "docs/model/ewolucja.md",
+      "symbol": "simulate_process"
+    },
+    {
+      "source_path": "src/lion_studio/artifact_evolution.py",
+      "doc_path": "docs/model/ewolucja.md",
+      "symbol": "evolve"
     }
   ],
   "source_owner": "Git tracked docs/model; link observations in workspace/studio.sqlite3",

@@ -5,7 +5,9 @@ import ast
 from collections import Counter
 import hashlib
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
 
 
@@ -107,12 +109,23 @@ def routes(trees):
 
 def inventory(root):
     roots = ("src/lion_studio", "src/lion_polyhedral", "tools")
-    primary = sorted({f for d in roots for f in (root / d).rglob("*")
-                      if f.is_file() and "__pycache__" not in f.parts and f.suffix not in (".pyc", ".pyo")})
-    entry = sorted(p for p in root.iterdir() if p.is_file() and
-                   (p.name.startswith("run_") or p.name in {"r24_conversations.py", "meta_sbom_control.py", "START_0N.ps1", "pyproject.toml"}))
+    entry_points = {"r24_conversations.py", "meta_sbom_control.py", "studio_control.py",
+                    "START_0N.ps1", "pyproject.toml"}
+    if (root / ".git").exists():  # Normal clone and linked worktrees both carry this marker.
+        tracked = subprocess.check_output(["git", "-C", str(root), "ls-files", "-z", "--cached"])
+        paths = {Path(os.fsdecode(name)) for name in tracked.split(b"\0") if name}
+        selected = sorted(root / p for p in paths
+                          if (p.as_posix().startswith(tuple(d + "/" for d in roots)) or
+                              (p.parent == Path(".") and (p.name.startswith("run_") or p.name in entry_points)))
+                          and "__pycache__" not in p.parts and p.suffix not in (".pyc", ".pyo"))
+    else:
+        # A Git archive has no index; callers supply a clean distribution tree.
+        selected = sorted({f for d in roots for f in (root / d).rglob("*")
+                           if f.is_file() and "__pycache__" not in f.parts and f.suffix not in (".pyc", ".pyo")})
+        selected += sorted(p for p in root.iterdir() if p.is_file() and
+                           (p.name.startswith("run_") or p.name in entry_points))
     files, trees = [], {}
-    for path in primary + entry:
+    for path in selected:
         src = path.relative_to(root).as_posix()
         data = path.read_bytes()
         row = {"path": src, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}

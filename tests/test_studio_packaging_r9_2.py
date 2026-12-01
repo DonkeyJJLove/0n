@@ -43,7 +43,7 @@ class PackagingR92Tests(unittest.TestCase):
             self.assertEqual(packaging.release_version(root), ("0.9.2", "R9.2"))
 
     def test_apply_qualifies_new_runtime_profile_and_exact_gateway_stop(self):
-        script = (ROOT / "APPLY_R9_2.ps1").read_text(encoding="ascii")
+        script = (ROOT / "archive/releases/installers/APPLY_R9_2.ps1").read_text(encoding="ascii")
         self.assertIn("#requires -Version 5.1", script)
         self.assertIn("WindowsIdentity]::GetCurrent()", script)
         self.assertIn("LION_STUDIO_OWNER_SID", script)
