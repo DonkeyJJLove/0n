@@ -9,6 +9,11 @@ W **Projekt i pliki** otwórz wskaźnik komponentu. Odczytaj stan całego przebi
 3. Usuń przyczynę wskazaną przez obserwację. Jeżeli problem dotyczy modelu, sprawdź profil i proces LOCAL. Przy problemie po stronie SaaS sprawdź bramkę, most i sesję dostawcy. Osobna próba SaaS E2E może wysłać syntetyczne żądanie przez skonfigurowane połączenie. Uruchom ją z panelu diagnostycznego, jeśli chcesz wykonać tę wysyłkę.
 4. Powtórz test po przywróceniu usługi. Sprawdź bieżący `run_id` oraz wynik wszystkich elementów. `READY` dopuszcza zwykłe działania Studio. Misja nadal wymaga własnego recenzenta, dowodów wykonania i mandatu, jeśli obejmuje zapis chronionych źródeł. [Meta-SBOM](META-SBOM.md)
 
+
+### Jak odczytać 9/10 po restarcie
+
+Wskaźnik komponentu podaje wynik sondy w bieżącym przebiegu. Zdarzenie HTTP ma osobny czas, operację i ślad. Przy rozłączeniu w czasie restartu porównaj godzinę zdarzenia z początkiem aktualnej próby. Sonda Studio sprawdza jego tożsamość przez HTTP. Stan żądania do innej trasy można sprawdzić w **Śladach aplikacji**. Po wysłaniu jednorazowego testu SaaS otwórz **SaaS E2E** i poczekaj na dopasowaną odpowiedź. Praca odblokuje się po zatwierdzeniu wyniku całego przebiegu, łącznie z analizą LOCAL. Nie trzeba ponownie wysyłać wiadomości.
+
 ## Czy LOCAL analizował stan źródeł?
 
 Otwórz diagnostykę elementu i rozwiń **Analiza modelu LOCAL**. Przy kwalifikacji serwera kolektor pobiera opublikowaną obserwację **własnego projektu Studio**. Karta operatora może pokazywać inny projekt. W polu `project_observation` sprawdź generację, skrót zakresu, kompletność i liczniki zmian. Status `CHECKING` oznacza trwającą pracę, `PARTIAL` częściowe pokrycie, a `UNAVAILABLE` brak wystarczającego odczytu. Lista dodanych czy zmodyfikowanych plików może zmienić się przy całkowicie sprawnym systemie.

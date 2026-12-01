@@ -40,13 +40,23 @@ class SupervisionBrowserTests(unittest.TestCase):
         incident = dict(component_id='saas_e2e', trace_id='trace-19', event='REQUEST_FAILED',
                         code='TIMEOUT', events=[{'event':'REQUEST_FAILED'}])
         catalog_requests = []
+        token = ['fixture']
+        requests = []
+        reject_next_post = []
         prefs = {'auto_saas': False}
         def fixture(route):
             req = route.request
             path = urlparse(req.url).path
+            client_token = req.headers.get('x-lion-token')
+            requests.append((req.method, path, client_token))
             if req.method == 'POST':
                 writes.append((path, req.post_data_json))
-            if path.startswith('/api/supervision/') and req.headers.get('x-lion-token') == 'fixture':
+            if reject_next_post and path == '/api/supervision/retest' and req.method == 'POST':
+                token[0] = reject_next_post.pop()
+            if path.startswith('/api/supervision') and path != '/api/supervision/session' and client_token != token[0]:
+                route.fulfill(status=403,json={'error':'DEBUG_SESSION_TOKEN_REQUIRED' if req.method=='GET' else 'Brak tokenu sesji. Odśwież Studio.'})
+                return
+            if path.startswith('/api/supervision/') and client_token == token[0]:
                 protected_calls.append(path)
             if path == '/api/supervision':
                 result = run
@@ -69,7 +79,7 @@ class SupervisionBrowserTests(unittest.TestCase):
                 catalog_requests.append(run['state'])
                 result = {'components': []}
             elif path in {'/api/state', '/api/supervision/session'}:
-                result = {'token':'fixture'}
+                result = {'token':token[0]}
             else:
                 result = {}
             route.fulfill(json=result)
@@ -156,3 +166,44 @@ class SupervisionBrowserTests(unittest.TestCase):
                     page.reload()
                     expect(indicator).to_have_attribute('data-incident','')
                     expect(indicator.locator('i')).to_have_text('!')
+
+
+                # A rotated process token renews the protected status GET in the same refresh.
+                # Old and still-unresolved HTTP incidents do not change the Studio probe verdict.
+                token[0]='fixture-2'
+                run.update(run_id='startup-3',started_at='2026-01-01T10:03:00Z',finished_at=None,state='TESTING')
+                run['analysis']={'status':'RUNNING','summary':'Analiza LOCAL','evidence':{}}
+                run['components'][-1].update(status='UNKNOWN',evidence={'reason':'OPERATOR_DIAGNOSTIC_SEND_REQUIRED'})
+                incident.update(component_id='studio',at='2026-01-01T10:02:57Z',event='FETCH_FAILED',code='NETWORK_REQUEST_FAILED')
+                write_count=len(writes)
+                before=len(requests)
+                page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+                expect(page.locator('#supervision-toggle')).to_contain_text('9/10 · trwa analiza LOCAL · SaaS E2E')
+                self.assertIn(('GET','/api/supervision','fixture-2'), requests[before:])
+                self.assertIn(('GET','/api/supervision/session',None), requests[before:])
+                self.assertEqual(len([v for v in writes[write_count:] if v[0].startswith('/api/supervision/')]),0)
+                studio_led=page.locator('[data-indicator=studio]')
+                studio_led.click()
+                expect(panel).to_contain_text('zarejestrowano przed testem')
+                expect(studio_led).not_to_have_attribute('data-incident','')
+                expect(panel.get_by_role('button',name='Powtórz testy',exact=True)).to_be_disabled()
+
+                run.update(state='READY',finished_at='2026-01-01T10:04:00Z')
+                run['components'][-1].update(status='PASS',evidence={'transport_state':'DELIVERED','challenge_matched':True})
+                incident.update(at='2026-01-01T10:04:07Z',event='HTTP_ERROR',code='HTTP_ERROR')
+                page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+                expect(studio).to_have_attribute('data-supervision','READY')
+                panel.get_by_role('button',name='Zamknij',exact=True).click()
+                studio_led.click()
+                expect(studio_led).to_contain_text('potwierdzono · błąd żądania po teście')
+                expect(studio_led.locator('i')).to_have_text('✓')
+                expect(studio_led).to_have_attribute('data-request-incident','')
+                expect(studio_led).not_to_have_attribute('data-incident','')
+                expect(indicator).not_to_contain_text('oczekuje na zgodę')
+
+                reject_next_post.append('fixture-3')
+                before=len(writes)
+                panel.get_by_role('button',name='Powtórz testy',exact=True).click()
+                expect(panel).to_contain_text('Sesja Studio zmieniła się')
+                expect(studio).to_have_attribute('data-supervision','READY')
+                self.assertEqual([v for v in writes[before:] if v[0].startswith('/api/supervision/')],[('/api/supervision/retest',{})])

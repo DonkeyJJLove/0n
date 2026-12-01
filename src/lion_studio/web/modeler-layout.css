@@ -104,6 +104,7 @@
 #modeler-service-status [data-status=RUNNING] i{color:var(--lion-accent);animation:supervision-turn 1.8s linear infinite}
 #modeler-service-status :is([data-status=FAIL],[data-status=UNKNOWN],[data-incident]) i{color:var(--lion-warning)}
 #modeler-service-status :is([data-status=FAIL],[data-incident]) i{color:var(--lion-danger);animation:supervision-alert 2.4s ease-in-out infinite}
+#modeler-service-status [data-request-incident]:not([data-incident]) small{color:var(--lion-warning)}
 #modeler-service-status :is([data-status=FAIL],[data-incident]) small{color:var(--lion-danger)}
 #modeler-service-status button:hover,#modeler-service-status button:focus-visible{border-color:var(--lion-accent-line);background:var(--lion-raised)}
 .modeler-panel-collapsed>#modeler-service-status{display:none}

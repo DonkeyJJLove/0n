@@ -41,18 +41,24 @@ function followUp(row) {
 function statusLabel(row) {
  return followUp(row)?.label || verdict(row?.status)[1];
 }
-function incidentScope(row, incident) {
- if(row?.id!=='saas_e2e' || row.status!=='PASS')return 'active';
- const proof=row.evidence || {};
- if(!proof.challenge_matched || proof.transport_state!=='DELIVERED' || !proof.request_id || !incident.request_id)return 'active';
- if(incident.request_id!==proof.request_id && incident.request_id!==proof.hub_request_id) {
-  // Older receipts carry only the Studio request ID. The hub's alias may still refer to that request.
-  return incident.request_id.startsWith('studio-hmk-') && !proof.hub_request_id ? 'active' : 'other';
+function incidentScope(snapshot,row,incident) {
+ const when=Date.parse(incident.at), start=Date.parse(snapshot?.started_at), finish=Date.parse(snapshot?.finished_at);
+ if(Number.isFinite(when)&&when<start)return 'prior';
+ const proof=row?.evidence||{};
+ if(row?.id==='saas_e2e'&&row.status==='PASS'&&proof.challenge_matched&&proof.transport_state==='DELIVERED'
+    &&proof.request_id&&incident.request_id){
+  if(incident.request_id!==proof.request_id&&incident.request_id!==proof.hub_request_id){
+   if(!incident.request_id.startsWith('studio-hmk-')||proof.hub_request_id)return 'other';
+  }else if(Number.isFinite(when)&&when<=Date.parse(proof.delivered_at))return 'before';
  }
- const at=Date.parse(incident.at), delivery=Date.parse(proof.delivered_at);
- return Number.isFinite(at) && Number.isFinite(delivery) && at<delivery ? 'before' : 'active';
+ if(Number.isFinite(when)&&when>finish)return 'after';
+ if(Number.isFinite(when)&&when>=start)return 'during';
+ return 'unknown';
 }
-const incidentLabels={active:'incydent', other:'błąd innego żądania', before:'błąd przed dostarczeniem'};
+const incidentLabels={prior:'zarejestrowano przed testem', during:'błąd żądania w trakcie testu',
+ after:'błąd żądania po teście',unknown:'błąd żądania · czas nieustalony',
+ other:'błąd innego żądania',before:'błąd przed dostarczeniem'};
+const currentIncident=scope=>['during','after','unknown'].includes(scope);
 function json(value) { return JSON.stringify(value,null,2); }
 function update(node,value) { if(node.textContent!==value) node.textContent=value; }
 function listOptions(select, entries, value) {
@@ -90,7 +96,7 @@ export function mountSupervision(sidebar,onGateChange) {
  document.body.append(modal);
  let prefVersion=0,activityView='',detailView='';
  let snapshot=null,feed=null,selected='',timer,requestVersion=0,busy=false,retesting=false,token=null,
-  connection=null,lastActivity=0,activityPending=false,historyRequest=0,eventRequest=0,notice='';
+  sessionRead=null,lastSessionRun=null,sessionRenewed=false,consentedRun=null,connection=null,lastActivity=0,activityPending=false,historyRequest=0,eventRequest=0,notice='';
  const buttons=new Map();
  function register(id,name) {
   if(buttons.has(id))return;
@@ -116,22 +122,39 @@ export function mountSupervision(sidebar,onGateChange) {
   shortcut.title=action.send?saasTest.title:'Ponownie sprawdza istniejące żądanie diagnostyczne SaaS.';
   if(!shortcut.isConnected)compact.append(shortcut);
  }
+ async function session(){
+  if(!sessionRead)sessionRead=(async()=>{
+   const abort=new AbortController(),deadline=setTimeout(()=>abort.abort(),12000);
+   try{
+    const reply=await fetch('/api/supervision/session',{signal:abort.signal,cache:'no-store',redirect:'error'});
+    if(!reply.ok)throw Error('Nie można odczytać sesji Studio.');
+    const value=(await reply.json()).token;
+    if(!value)throw Error('Brak tokenu sesji Studio.');
+    token=value;return value;
+   }finally{clearTimeout(deadline);}
+  })().finally(()=>{sessionRead=null;});
+  return sessionRead;
+ }
  async function request(path,body,protectedRead=false) {
-  const abort=new AbortController(), deadline=setTimeout(()=>abort.abort(),12000);
-  try {
-   if ((protectedRead||body!==undefined)&&!token) {
-    const response=await fetch('/api/supervision/session',{signal:abort.signal,cache:'no-store'});
-    if (!response.ok) throw Error('Nie można odczytać sesji Studio.');
-    token=(await response.json()).token;
-    if(!token) throw Error('Brak tokenu sesji Studio.');
+  const write=body!==undefined,abort=new AbortController(),deadline=setTimeout(()=>abort.abort(),12000);
+  try{
+   for(let attempt=0;attempt<2;attempt++){
+    const used=(protectedRead||write)?token||await session():token;
+    const response=await fetch(path,{signal:abort.signal,cache:'no-store',redirect:'error',
+     method:write?'POST':'GET',headers:{...(used?{'X-Lion-Token':used}:{}),...(write?{'Content-Type':'application/json'}:{})},
+     body:write?JSON.stringify(body):undefined});
+    const result=await response.json().catch(()=>({}));
+    if(response.ok)return result;
+    const stale=response.status===403&&['DEBUG_SESSION_TOKEN_REQUIRED','Brak tokenu sesji. Odśwież Studio.'].includes(result.error);
+    if(stale){
+     if(token===used)token=null;
+     feed=null;lastActivity=0;sessionRenewed=true;
+     if(!write&&protectedRead&&attempt===0)continue;
+     if(write)throw Error('Sesja Studio zmieniła się. Sprawdź bieżący wynik przed kolejną decyzją.');
+    }
+    throw Error(result.error||'HTTP '+response.status);
    }
-   const response=await fetch(path,{signal:abort.signal,cache:'no-store',redirect:'error',
-    method:body===undefined?'GET':'POST',headers:{...(token?{'X-Lion-Token':token}:{}),
-    ...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)});
-   if(response.status===403) token=null;
-   if(!response.ok) throw Error((await response.json().catch(()=>({}))).error||'HTTP '+response.status);
-   return await response.json();
-  } finally {clearTimeout(deadline);}
+  }finally{clearTimeout(deadline);}
  }
  function valid(s) {
   return ['READY','BLOCKED','TESTING'].includes(s?.state) && Array.isArray(s.components) &&
@@ -143,7 +166,13 @@ export function mountSupervision(sidebar,onGateChange) {
   const rows=snapshot?.components||[], passed=rows.filter(c=>c.status==='PASS').length;
   if(!snapshot) return 'Brak odczytu nadzoru · praca wstrzymana';
   if(snapshot.state==='READY') return 'Studio gotowe · '+passed+'/'+rows.length+' testów';
-  if(snapshot.state==='TESTING') return 'Test startowy · '+passed+'/'+rows.length+' · praca wstrzymana';
+  if(snapshot.state==='TESTING'){
+   const running=rows.find(c=>c.status==='RUNNING'), missing=rows.filter(c=>['UNKNOWN','FAIL'].includes(c.status));
+   const phase=running?'trwa test '+(names[running.id]||running.id):
+    snapshot.analysis?.status==='RUNNING'?'trwa analiza LOCAL':'przygotowanie lub zapis wyników';
+   const unresolved=missing.map(c=>(names[c.id]||c.id)+' · '+statusLabel(c)).join(', ');
+   return ['Test startowy',passed+'/'+rows.length,phase,unresolved,'praca wstrzymana'].filter(Boolean).join(' · ');
+  }
   const blockers=rows.filter(c=>c.status!=='PASS').map(c=>names[c.id]||c.id);
   const scope=blockers.slice(0,2).join(', ')+(blockers.length>2?' +'+(blockers.length-2):'');
   return 'Praca wstrzymana · '+passed+'/'+rows.length+(scope?' · '+scope:'');
@@ -167,10 +196,12 @@ export function mountSupervision(sidebar,onGateChange) {
   for(const [id,{b,glyph,status,name}] of buttons) {
    const row=snapshot?.components.find(c=>c.id===id),v=row?.status||'UNKNOWN';
    const issues=(feed?.incidents||[]).filter(i=>i.component_id===id);
-   const incident=issues.find(i=>incidentScope(row,i)==='active') || issues[0];
-   const scope=incident && incidentScope(row,incident), alarm=scope==='active';
-   b.dataset.status=v; b.toggleAttribute('data-incident',alarm);
-   update(glyph,alarm?'!':verdict(v)[0]); update(status,statusLabel(row)+(incident?' · '+incidentLabels[scope]:''));
+   const incident=issues.find(i=>currentIncident(incidentScope(snapshot,row,i))) || issues[0];
+   const scope=incident&&incidentScope(snapshot,row,incident);
+   const requestAlert=currentIncident(scope),alarm=requestAlert&&(v!=='PASS'||id==='saas_e2e');
+   const incidentTime=incident?.at?new Date(incident.at).toLocaleTimeString('pl-PL'):'';
+   b.dataset.status=v; b.toggleAttribute('data-incident',alarm);b.toggleAttribute('data-request-incident',requestAlert);
+   update(glyph,alarm?'!':verdict(v)[0]); update(status,statusLabel(row)+(incident&&scope!=='prior'?' · '+[incidentLabels[scope],incidentTime].filter(Boolean).join(' '):''));
    b.title=[name,statusLabel(row),row?.summary,incident && incidentLabels[scope],incident?.code,
     incident?.request_id,incident?.at && stamp(incident.at)].filter(Boolean).join(' · ');
    b.setAttribute('aria-label',b.title+'. Otwórz diagnostykę.');
@@ -179,35 +210,54 @@ export function mountSupervision(sidebar,onGateChange) {
   if(!modal.open)return;
   update(state,notice?message+' · '+notice:message);
   update(info,[snapshot?.run_id,stamp(snapshot?.started_at),snapshot?.error_code].filter(Boolean).join(' · '));
-  retest.disabled=retesting||snapshot?.state==='TESTING'; saasTest.disabled=retest.disabled;
+  retest.disabled=retesting||!snapshot||snapshot.state==='TESTING'; saasTest.disabled=retest.disabled;
   prefs.hidden=selected!=='saas_e2e';
   const rows=snapshot?.components||[], targets=selected?rows.filter(c=>c.id===selected):rows;
   const items=[];
   for(const row of targets) {
    const article=el('article'),heading=el('strong',(names[row.id]||row.id)+' · '+statusLabel(row));
    article.append(heading,el('p',row.summary || 'Oczekiwanie na wynik.'));
+   if(row.id==='saas_e2e'&&row.status==='RUNNING'){
+    article.append(el('p',consentedRun===snapshot?.run_id?'Przyjęto zgodę operatora. Trwa próba transportu i odczytu odpowiedzi.':
+      'Trwa kontrola transportu i odczytu odpowiedzi. Szczegóły wysłania pojawią się wraz z dowodem.'));
+   }
+   if(row.id==='saas_e2e'&&row.status==='PASS'&&row.evidence?.challenge_matched&&row.evidence?.transport_state==='DELIVERED'){
+    article.append(el('p','Wysłanie i odbiór próby potwierdzone'+(row.evidence.delivered_at?' · '+stamp(row.evidence.delivered_at):'')+'.'));
+   }
    if(selected) {
     if(row.duration_ms!=null) article.append(el('small','Czas testu '+row.duration_ms+' ms'));
     if(row.evidence && Object.keys(row.evidence).length) article.append(el('pre',json(row.evidence)));
    }
    items.push(article);
   }
-  const newDetail=JSON.stringify([selected,targets]);
+  const newDetail=JSON.stringify([selected,targets,consentedRun,snapshot?.run_id]);
   if(detailView!==newDetail){report.replaceChildren(...items);detailView=newDetail;}
   report.className=selected?'supervision-detail':'supervision-overview';
   const recent=(feed?.incidents||[]).filter(i=>!selected||i.component_id===selected);
-  const traces=[el('h3','Ostatnie incydenty')];
+  const traces=[el('h3','Błędy żądań w dzienniku procesu')];
   for(const i of recent) {
-   const scope=incidentScope(rows.find(r=>r.id===i.component_id),i);
+   const scope=incidentScope(snapshot,rows.find(r=>r.id===i.component_id),i);
    const d=el('details'), label=[names[i.component_id]||i.component_id||'Studio',i.code||i.event,
-    scope!=='active' && incidentLabels[scope],stamp(i.at)].filter(Boolean).join(' · ');
+    incidentLabels[scope],stamp(i.at)].filter(Boolean).join(' · ');
    d.append(el('summary',label),el('pre',json({request_id:i.request_id,provider_route:i.provider_route,
     trace_id:i.trace_id,operation:i.operation,events:i.events})));
+   if(currentIncident(scope))d.append(el('p','Usunięcie błędu tego żądania nie zostało potwierdzone w tym śladzie.'));
+   if(/^[a-f0-9]{32}$/.test(i.trace_id||'')){
+    const evidence=el('pre'), read=button('Odczytaj ślad HTTP',async()=>{
+     read.disabled=true;
+     try{
+      const data=await request('/api/debug/events?'+new URLSearchParams({trace_id:i.trace_id,limit:'40'}),undefined,true);
+      const events=(data.items||[]).filter(e=>e.details?.route).map(e=>[e.at,e.details.method,e.details.route,e.details.http_status,e.event].filter(Boolean).join(' · '));
+      update(evidence,events.join('\n')||'Brak ścieżki HTTP w tym śladzie.');
+     }catch(error){update(evidence,error.message);}finally{read.disabled=false;}
+    });
+    d.append(read,evidence);
+   }
    traces.push(d);
   }
   if(!recent.length)traces.push(el('p',feed?.status==='OBSERVED'?'Brak zarejestrowanych incydentów w odczytanym okresie.':feed?.status==='PAUSED'?'Rejestrator jest wstrzymany.':'Brak odczytu rejestratora.'));
   const proof=rows.find(r=>r.id==='saas_e2e');
-  const fingerprint=JSON.stringify([selected,feed,proof?.status,proof?.evidence]);
+  const fingerprint=JSON.stringify([selected,feed,proof?.status,proof?.evidence,snapshot?.run_id,snapshot?.started_at,snapshot?.finished_at]);
   if(activityView!==fingerprint){activity.replaceChildren(...traces);activityView=fingerprint;}
   const a=snapshot?.analysis;
   update(analysisBody,a ? [verdict(a.status)[1],a.summary,json(a.evidence||{})].filter(Boolean).join('\n') : 'Brak analizy.');
@@ -251,7 +301,12 @@ export function mountSupervision(sidebar,onGateChange) {
    const value=await request('/api/supervision',undefined,true);
    if(version===requestVersion){
     const changed=snapshot?.run_id!==value?.run_id || snapshot?.state!==value?.state;
-    snapshot=valid(value)?value:null;render();
+    snapshot=valid(value)?value:null;
+    if(snapshot?.run_id&&(lastSessionRun!==snapshot.run_id||sessionRenewed)){
+     lastSessionRun=snapshot.run_id;sessionRenewed=false;
+     window.dispatchEvent(new CustomEvent('lion:supervision-session',{detail:{run_id:snapshot.run_id,state:snapshot.state}}));
+    }
+    render();
     if(changed && modal.open && logs.open)void loadHistory();
    }
   } catch{if(version===requestVersion){snapshot=null;render();}}
@@ -266,6 +321,7 @@ export function mountSupervision(sidebar,onGateChange) {
   try{
    const result=await request('/api/supervision/'+(external?'saas-retest':'retest'),{});
    snapshot=valid(result)?result:null;
+   if(external&&snapshot?.run_id)consentedRun=snapshot.run_id;
   }catch(e){notice='Brak potwierdzenia uruchomienia testu. '+e.message;}
   finally{retesting=false;render(); if(logs.open)void loadHistory();schedule(250);}
  }

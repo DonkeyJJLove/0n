@@ -52,7 +52,7 @@ export function createStudioApi({getToken=()=>'',setToken=()=>{},
     })().finally(()=>{refreshing=null;});
     return refreshing;
   }
-  return async function api(path,body,{metaOperatorKey}={}) {
+  async function api(path,body,{metaOperatorKey}={}) {
     const token=getToken();
     try{return await once(path,body,token,metaOperatorKey);}
     catch(error){
@@ -70,5 +70,8 @@ export function createStudioApi({getToken=()=>'',setToken=()=>{},
       }
       throw error;
     }
-  };
+  }
+  // Acquire only a credential. Never install the project returned by /api/state.
+  api.ensureSession = (renew=false) => renew || !getToken() ? refreshSession() : Promise.resolve();
+  return api;
 }

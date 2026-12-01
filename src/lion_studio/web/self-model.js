@@ -8,6 +8,7 @@ const mountEpoch = String(Date.now());
 let catalog = [], catalogPacket = null, observationTimer = null, observer = null, observing = false;
 let scanQueued = false, helpToken = 0, projectionToken = 0, helpState = null, suspended = null, lastReport = null;
 let inspectionOperation = 0;
+let reportEpoch = 0, acknowledgedEpoch = -1, observedRun = null, catalogLoading = false;
 const mounts = new Map();
 const hostIds = new WeakMap();
 const subjectBindings = new WeakMap();
@@ -122,27 +123,51 @@ function supervisionFrozen(){
   return !!state && state!=='READY';
 }
 async function report({force=true}={}){
-  if(supervisionFrozen()||observing)return lastReport;observing=true;
+  if(supervisionFrozen()||observing)return lastReport;
+  const epoch=reportEpoch;
+  observing=true;
   try{
-    // Report current and unmounted instances. A report is client evidence only,
-    // never proof that a backend worker or external SaaS action was executed.
-    const signature=m=>JSON.stringify([m.mounted,m.visible]);
-    const all=[...mounts.values()].filter(m=>(m.mounted||!m.reportedUnmount)&&(force||m.reportedState!==signature(m)));
-    if(!all.length)return lastReport;
-    // Bind acknowledgements to the state actually sent. DOM changes while a
-    // request is in flight remain dirty rather than becoming false evidence.
-    const sent=new Map();
-    const rows=[];
-    for(const projectId of new Set(all.map(m=>m.project_id))){
-      const group=all.filter(m=>m.project_id===projectId);
-      for(let offset=0;offset<group.length;offset+=250){const batch=group.slice(offset,offset+250).map(m=>({component_id:m.component_id,mount_id:m.mount_id,mounted:m.mounted,visible:m.visible}));for(const item of batch)sent.set(item.mount_id,{signature:signature(item),mounted:item.mounted});const r=await api('/api/self-model/instances',{session_id:sessionId,project_id:projectId,mount_epoch:mountEpoch,instances:batch});rows.push(...(r.items||[]));}
+    if(acknowledgedEpoch!==epoch){
+      await window.LionStudio.apiWorkbench.ensureSession?.(observedRun!==null);
+      force=true;
     }
-    for(const item of rows){const mount=all.find(m=>m.mount_id===item.mount_id),observed=sent.get(item.mount_id);if(mount&&observed){mount.instance_id=item.instance_id;mount.reportedState=observed.signature;mount.reportedUnmount=!observed.mounted&&observed.signature===signature(mount);}}
-    // Tombstones have reached the server; release detached DOM references and
-    // bound local cache growth while the backend retains the observation trail.
-    for(const [key,mount] of mounts)if(!mount.mounted&&mount.reportedUnmount)mounts.delete(key);
-    lastReport={schema:'lion.ui-instance-observations/v1',items:rows};window.dispatchEvent(new CustomEvent('lion:self-observation',{detail:copy(lastReport)}));return lastReport;
-  }finally{observing=false;}
+    try{return await reportBatch(force,epoch);}
+    catch(error){
+      // Studio rejected this request before admitting it. Only UI presence has an
+      // idempotent identity (tab, project, mount epoch, mount ID). Reobserve once
+      // after credential renewal, including mounts the old process acknowledged.
+      if(error.code!=='STUDIO_SESSION_RENEWED'||supervisionFrozen()||epoch!==reportEpoch)throw error;
+      return await reportBatch(true,epoch);
+    }
+  }finally{
+    observing=false;
+    if(epoch!==reportEpoch&&!supervisionFrozen())scheduleScan();
+  }
+}
+async function reportBatch(force,epoch){
+  if(supervisionFrozen()||epoch!==reportEpoch)return lastReport;
+  // Report current and unmounted instances. A report is client evidence only,
+  // never proof that a backend worker or external SaaS action was executed.
+  const signature=m=>JSON.stringify([m.mounted,m.visible]);
+  const all=[...mounts.values()].filter(m=>(m.mounted||!m.reportedUnmount)&&(force||m.reportedState!==signature(m)));
+  if(!all.length){acknowledgedEpoch=epoch;return lastReport;}
+  // Bind acknowledgements to the state actually sent. DOM changes while a
+  // request is in flight remain dirty rather than becoming false evidence.
+  const sent=new Map();
+  const rows=[];
+  for(const projectId of new Set(all.map(m=>m.project_id))){
+    const group=all.filter(m=>m.project_id===projectId);
+    for(let offset=0;offset<group.length;offset+=250){
+      if(supervisionFrozen()||epoch!==reportEpoch)return lastReport;
+      const batch=group.slice(offset,offset+250).map(m=>({component_id:m.component_id,mount_id:m.mount_id,mounted:m.mounted,visible:m.visible}));for(const item of batch)sent.set(item.mount_id,{signature:signature(item),mounted:item.mounted});const r=await api('/api/self-model/instances',{session_id:sessionId,project_id:projectId,mount_epoch:mountEpoch,instances:batch});rows.push(...(r.items||[]));}
+  }
+  if(supervisionFrozen()||epoch!==reportEpoch)return lastReport;
+  acknowledgedEpoch=epoch;
+  for(const item of rows){const mount=all.find(m=>m.mount_id===item.mount_id),observed=sent.get(item.mount_id);if(mount&&observed){mount.instance_id=item.instance_id;mount.reportedState=observed.signature;mount.reportedUnmount=!observed.mounted&&observed.signature===signature(mount);}}
+  // Tombstones have reached the server; release detached DOM references and
+  // bound local cache growth while the backend retains the observation trail.
+  for(const [key,mount] of mounts)if(!mount.mounted&&mount.reportedUnmount)mounts.delete(key);
+  lastReport={schema:'lion.ui-instance-observations/v1',items:rows};window.dispatchEvent(new CustomEvent('lion:self-observation',{detail:copy(lastReport)}));return lastReport;
 }
 function suspendDialogs(){
   if(suspended)return;
@@ -312,14 +337,29 @@ async function mount(){
     if(suspended){for(const dialog of suspended.dialogs)delete dialog.dataset.selfSuspended;suspended=null;}
     });
   window.addEventListener('lion:statechange',scheduleScan);
+  const resume=()=>{if(supervisionFrozen())return;if(observer)scheduleScan();else initializeCatalog();};
+  window.addEventListener('lion:supervision-session',event=>{
+    const run=event.detail?.run_id;
+    if(typeof run!=='string'||!run||run===observedRun)return;
+    observedRun=run;reportEpoch++;resume();
+  });
+  window.addEventListener('lion:supervision-ready',resume);
   window.LionSelfModel=Object.freeze({show,openHelp,openSourceHelp,openHelpForSelection,subjectForSelection,bindSubjectActions,inspectionTargets,pinInspectionTarget,locate,auditCoverage,scan,report,get catalog(){return copy(catalogPacket);},get observations(){return copy(lastReport);},get sessionId(){return sessionId;}});
+  await initializeCatalog();
+}
+async function initializeCatalog(){
+  if(observer||catalogLoading||supervisionFrozen())return;
+  catalogLoading=true;
   try{
-    catalogPacket=await api('/api/self-model/catalog');catalog=catalogPacket.items||catalogPacket.components||[];
+    catalogPacket=await api('/api/self-model/catalog');
+    if(supervisionFrozen())return;
+    catalog=catalogPacket.items||catalogPacket.components||[];
     const inventory=button('Model aplikacji',()=>openHelp('ui:studio.shell',contextFor()),{id:'self-model-inventory-button',title:'Przegląd artefaktów interfejsu i Help'});
     inventory.addEventListener('contextmenu',event=>{event.preventDefault();show('ui:studio.shell',contextFor()).catch(error=>message(error.message,true));});$('.top-actions')?.prepend(inventory);
     if(typeof window.setInterval==='function')window.setInterval(()=>{if(document.visibilityState!=='hidden'){scan();report().catch(error=>message('Odświeżenie obserwacji UI: '+error.message,true));}},15000);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')scheduleScan();});
     observer=new MutationObserver(scheduleScan);observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open','aria-selected','aria-labelledby','data-lion-active-tab','data-lion-inspector-tab','data-lion-modal-kind','data-lion-source-view','data-lion-view','data-lion-factory-mode']});scan();window.dispatchEvent(new Event('lion:self-model-ready'));
   }catch(error){message('Samomodelowanie: '+error.message,true);}
+  finally{catalogLoading=false;}
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
