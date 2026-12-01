@@ -491,10 +491,11 @@ def get_api(owner,operation,query):
 def post_api(owner,operation,body):
     if type(body) is not dict:raise ValueError('ANALYSIS_REQUEST_OBJECT')
     if operation=='analysis/intent':
-        if set(body)-{'goal','requested'}:raise ValueError('ANALYSIS_INTENT_FIELDS')
+        if set(body)-{'goal','requested','goal_input'}:raise ValueError('ANALYSIS_INTENT_FIELDS')
         from .problem_delivery import resolve_mode
-        from .problem_kernel import text
-        return resolve_mode(body.get('requested','AUTO'),text(body.get('goal'),'goal'))
+        from .problem_kernel import operator_goal
+        if 'goal_input' in body and body['goal_input'] is None:raise ValueError('PROBLEM_GOAL_INPUT_MISMATCH')
+        return resolve_mode(body.get('requested','AUTO'),operator_goal(body.get('goal'),body.get('goal_input')))
     if operation=='analysis/capture':
         if set(body)-{'ref','context','origin','analysis','expected_selection_digest'}:raise ValueError('ANALYSIS_CAPTURE_FIELDS')
         from .problem_selection import resolve

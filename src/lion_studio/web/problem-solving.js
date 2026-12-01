@@ -1,5 +1,50 @@
 /* A stable projection of the adaptive mission; no model/transport owner. */
 const mountConnection=host=>{if(globalThis.LionCanonicalConnection)return globalThis.LionCanonicalConnection.mount(host);host.textContent='Połączenie: moduł jeszcze niedostępny. Odśwież aplikację.';};
+
+// Exact goal input carrier; textarea is a display/editor projection only.
+export const GOAL_MAX_CHARACTERS=65536,GOAL_MAX_BYTES=131072;
+export function goalMetrics(value){
+  const characters=Array.from(value).length,bytes=new TextEncoder().encode(value).length;
+  const malformed=Array.from(value).some(ch=>ch.length===1&&ch.charCodeAt(0)>=0xd800&&ch.charCodeAt(0)<=0xdfff);
+  const error=malformed?'Niepoprawne kodowanie Unicode.':value.includes('\0')?'Cel zawiera niedozwolony znak NUL.':
+    !value.trim()?'Opisz oczekiwany rezultat.':characters>GOAL_MAX_CHARACTERS||bytes>GOAL_MAX_BYTES?
+      'Cel przekracza limit pełnego wejścia. Zachowano cały tekst; nie przygotowano misji.':'';
+  return {characters,bytes,error};
+}
+export function goalDisplay(value){return value.replace(/\r\n?/g,'\n');}
+function literalOffset(value,displayOffset){
+  let raw=0,display=0;
+  while(raw<value.length&&display<displayOffset){
+    raw+=value[raw]==='\r'&&value[raw+1]==='\n'?2:1;display++;
+  }
+  return raw;
+}
+export function replaceGoalRange(raw,start,end,insert){
+  return raw.slice(0,literalOffset(raw,start))+insert+raw.slice(literalOffset(raw,end));
+}
+export function editGoal(raw,display){
+  const prior=goalDisplay(raw);
+  if(prior===display)return raw;
+  let start=0,endOld=prior.length,endNew=display.length;
+  while(start<endOld&&start<endNew&&prior[start]===display[start])start++;
+  while(endOld>start&&endNew>start&&prior[endOld-1]===display[endNew-1]){endOld--;endNew--;}
+  return replaceGoalRange(raw,start,endOld,display.slice(start,endNew));
+}
+export async function goalPin(value){
+  const metrics=goalMetrics(value);
+  if(metrics.error)throw Error(metrics.error);
+  const raw=new TextEncoder().encode(value);
+  const hash=await crypto.subtle.digest('SHA-256',raw);
+  return {schema:'lion.operator-goal-input/v1',encoding:'UTF-8',characters:metrics.characters,
+    bytes:metrics.bytes,sha256:Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')};
+}
+export function decodeGoalFile(raw){
+  const value=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(raw);
+  const encoded=new TextEncoder().encode(value);
+  if(encoded.length!==raw.byteLength||encoded.some((n,i)=>n!==raw[i]))throw Error('Nie można zachować dokładnych bajtów dokumentu.');
+  return value;
+}
+
 const sessions=new Map();
 const ended=run=>['RESULT_READY','DEFERRED','CANCELLED','TIMED_OUT'].includes(run?.state);
 const captions={PREPARED:'Program gotowy do uruchomienia',REASONING:'Rozważanie następnego działania',
@@ -288,8 +333,53 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
   const showConnection=el('button',{type:'button',hidden:true,onclick:()=>connectionPanel?.open?.()},'Pokaż bieżący stan połączenia SaaS');
   const operationLabel=el('span',{}),operationStatus=el('div',{class:'ps-operation',id:'ps-operation',role:'status','aria-live':'polite','data-active':'false'},
     el('span',{class:'ps-loader','aria-hidden':'true'}),operationLabel);
-  const goal=el('textarea',{id:'ps-goal',rows:2,maxLength:6000,value:state.goal,
-    placeholder:'Jaki rezultat chcesz uzyskać?',oninput:event=>{state.goal=event.target.value;state.requestId=null;scheduleProduct();updateControls();}});
+  let goalSequence=0,checkedGoal=null,checkedPin=null;
+  const goalNote=el('p',{id:'ps-goal-integrity',class:'bd-note',role:'status','aria-live':'polite'});
+  const goal=el('textarea',{id:'ps-goal',rows:2,value:goalDisplay(state.goal),
+    placeholder:'Jaki rezultat chcesz uzyskać?',oninput:event=>setGoalDraft(editGoal(state.goal,event.target.value)),
+    onpaste:event=>{
+      if(goal.readOnly)return;
+      const literal=event.clipboardData?.getData('text/plain');
+      if(typeof literal!=='string')return;
+      event.preventDefault();
+      const start=goal.selectionStart,end=goal.selectionEnd;
+      setGoalDraft(replaceGoalRange(state.goal,start,end,literal));
+      goal.setSelectionRange(start+goalDisplay(literal).length,start+goalDisplay(literal).length);
+    }});
+  const goalFile=el('input',{id:'ps-goal-file',type:'file',accept:'.md,.txt,text/plain,text/markdown',
+    'aria-label':'Importuj pełny cel UTF-8',onchange:()=>act(async()=>{
+      const file=goalFile.files?.[0];goalFile.value='';if(!file)return;
+      if(state.run&&!ended(state.run)&&state.run.state!=='PREPARED')throw Error('Zakończ bieżącą misję przed zmianą celu.');
+      if(file.size>GOAL_MAX_BYTES)throw Error('Plik przekracza limit '+GOAL_MAX_BYTES+' bajtów. Nie zastąpiono celu.');
+      const raw=new Uint8Array(await file.arrayBuffer());if(destroyed)return;
+      setGoalDraft(decodeGoalFile(raw));
+    },'Importuję pełny cel…')});
+  function setGoalDraft(value){
+    state.goal=value;state.requestId=null;
+    if(goal.value!==goalDisplay(value))goal.value=goalDisplay(value);
+    scheduleGoalPin();scheduleProduct();updateControls();
+  }
+  function scheduleGoalPin(){
+    const value=state.goal,seq=++goalSequence;
+    checkedGoal=null;checkedPin=null;
+    const m=goalMetrics(value);
+    if(m.error){updateGoalNote();return;}
+    goalPin(value).then(pin=>{
+      if(destroyed||seq!==goalSequence||value!==state.goal)return;
+      checkedGoal=value;checkedPin=pin;updateControls();
+    }).catch(error=>{if(!destroyed&&seq===goalSequence){goalNote.textContent=error.message;goalNote.classList.add('ps-error');}});
+    updateGoalNote();
+  }
+  function updateGoalNote(){
+    const m=goalMetrics(state.goal),stored=state.run?.context?.goal_input;
+    const legacy=state.run&&state.run.goal===state.goal&&!stored;
+    const mismatch=state.run?.state==='PREPARED'&&state.run.goal!==state.goal;
+    goalNote.classList.toggle('ps-error',Boolean(m.error||mismatch||legacy&&m.characters===6000));
+    goalNote.textContent=m.characters+' znaków · '+m.bytes+' bajtów UTF-8. '+
+      (m.error||mismatch&&'Cel zmieniony po przygotowaniu; przygotuj nowy program.'||
+       (legacy?'Historyczny cel bez potwierdzenia kompletności. ': '')+
+       (checkedGoal===state.goal&&checkedPin?'SHA-256 '+checkedPin.sha256:'Sprawdzam pełne wejście…'));
+  }
   const provider=el('select',{id:'ps-provider',value:state.coordinator,'aria-label':'Pierwszy koordynator',
     onchange:event=>{state.coordinator=event.target.value;state.requestId=null;}},
     el('option',{value:'SAAS'},'Koordynator SaaS'),el('option',{value:'LOCAL'},'Koordynator LOCAL'));
@@ -342,7 +432,7 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
   const resume=button('Wznów misję',async()=>{const current=await refreshControl();if(!current?.actions?.resume)throw Error('Nie potwierdzono możliwości wznowienia tej misji.');state.run=await client.resumeProblem(state.run,current);control=null;render();},{id:'ps-control-resume',disabled:true});
   const continueProgram=button('Przygotuj kontynuację',async()=>{const current=await refreshControl();if(!current?.actions?.continue)throw Error('Kontynuacja wymaga rozwiązania wskazanych przeszkód.');
     state.run=await client.prepareProblemContinuation(state.run,current,correction.value,{max_steps:state.maxSteps,max_model_calls:state.maxCalls,max_seconds:state.maxSeconds,max_artifact_bytes:state.maxArtifactBytes||384000});
-    state.requestId=state.run.id;state.goal=state.run.goal;goal.value=state.goal;control=null;lastRevision=null;render();
+    state.requestId=state.run.id;state.goal=state.run.goal;goal.value=goalDisplay(state.goal);scheduleGoalPin();control=null;lastRevision=null;render();
     say('Kontynuacja jest przygotowana. Sprawdź program i uruchom go osobno.');},{id:'ps-control-continue',disabled:true});
   const processControl=el('details',{id:'ps-control',class:'bd-details',hidden:typeof client.problemControl!=='function'},
     el('summary',{},'Kontrola procesu · wznowienie i korekta'),controlStatus,
@@ -453,7 +543,7 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
     el('h3',{},'Wykonanie bieżącej misji'),publicationNotes,
     el('div',{class:'ps-goal-context'},el('strong',{},context?.label||'Artefakt w kontekście projektu'),
       el('span',{class:'bd-note'},'Cel i wykonanie zostają związane z podanym obok artefaktem. Zmiana wyboru wymaga jawnego nowego zadania.')),
-    el('label',{htmlFor:'ps-goal'},'Oczekiwany rezultat'),goal,el('label',{},'Logika procesu',semanticLogic),el('label',{},'Rodzaj rezultatu',deliveryMode),productNote,analysisHost,
+    el('label',{htmlFor:'ps-goal'},'Oczekiwany rezultat'),goal,goalFile,goalNote,el('label',{},'Logika procesu',semanticLogic),el('label',{},'Rodzaj rezultatu',deliveryMode),productNote,analysisHost,
     el('div',{class:'ps-actions'},prepare,start,read,resumeTransport,cancel,fresh),operationStatus,processControl,
     el('details',{class:'bd-details'},el('summary',{},'Zakres i budżet'),
       el('div',{class:'ps-options'},el('label',{},'Profil budżetu',budgetProfile),el('label',{},'Pierwszy koordynator',provider),el('label',{},'Recenzent',reviewer),
@@ -482,7 +572,7 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
       options:state.analysis||{},onOptions:value=>{state.analysis=value;state.requestId=null;}});
     lastRevision=null;render();
   }).catch(error=>{if(!destroyed)analysisHost.textContent='Analiza niedostępna: '+error.message;});
-  scheduleProduct();
+  scheduleGoalPin();scheduleProduct();
   if(typeof client.problemLogics==='function')client.problemLogics().then(packet=>{
     if(destroyed)return;const rows=packet.logics||[];logicChoices=rows.filter(row=>row.available!==false).map(row=>row.id);
     semanticLogic.replaceChildren(...rows.map(row=>el('option',{value:row.id,disabled:row.available===false},row.name||row.id)));
@@ -562,8 +652,10 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
     if(previewError&&!state.run)identity.append(el('span',{class:'ps-error'},previewError));
   }
   function scheduleProduct(){if(typeof client.resolveProduct!=='function')return;clearTimeout(productTimer);const sequence=++productSequence;
-    if(!state.goal.trim()){state.product=null;return;}if(typeof client.resolveProduct!=='function')return;
-    productTimer=setTimeout(async()=>{try{const value=await client.resolveProduct(state.goal,state.deliveryMode||'AUTO');
+    if(goalMetrics(state.goal).error){state.product=null;return;}if(typeof client.resolveProduct!=='function')return;
+    const literal=state.goal;
+    productTimer=setTimeout(async()=>{try{const pin=await goalPin(literal);if(destroyed||sequence!==productSequence||literal!==state.goal)return;
+      const value=await client.resolveProduct(literal,state.deliveryMode||'AUTO',pin);
       if(destroyed||sequence!==productSequence)return;state.product=value;updateProduct();
     }catch(error){if(!destroyed&&sequence===productSequence)productNote.textContent='Nie rozpoznano rezultatu: '+error.message;}},250);}
   function updateProduct(){const product=state.run?.product_resolution||state.product,mode=state.run?.delivery_mode||product?.mode||state.deliveryMode;
@@ -574,11 +666,13 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
     analysisHost.hidden=mode!=='ANALYSIS';publish.disabled=busy||Boolean(state.run&&!ended(state.run))||mode==='ANALYSIS';
   }
   async function prepareProgram(){
-    if(!state.goal.trim())throw Error('Opisz oczekiwany rezultat.');
+    const literal=state.goal,pin=await goalPin(literal);
+    if(destroyed||literal!==state.goal)throw Error('Cel zmienił się podczas przygotowania.');
     if(!logicChoices.includes(state.semanticLogic||'TIGER'))throw Error('Wybrana logika procesu jest niedostępna.');
     if(selectionRequired){await resolvePreview(true);if(previewState!=='READY'||!preview?.artifact)throw Error(previewError||'Wymagany jest rozpoznany artefakt.');if(preview.historical)throw Error('Wersja historyczna służy do odczytu. Wybierz bieżący artefakt dla nowej misji.');if(preview.selection_resolution?.source_unverified)throw Error('Brak potwierdzonego odczytu bajtów tego źródła.');}
     state.requestId ||= 'problem-'+crypto.randomUUID();
-    const args={id:state.requestId,description:state.goal,semantic_logic:state.semanticLogic||'TIGER',coordinator:state.coordinator,review_provider:state.reviewer||'AUTO',publish_sources:state.publish,
+    if(destroyed||literal!==state.goal)throw Error('Cel zmienił się podczas przygotowania.');
+    const args={id:state.requestId,description:literal,goal_input:pin,semantic_logic:state.semanticLogic||'TIGER',coordinator:state.coordinator,review_provider:state.reviewer||'AUTO',publish_sources:state.publish,
       acceptance_policy:'GOAL_OBLIGATIONS_V1',
       planning_review_policy:'MODEL_PLAN_REVIEW_V1',
       coordination_policy:'GENERATION_WORK_FRONTIER_V1',
@@ -587,15 +681,21 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
       ...(context?.subject?.ref?{ref:structuredClone(context.subject.ref),context:structuredClone(context.subject.context||{})}:{}),
       ...(selectionRequired?{selection_policy:'BOUND_ARTIFACT_V1',selection:{origin:preview.origin,context_digest:preview.context_digest,selection_digest:preview.selection_digest}}:{}),
       ...(state.predecessorId?{predecessor_id:state.predecessorId}:{})};
-    const product=typeof client.resolveProduct==='function'?await client.resolveProduct(state.goal,state.deliveryMode||'AUTO'):null;
+    const product=typeof client.resolveProduct==='function'?await client.resolveProduct(literal,state.deliveryMode||'AUTO',pin):null;
     if(product?.mode==='ANALYSIS'||state.deliveryMode==='ANALYSIS')args.analysis=analysisWidget?.getOptions()||state.analysis||{};
-    state.run=await client.prepareProblem(args);render();
+    if(destroyed||literal!==state.goal)throw Error('Cel zmienił się podczas przygotowania.');
+    const prepared=await client.prepareProblem(args);
+    if(prepared.goal!==literal||prepared.context?.goal_input?.sha256!==pin.sha256||prepared.context?.goal_input?.characters!==pin.characters||prepared.context?.goal_input?.bytes!==pin.bytes)
+      throw Error('Odczyt przygotowanego celu nie jest zgodny z pełnym wejściem. Nie uruchomiono misji.');
+    state.run=prepared;render();
   }
   async function startProgram(){if(!state.run||state.run.state!=='PREPARED')throw Error('Najpierw przygotuj konkretny program.');
+    if(state.run.goal!==state.goal)throw Error('Cel zmieniony po przygotowaniu.');
+    if(state.run.context?.goal_input){const pin=await goalPin(state.goal);if(pin.sha256!==state.run.context.goal_input.sha256)throw Error('Cel niezgodny z przygotowanym programem.');}
     state.run=await client.startProblem(state.run);render();loadHistory();}
   async function loadHistory(){if(selectionRequired&&!context?.subject?.ref){history.replaceChildren();return;}try{const response=await client.listProblems(context?.subject?.ref);
     if(destroyed)return;history.replaceChildren(...(response.items||[]).map(item=>button(item.goal+' · '+(captions[item.state]||item.state),
-      async()=>{state.run=await client.getProblem(item.id);state.goal=state.run.goal;goal.value=state.goal;
+      async()=>{state.run=await client.getProblem(item.id);state.goal=state.run.goal;goal.value=goalDisplay(state.goal);scheduleGoalPin();
         eventCount=0;feed.replaceChildren();logNodes.clear();lastRevision=null;render();})));}catch(error){if(!destroyed)history.textContent=error.message;}}
   function showPublication(run){
     const waiting=run?.state==='WAITING_META_SBOM';
@@ -668,8 +768,10 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
     const resolving=!state.run&&selectionRequired&&previewState==='RESOLVING';root.setAttribute('aria-busy',String(busy||resolving));operationStatus.dataset.active=String(busy||resolving);
     operationLabel.textContent=busy?busyLabel:resolving?'Materializacja wskazanego artefaktu i odczyt źródeł…':'Gotowe do działania';
     prepare.textContent=busy&&busyLabel==='Przygotowywanie programu…'?'Przygotowuję…':'Przygotuj program';
-    goal.readOnly=busy||Boolean(active);prepare.disabled=busy||Boolean(active)||!logicChoices.includes(state.semanticLogic||'TIGER')||!state.goal.trim()||(selectionRequired&&(previewState!=='READY'||preview?.historical||preview?.selection_resolution?.source_unverified));
-    start.disabled=busy||state.run?.state!=='PREPARED'||(selectionRequired&&(!state.run?.bound_subject||state.run.bound_subject.historical));read.disabled=busy||problemExecution(state.run||{}).contextBlocked||!(state.run?.active_call||state.run?.state==='OUTCOME_UNKNOWN'||state.run?.state==='FINISHING');
+    goal.readOnly=busy||Boolean(active);goalFile.disabled=goal.readOnly;updateGoalNote();
+    prepare.disabled=busy||Boolean(active)||checkedGoal!==state.goal||!checkedPin||!logicChoices.includes(state.semanticLogic||'TIGER')||Boolean(goalMetrics(state.goal).error)||(selectionRequired&&(previewState!=='READY'||preview?.historical||preview?.selection_resolution?.source_unverified));
+    start.disabled=busy||state.run?.state!=='PREPARED'||state.run.goal!==state.goal||Boolean(goalMetrics(state.goal).error)||
+      (state.run.context?.goal_input&&(checkedGoal!==state.goal||checkedPin?.sha256!==state.run.context.goal_input.sha256))||(selectionRequired&&(!state.run?.bound_subject||state.run.bound_subject.historical));read.disabled=busy||problemExecution(state.run||{}).contextBlocked||!(state.run?.active_call||state.run?.state==='OUTCOME_UNKNOWN'||state.run?.state==='FINISHING');
     const retirementPending=state.run?.state==='CANCELLED'&&state.run?.transport_retirement?.closed===false;
     cancel.disabled=busy||!state.run||(ended(state.run)&&!retirementPending);
     cancel.textContent=retirementPending?'Uzgodnij oczekiwanie':'Zatrzymaj';for(const input of [provider,reviewer,semanticLogic,steps,calls,seconds,publish,deliveryMode,budgetProfile,artifactBytes])input.disabled=busy||Boolean(active);
@@ -897,8 +999,8 @@ export function mountProblemSolving({host,context,client,initialGoal='',predeces
     polling=true;const requestedId=state.run.id;try{const run=await client.getProblem(requestedId);if(!destroyed&&state.run?.id===requestedId&&run.id===requestedId&&
       (!Number.isInteger(run.revision)||!Number.isInteger(state.run.revision)||run.revision>=state.run.revision)){state.run=run;render();}}
     catch(error){if(!destroyed)say(error.message||String(error),true);}finally{polling=false;}},2000);
-  return Object.freeze({setGoal(value){if(busy||state.run&&!ended(state.run)){say('Zakończ bieżącą misję przed zmianą celu.',true);return false;}state.predecessorId=state.run?.id||state.predecessorId;state.run=null;state.requestId=null;goal.value=String(value);goal.dispatchEvent(new Event('input'));render();return true;},focus(){nativeScene?.refreshLayout?.();goal.focus({preventScroll:true});},attachTools(node){if(node)tools.append(node);},getState(){return structuredClone({...state,processPreview:replayView?{mode:replayView.mode,missionId:replayView.missionId,revision:replayView.selected?.revision,loading:replayView.loading}:null});},
+  return Object.freeze({setGoal(value){if(busy||state.run&&!ended(state.run)){say('Zakończ bieżącą misję przed zmianą celu.',true);return false;}state.predecessorId=state.run?.id||state.predecessorId;state.run=null;state.requestId=null;setGoalDraft(String(value));render();return true;},focus(){nativeScene?.refreshLayout?.();goal.focus({preventScroll:true});},attachTools(node){if(node)tools.append(node);},getState(){return structuredClone({...state,processPreview:replayView?{mode:replayView.mode,missionId:replayView.missionId,revision:replayView.selected?.revision,loading:replayView.loading}:null});},
     destroy(){state.uiView={toolsScroll:tools.scrollTop,jsonText:jsonDetails.open?json.textContent:undefined,details:Object.fromEntries([...root.querySelectorAll('details')]
       .map(detail=>[detail.id||detail.querySelector('summary')?.textContent,detail.open]))};
-      destroyed=true;connectionPanel?.destroy?.();controlSequence++;clearInterval(preparationTimer);productSequence++;if(productTimer!==null)clearTimeout(productTimer);analysisWidget?.destroy();resolveSequence++;stopReplay();replay?.destroy();clearInterval(timer);resize?.disconnect();nativeScene?.destroy();artifactBrowser?.destroy();}});
+      destroyed=true;goalSequence++;connectionPanel?.destroy?.();controlSequence++;clearInterval(preparationTimer);productSequence++;if(productTimer!==null)clearTimeout(productTimer);analysisWidget?.destroy();resolveSequence++;stopReplay();replay?.destroy();clearInterval(timer);resize?.disconnect();nativeScene?.destroy();artifactBrowser?.destroy();}});
 }

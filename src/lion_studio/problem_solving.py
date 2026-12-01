@@ -1034,9 +1034,15 @@ class ProblemSolving:
             raise ConflictError('PROBLEM_SOURCE_ROOT_CHANGED')
         from .problem_retention import hydrate
         record['payload']=hydrate(self.o.registry,record['payload'])
+        run=record['payload']
+        if 'goal_input' in run['context']:
+            try: kernel.operator_goal(run['goal'], run['context']['goal_input'])
+            except ValueError as exc: raise ConflictError('PROBLEM_GOAL_INPUT_CHANGED') from exc
         return record
 
     def _save(self, run):
+        if 'goal_input' in run['context']:
+            kernel.operator_goal(run['goal'], run['context']['goal_input'])
         from .development_git import finalization_view
         run['git_finalization']=finalization_view(run)
         if run['state'] in kernel.TERMINAL:
@@ -1206,6 +1212,7 @@ class ProblemSolving:
         run=self._load(identifier)['payload']
         from .problem_journal import project
         return {'schema':'lion.problem-log-export/v1','problem_id':run['id'],'goal':run['goal'],'state':run['state'],
+            **({'goal_input':deepcopy(run['context']['goal_input'])} if 'goal_input' in run['context'] else {}),
             'source_effect':run.get('source_effect'),
             'source_publication_wait':deepcopy(run.get('source_publication_wait')) if run['state']=='WAITING_META_SBOM' else None,
             'journal':project(run),'calls':[{k:deepcopy(c[k]) for k in
@@ -1226,12 +1233,14 @@ class ProblemSolving:
         return {'items': items, 'has_more': selected['has_more']}
 
     def prepare(self, body):
-        allowed = {'id', 'description', 'ref', 'context', 'budget', 'criteria', 'coordinator', 'review_provider', 'publish_sources', 'predecessor_id','acceptance_policy','planning_review_policy','coordination_policy','work_dispatch_policy','default_worker_provider','perception_policy','version_control','delivery_mode','retention_policy','selection_policy','selection','analysis','semantic_logic'}
+        allowed = {'id', 'description', 'ref', 'context', 'budget', 'criteria', 'coordinator', 'review_provider', 'publish_sources', 'predecessor_id','acceptance_policy','planning_review_policy','coordination_policy','work_dispatch_policy','default_worker_provider','perception_policy','version_control','delivery_mode','retention_policy','selection_policy','selection','analysis','semantic_logic','goal_input'}
         if type(body) is not dict or set(body) - allowed: raise ValueError('PROBLEM_PREPARE_FIELDS')
         identifier = body.get('id') or 'problem-' + uuid4().hex
         if type(identifier) is not str or not 1 <= len(identifier) <= 100 or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._' for c in identifier):
             raise ValueError('PROBLEM_ID')
-        goal = kernel.text(body.get('description'), 'goal')
+        goal = kernel.operator_goal(body.get('description'), body.get('goal_input'))
+        if 'goal_input' in body and body['goal_input'] is None:
+            raise ValueError('PROBLEM_GOAL_INPUT_MISMATCH')
         body=deepcopy(body)
         product=None
         if 'delivery_mode' in body:
@@ -1264,6 +1273,8 @@ class ProblemSolving:
         reviewer = body.get('review_provider', 'AUTO')
         if reviewer not in {'AUTO', 'LOCAL', 'SAAS'}: raise ValueError('PROBLEM_REVIEW_PROVIDER')
         context = {'selection': deepcopy(body.get('ref')), 'operator_context': deepcopy(body.get('context') or {})}
+        if 'goal_input' in body:
+            context['goal_input'] = kernel.goal_input(goal)
         from .problem_logics import bind as bind_logic
         context['semantic_process_logic']=bind_logic(body.get('semantic_logic','TIGER'))
         subject = None

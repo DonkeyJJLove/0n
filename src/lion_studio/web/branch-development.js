@@ -206,7 +206,7 @@ export function createBranchClient(api) {
   return Object.freeze({
     workspaceContract(){return api('/api/ui/contracts');},
     analysisProfiles(){return api('/api/development/analysis/profiles');},
-    resolveProduct(goal,requested='AUTO'){return api('/api/development/analysis/intent',{goal,requested});},
+    resolveProduct(goal,requested='AUTO',goal_input){return api('/api/development/analysis/intent',{goal,requested,...(goal_input?{goal_input}:{})});},
     captureAnalysis(args){return api('/api/development/analysis/capture',copy(args));},
     analysisEvidence(id){return api('/api/development/analysis/evidence?id='+encodeURIComponent(id));},
     analysisReport(id){return api('/api/development/analysis/report?id='+encodeURIComponent(id));},

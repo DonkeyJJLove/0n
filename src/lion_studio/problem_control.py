@@ -165,6 +165,10 @@ def prepare(service,body):
         control=_checked(service,body,{'id','expected_revision','control_token','correction','budget'})
         if not control['actions']['continue']:raise ConflictError('PROBLEM_CONTINUATION_NOT_CURRENTLY_ADMISSIBLE')
         prior=service._load(body['id']);old=deepcopy(prior['payload'])
+        goal_pin=old.get('context',{}).get('goal_input')
+        if goal_pin is None and len(old['goal']) == 6000:
+            raise ConflictError('PROBLEM_LEGACY_GOAL_COMPLETENESS_UNKNOWN: prepare a new task with the complete operator goal')
+        kernel.operator_goal(old['goal'],goal_pin)
         correction=body.get('correction','')
         if type(correction)is not str or len(correction)>4000 or '\0'in correction:
             raise ValueError('PROBLEM_CONTINUATION_CORRECTION')
@@ -201,6 +205,7 @@ def prepare(service,body):
             'publish_sources':old['publish_sources'],'predecessor_id':old['id'],
             'acceptance_policy':old.get('acceptance_policy','GOAL_OBLIGATIONS_V1'),
             'semantic_logic':(old['context'].get('semantic_process_logic')or{}).get('id','TIGER')}
+        if goal_pin is not None:request['goal_input']=deepcopy(goal_pin)
         for key in ('planning_review_policy','coordination_policy','work_dispatch_policy','default_worker_provider',
                     'perception_policy','version_control','delivery_mode','retention_policy'):
             if key in old:request[key]=deepcopy(old[key])

@@ -58,6 +58,8 @@ Przypisanie ról do modeli, powiązanie drona z workerem, odczyt stosu zadań, o
 
 1. Zaznacz artefakt na scenie. Wejdź w **Manual → Rozwój → Generacja**.
 2. W polu **Oczekiwany rezultat** opisz zmianę albo wynik, który można sprawdzić. Przykład dla projektu ćwiczeniowego: „Wskaż relacje wychodzące z zaznaczonego producenta i ich odbiorców”.
+
+   **Pełny cel UTF-8:** wklej tekst lub wybierz plik .md/.txt w polu importu. Studio pokazuje liczbę znaków Unicode, bajtów i SHA-256. Limit nowego, jawnie przypiętego celu: 65 536 znaków i 131 072 bajty UTF-8; przekroczenie blokuje przygotowanie zamiast obcinać tekst. Plik powyżej limitu nie zastępuje celu. „Przygotuj program” wiąże pełny cel i jego skrót; edycja po przygotowaniu blokuje uruchomienie starego programu. Historia poprzednich misji pozostaje niezmieniona; cel bez przypięcia o długości dokładnie 6000 znaków może być niekompletny i nie jest podstawą automatycznej kontynuacji. Przygotowanie nie dowodzi dostarczenia pełnego kontekstu konkretnemu modelowi; nadal obowiązują bramki pojemności i transportu.
 3. Wybierz koordynatora. **Koordynator LOCAL** określa wykonawcę pierwszego kroku. Późniejsze role zależą od zatwierdzonego programu i dostępnych połączeń.
 4. Wybierz **Przygotuj program** i przeczytaj zakres oraz przypięty obiekt. Polecenie **Uruchom w tle** rozpoczyna wykonanie.
 5. Otwórz historię w **Manual → Rozwój**. **Odczytaj wywołanie** odświeża obserwację konkretnego przebiegu. W dzienniku sprawdź osobno wykonawcę, odpowiedź, walidację, zmianę i odczyt efektu. **Eksportuj dziennik JSON** utrwala materiał do dalszej analizy.

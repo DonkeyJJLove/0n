@@ -8,6 +8,7 @@ is an explicit decision brief, never private chain-of-thought or a proof.
 """
 from copy import deepcopy
 import json
+from hashlib import sha256
 import math
 import re
 
@@ -25,6 +26,39 @@ BUDGET_BOUNDS = budget_bounds()
 def text(value, label, maximum=6000):
     if type(value) is not str or not value.strip() or len(value) > maximum or '\0' in value:
         raise ValueError('PROBLEM_TEXT: ' + label)
+    return value
+
+
+GOAL_INPUT_SCHEMA = 'lion.operator-goal-input/v1'
+GOAL_MAX_CHARACTERS = 65536
+GOAL_MAX_BYTES = 131072
+
+
+def goal_input(value):
+    """Describe exact retained UTF-8 bytes, not a provider projection."""
+    text(value, 'goal', GOAL_MAX_CHARACTERS)
+    try:
+        raw = value.encode('utf-8', errors='strict')
+    except UnicodeError:
+        raise ValueError('PROBLEM_GOAL_UTF8') from None
+    if len(raw) > GOAL_MAX_BYTES:
+        raise ValueError('PROBLEM_GOAL_BYTE_LIMIT')
+    return {'schema': GOAL_INPUT_SCHEMA, 'encoding': 'UTF-8',
+            'characters': len(value), 'bytes': len(raw),
+            'sha256': sha256(raw).hexdigest()}
+
+
+def operator_goal(value, pin=None):
+    """A long goal requires explicit exact input, never a silently clipped preview."""
+    if pin is None:
+        text(value, 'goal')
+        goal_input(value)
+    else:
+        expected = goal_input(value)
+        if (type(pin) is not dict or set(pin) != set(expected)
+                or type(pin.get('characters')) is not int
+                or type(pin.get('bytes')) is not int or pin != expected):
+            raise ValueError('PROBLEM_GOAL_INPUT_MISMATCH')
     return value
 
 
@@ -51,7 +85,7 @@ def budget(value=None):
 
 
 def create(identifier, goal, context, capabilities, *, limits=None, criteria=None):
-    text(identifier, 'id', 100); text(goal, 'goal')
+    text(identifier, 'id', 100); operator_goal(goal, context.get('goal_input'))
     criteria = strict_json(criteria or [])
     if type(criteria) is not list or len(criteria) > 32:
         raise ValueError('PROBLEM_CRITERIA')
