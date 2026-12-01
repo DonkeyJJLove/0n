@@ -72,8 +72,8 @@
     },
     {
       "path": "run_studio.py",
-      "bytes": 3550,
-      "sha256": "a3c29a493fa6e56bfac63702976646aa1c3901656da402628115f2ed03c51ec7",
+      "bytes": 3665,
+      "sha256": "ff9f60dadc8cb62a2b21b62853cb62bc2fc874c7a0da2f1eb1afc3923ec6f79d",
       "classes": [],
       "module_functions": [
         "same_studio",

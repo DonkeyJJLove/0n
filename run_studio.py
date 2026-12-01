@@ -1,4 +1,9 @@
-"""Run this file in PyCharm or: python run_studio.py"""
+"""0!n · Polyhedral Studio — local launcher.
+
+Run this file in PyCharm or: python run_studio.py
+
+Credits: 0!n · Polyhedral Studio (project attribution only).
+"""
 from contextlib import closing
 import errno
 from http.client import HTTPConnection, HTTPException
