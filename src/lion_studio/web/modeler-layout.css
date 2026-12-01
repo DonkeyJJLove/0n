@@ -200,3 +200,8 @@
 #simulation-assumptions{margin:8px 0}
 #simulation-assumptions label{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--lion-line);padding:5px 0}
 #simulation-assumptions button{margin:6px 0}
+
+/* The focused camera uses the whole canvas. Project labels and their
+   leader lines belong to the ordinary view, which is restored on exit. */
+#canvas-wrap.simulation-camera-follow :is(#scene-annotations,#scene-annotation-leaders,#abstract-compass,#scene-cad-panel,#scene-legend-navigation,.legend,.scene-title,#loading){display:none!important}
+#canvas-wrap.simulation-camera-follow #simulation-scene{top:8px;bottom:auto;left:12px;max-width:calc(100% - 24px);transform:none}

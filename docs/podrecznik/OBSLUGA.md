@@ -22,6 +22,8 @@ Aby prześledzić proces w pliku Python, zaznacz artefakt na scenie i wybierz **
 
 Zakładka **Symulacja** otwiera się automatycznie. Na scenie i w dzienniku odczytasz bieżący krok. Możesz zatrzymać odtwarzanie, przejść do następnego kroku, wskazać pozycję suwakiem lub otworzyć wiersz źródła. Zapis przebiegu zawiera kwalifikację modelu i SHA-256 źródła. W **Założeniach scenariusza** możesz wybrać wynik nierozstrzygniętego warunku i przeliczyć przebieg dla tej samej wersji pliku. Na przykład w `run_studio.py` wybór gałęzi w `launch` prowadzi do uruchomienia serwera w modelu albo do otwarcia strony istniejącej instancji. Przebiegi można odczytać z lokalnego zapisu. Rzeczywisty rozruch serwera oraz wynik sond sprawdzisz osobno w **Nadzorze Studio**.
 
+Podczas odtwarzania w widoku 3D opcja **Śledź relację** prowadzi kamerę od kroku do kroku. Strzałka wskazuje kierunek między podpisanymi końcami bieżącej relacji. W `run_demo.py` ostatni krok pokazuje wywołanie z modułu `run_demo.py` do `lion_polyhedral.demo.main`. Możesz zatrzymać odtwarzanie i wybrać wiersz dziennika, aby obejrzeć tę relację. Wyłącz **Śledź relację**, aby swobodnie poruszać kamerą.
+
 ![Zakładka Symulacja z wynikiem obliczeń demonstracyjnego grafu](obrazy/symulacja.png)
 
 ## Źródła, wersje i zapis

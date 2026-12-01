@@ -16,4 +16,6 @@ class RendererSceneTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(result.stdout)
         self.assertEqual(report["status"], "PASS")
-        self.assertEqual(len(report["checks"]), 8)
+        self.assertEqual(len(report["checks"]), 10)
+        self.assertIn("playback_camera_frames_model_relations_and_restores_operator_pose", report["checks"])
+        self.assertIn("file_scenario_steps_have_distinct_3d_camera_targets", report["checks"])

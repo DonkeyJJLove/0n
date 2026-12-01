@@ -135,7 +135,7 @@ export class CanvasScene {
     this.viewMode='model';this.isolatedRelationId=null;this.showGrid=true;this.showLabels=true;
     this.transformOptions={axis:'screen',snap:true,translationStep:1,rotationStep:15,scaleStep:.1};
     this.width=1; this.height=1; this.frame=null; this.disposed=false;
-    this.fitted=false; this.viewport=null;
+    this.fitted=false; this.viewport=null; this.roll=0; this.simulationCamera=null; this.simulationFollow=true;
     this.presentationProfile='SPATIAL';this.displayPositions=new Map();this.presentationInsets=null;this.annotationPresenter=null;
     this.events=[];
     canvas.style.touchAction='none'; canvas.style.userSelect='none';
@@ -161,13 +161,21 @@ export class CanvasScene {
   listen(target,type,fn,options) { target.addEventListener(type,fn,options); this.events.push([target,type,fn,options]); }
   basis() {
     const c=Math.cos(this.yaw),s=Math.sin(this.yaw),p=Math.sin(this.pitch),q=Math.cos(this.pitch);
-    return {right:[c,0,-s],up:[-s*p,q,-c*p],toward:[s*q,p,c*q]};
+    const right=[c,0,-s],up=[-s*p,q,-c*p],toward=[s*q,p,c*q];
+    if(!this.roll)return {right,up,toward};
+    const a=Math.cos(this.roll),b=Math.sin(this.roll);
+    return {right:add(mul(right,a),mul(up,b)),up:sub(mul(up,a),mul(right,b)),toward};
   }
   projectPoint(world) {
     const b=this.basis(),v=sub(world,this.target);
     return {x:(this.viewport?.cx??this.width/2)+dot(v,b.right)*this.scale,y:(this.viewport?.cy??this.height/2)-dot(v,b.up)*this.scale,z:dot(v,b.toward)};
   }
   updateViewport() {
+    if(this.simulationCamera?.follow){
+      const width=this.width,height=this.height,top=Math.min(60,height*.27),bottom=Math.min(82,height*.38);
+      this.viewport={left:0,right:0,top,bottom,width,height:Math.max(1,height-top-bottom),cx:width/2,cy:(height+top-bottom)/2};
+      return;
+    }
     if(this.callbacks.viewportProfile==='process'){
       const left=16,right=16,top=30,bottom=38,width=Math.max(20,this.width-left-right),height=Math.max(20,this.height-top-bottom);
       this.viewport={left,right,top,bottom,width,height,cx:left+width/2,cy:top+height/2,hudY:19};return;
@@ -205,6 +213,7 @@ export class CanvasScene {
   resize() {
     if(this.disposed)return;
     const rect=this.canvas.getBoundingClientRect();
+    const oldWidth=this.width,oldHeight=this.height;
     this.width=Math.max(1,rect.width || this.canvas.clientWidth || 640);
     this.height=Math.max(1,rect.height || this.canvas.clientHeight || 420);
     this.dpr=clamp(window.devicePixelRatio||1,1,3);
@@ -212,9 +221,30 @@ export class CanvasScene {
     if(this.canvas.width!==w)this.canvas.width=w;
     if(this.canvas.height!==h)this.canvas.height=h;
     this.updateViewport();
-    if(this.fitted)this.fit();else this.requestDraw();
+    if(this.simulationCamera?.follow){
+      if(this.width!==oldWidth||this.height!==oldHeight)this.simulationCamera.reframe(false);
+      this.requestDraw();
+    }else if(this.fitted)this.fit();else this.requestDraw();
+  }
+  followSimulationRelation(relation) {
+    if(!relation?.source?.key||!relation?.target?.key)return false;
+    this.simulationCamera??=new SimulationCamera(this);
+    this.simulationCamera.show(relation);
+    return true;
+  }
+  getSimulationFrame(){return this.simulationCamera?.frame()??null;}
+  setSimulationFollow(enabled){
+    this.simulationFollow=Boolean(enabled);
+    this.simulationCamera?.setFollow(this.simulationFollow);
+  }
+  releaseSimulationCamera({restore=true}={}) {
+    const active=this.simulationCamera;
+    if(!active)return;
+    this.simulationCamera=null;
+    active.close(restore);
   }
   setSimulationMarker(marker) {
+    if(!marker)this.releaseSimulationCamera();
     this.simulationMarker=marker;
     this.requestDraw();
   }
@@ -238,6 +268,7 @@ export class CanvasScene {
   }
   setData(project,scopeId=null,selection=null,filters={}) {
     const priorProjectId=this.project?.project_id;
+    if(priorProjectId!==project?.project_id||this.scopeId!==(scopeId??null))this.releaseSimulationCamera();
     this.project=project && typeof project==='object' ? project : {artifacts:[],relations:[]};
     if(priorProjectId!==this.project.project_id){this.viewMode='model';this.isolatedRelationId=null;}
     if(priorProjectId!==this.project.project_id||this.scopeId!==(scopeId??null))this.displayPositions=new Map();
@@ -325,10 +356,12 @@ export class CanvasScene {
   }
   viewOnlyNotice(){this.canvas.dispatchEvent(new CustomEvent('lion:sceneerror',{bubbles:true,detail:{message:'To układ diagramu. Geometrię artefaktu zmieniaj w perspektywie Przestrzeń.'}}));}
   setPresentationLayout(profile,positions=new Map(),{fit=true}={}){
+    if(this.simulationCamera&&this.presentationProfile!==profile)this.releaseSimulationCamera();
     if(!['SPATIAL','STRUCTURE','RELATIONS','BOARD'].includes(profile))throw Error('SCENE_REPRESENTATION_UNKNOWN');
     if(this.pointer)this.pointerCancel({pointerId:this.pointer.id});
     const mapped=new Map();for(const [id,p]of positions)if(this.nodes.has(id)&&validPosition(p))mapped.set(id,p.slice());
     this.presentationProfile=profile;this.displayPositions=mapped;this.preview=null;
+    if(this.simulationCamera?.follow){this.requestDraw();return;}
     if(profile!=='SPATIAL'){this.yaw=0;this.pitch=0;this.mode='pan';}
     if(fit)this.fit();else this.requestDraw();this.notifyView();
   }
@@ -337,6 +370,7 @@ export class CanvasScene {
   zoom(factor){if(Number.isFinite(factor)&&factor>0){this.scale=clamp(this.scale*factor,1e-7,600);this.fitted=false;this.requestDraw();}}
   pan(dx,dy){const b=this.basis();this.target=sub(this.target,add(mul(b.right,dx/this.scale),mul(b.up,-dy/this.scale)));this.fitted=false;this.requestDraw();}
   fit() {
+    if(this.simulationCamera?.follow){this.simulationCamera.reframe(false);this.requestDraw();return;}
     this.updateViewport();this.fitted=true;
     if(!this.nodes.size){this.target=[0,0,0];this.scale=42;this.requestDraw();return;}
     const bounds=[];
@@ -426,6 +460,7 @@ export class CanvasScene {
     ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,this.width,this.height);
     ctx.fillStyle=C.background;ctx.fillRect(0,0,this.width,this.height);
     this.hits=[];this.labelHits=[];
+    if(this.simulationCamera?.follow){this.gizmoHits=[];this.simulationCamera.draw();return;}
     if(this.showGrid&&this.presentationProfile==='SPATIAL')this.drawGrid();
     if(this.presentationProfile==='STRUCTURE')this.drawContainment();
     const primitives=[],labels=[],basis=this.basis();
@@ -483,6 +518,7 @@ export class CanvasScene {
     })];
     this.annotationPresenter?.({scene:this,labels:labels.filter(l=>l.type==='artifact'),reserved,showLabels:this.showLabels,width:this.width,height:this.height});
     this.drawHud();
+    this.simulationCamera?.draw();
   }
   drawContainment(){
     const ctx=this.ctx;ctx.save();ctx.strokeStyle=C.context;ctx.globalAlpha=.55;ctx.lineWidth=1;
@@ -667,7 +703,7 @@ export class CanvasScene {
   }
   pointerXY(event){const r=this.canvas.getBoundingClientRect();return {x:event.clientX-r.left,y:event.clientY-r.top};}
   pointerDown(event) {
-    if(event.button>1)return;
+    if(this.simulationCamera?.follow||event.button>1)return;
     if(this.pointer)return;
     event.preventDefault();this.canvas.focus({preventScroll:true});
     const p=this.pointerXY(event),hit=this.pick(p.x,p.y);
@@ -751,7 +787,7 @@ export class CanvasScene {
   }
   wheel(event) {
     event.preventDefault();
-    if(this.pointer)return;
+    if(this.simulationCamera?.follow||this.pointer)return;
     this.fitted=false;
     const p=this.pointerXY(event),basis=this.basis(),old=this.scale;
     const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?this.height:1);
@@ -760,6 +796,7 @@ export class CanvasScene {
     this.target=add(this.target,offset);this.requestDraw();
   }
   keyDown(event) {
+    if(this.simulationCamera?.follow)return;
     let handled=true;
     const node=['artifact','face'].includes(this.selection?.type)?this.nodes.get(this.selection.id):null;
     if(event.key==='Escape'&&this.pointer){this.pointerCancel({pointerId:this.pointer.id});}
@@ -785,9 +822,222 @@ export class CanvasScene {
     if(handled){if(event.key!=='Home'&&event.key!=='Escape'&&event.key!=='Enter')this.fitted=false;event.preventDefault();this.notifyView();this.requestDraw();}
   }
   dispose() {
+    this.releaseSimulationCamera();
     this.annotationPresenter=null;this.displayPositions.clear();
     this.disposed=true;if(this.frame!==null)cancelAnimationFrame(this.frame);this.frame=null;
     this.observer?.disconnect();for(const [target,type,fn,options] of this.events)target.removeEventListener(type,fn,options);
     this.events=[];this.pointer=null;this.preview=null;
   }
+}
+
+// A simulation reference has a position only for presentation. Actual artifact
+// endpoints always use their current scene geometry (including diagram layouts).
+function simulationOffset(key){
+  let h=2166136261;
+  for(const char of key)h=Math.imul(h^char.charCodeAt(0),16777619)>>>0;
+  const angle=(h%4093)/4093*Math.PI*2,radius=8+(h>>>16)%8;
+  return [Math.cos(angle)*radius,((h>>>8)%9-4)*.7,Math.sin(angle)*radius];
+}
+const cameraState=s=>({target:s.target.slice(),yaw:s.yaw,pitch:s.pitch,roll:s.roll,scale:s.scale,fitted:s.fitted});
+const angleDelta=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+const withoutMotion=()=>!window.matchMedia||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+class SimulationCamera {
+  constructor(scene){
+    this.scene=scene;this.saved=cameraState(scene);this.follow=scene.simulationFollow;
+    this.originalLabel=scene.canvas.getAttribute?.('aria-label');
+    this.pose=null;this.relation=null;this.signature=null;
+  }
+  syncMode(){
+    const s=this.scene;
+    s.canvas.parentElement?.classList?.toggle('simulation-camera-follow',this.follow);
+    s.canvas.setAttribute('data-simulation-camera',this.follow?'follow':'free');
+    s.updateViewport();
+  }
+  setFollow(enabled){
+    if(this.follow===enabled)return;
+    if(enabled)this.saved=cameraState(this.scene);
+    this.follow=enabled;this.pose=null;this.syncMode();
+    if(enabled)this.reframe(true);
+    else Object.assign(this.scene,this.saved,{target:this.saved.target.slice()});
+    this.scene.requestDraw();
+  }
+  close(restore){
+    const s=this.scene;
+    s.canvas.parentElement?.classList?.remove('simulation-camera-follow');
+    s.canvas.removeAttribute?.('data-simulation-camera');
+    if(this.originalLabel!=null)s.canvas.setAttribute('aria-label',this.originalLabel);
+    if(restore&&this.follow)Object.assign(s,this.saved,{target:this.saved.target.slice()});
+    s.updateViewport();s.requestDraw();
+  }
+  show(relation){
+    const s=this.scene;
+    const signature=JSON.stringify([relation.stepId,relation.source.key,relation.target.key,relation.anchorId,relation.relationId,relation.origin]);
+    const changed=this.signature!==signature,first=!this.relation;
+    this.signature=signature;this.relation=relation;
+    if(first){
+      if(s.pointer)s.pointerCancel({pointerId:s.pointer.id});
+      s.hover=null;this.syncMode();
+    }
+    if(changed){
+      this.start=performance.now();
+      s.canvas.setAttribute('aria-label',`Relacja symulacji. Od: ${relation.source.label}. Do: ${relation.target.label}. ${relation.target.detail||''}`);
+      if(this.follow)this.reframe(!first);
+    }
+    s.requestDraw();
+  }
+  geometry(){
+    const s=this.scene,r=this.relation;
+    const edge=r.relationId?s.relations.find(item=>item.id===r.relationId&&item.source?.artifact_id===r.source.artifactId&&item.target?.artifact_id===r.target.artifactId):null;
+    const anchor=s.nodes.get(r.anchorId),base=anchor?s.nodePosition(anchor):[0,0,0];
+    const endpoint=end=>{
+      const node=s.nodes.get(end.artifactId);
+      const world=node?s.nodePosition(node).slice():add(base,simulationOffset(end.key));
+      return {...end,world,bound:Boolean(node)};
+    };
+    return {source:endpoint(r.source),target:endpoint(r.target),edge};
+  }
+  reframe(animate){
+    const s=this.scene,{source,target,edge}=this.geometry(),delta=sub(target.world,source.world);
+    const start=cameraState(s),d=length(delta);
+    // Keep source on the left, even for an almost vertical world-space pair.
+    const yaw=d?Math.atan2(-delta[2],delta[0])+.28:-.58,pitch=.38;
+    const right=[Math.cos(yaw),0,-Math.sin(yaw)],up=[-Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),-Math.cos(yaw)*Math.sin(pitch)];
+    const horizontal=dot(delta,right),vertical=dot(delta,up),span=Math.hypot(horizontal,vertical);
+    const v=s.viewport,tilt=Math.min(.13,v.height/Math.max(1,v.width)*.25);
+    const roll=span?Math.atan2(vertical,horizontal)-tilt:0;
+    let center=mean([source.world,target.world]),fitWidth=span||8;
+    if(edge&&source.artifactId===target.artifactId){
+      const size=s.nodes.get(source.artifactId).size;
+      fitWidth=size*8;
+    }
+    const scale=Math.min(v.width*.54/fitWidth,Math.max(1,v.height)*.72/Math.max(fitWidth*tilt,span?0:fitWidth*.7));
+    const dest={target:center,yaw,pitch,roll,scale,fitted:false};
+    if(animate&&!withoutMotion()){
+      this.pose={start,dest,since:performance.now()};
+      s.fitted=false;
+    }else{this.pose=null;Object.assign(s,dest);}
+  }
+  advance(now){
+    if(!this.pose)return;
+    const s=this.scene,{start,dest,since}=this.pose;
+    const t=withoutMotion()?1:clamp((now-since)/310,0,1);
+    if(t===1){Object.assign(s,dest);this.pose=null;return;}
+    const eased=t*t*(3-2*t);
+    s.target=add(start.target,mul(sub(dest.target,start.target),eased));
+    for(const axis of ['yaw','pitch','roll'])s[axis]=start[axis]+angleDelta(start[axis],dest[axis])*eased;
+    s.scale=start.scale*Math.exp(Math.log(dest.scale/start.scale)*eased);
+  }
+  frame(){
+    const s=this.scene,r=this.relation;
+    const {source,target,edge}=this.geometry();
+    const project=end=>{
+      const point=s.projectPoint(end.world);
+      return {...end,...point,projected:point.x>=0&&point.x<=s.width&&point.y>=0&&point.y<=s.height};
+    };
+    const a=project(source),b=project(target);
+    let curve;
+    if(a.key===b.key||length(sub(source.world,target.world))<1e-8){
+      if(edge&&!this.follow)curve=s.relationCurve(edge,0,1);
+      else{
+        const radius=Math.min(48,s.width*.12,s.height*.17);
+        curve=Array.from({length:29},(_,i)=>{const u=(i/28*1.7+.15)*Math.PI;return {x:a.x+Math.sin(u)*radius,y:a.y-Math.sin(u/2)*radius*1.6};});
+      }
+    }else if(edge){
+      const pairs=s.relations.filter(e=>(e.source.artifact_id===source.artifactId&&e.target.artifact_id===target.artifactId)||(e.target.artifact_id===source.artifactId&&e.source.artifact_id===target.artifactId));
+      curve=s.relationCurve(edge,pairs.indexOf(edge),pairs.length);
+      if(this.follow)curve=this.glyphCurve(curve,a,b);
+    }else{
+      const dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy)||1;
+      const bend=Math.min(28,dist*.13);
+      curve=Array.from({length:29},(_,i)=>{const t=i/28,h=Math.sin(t*Math.PI)*bend;return {x:a.x+t*dx+h*dy/dist,y:a.y+t*dy-h*dx/dist};});
+    }
+    const i=Math.round((curve.length-1)*.68),p=curve[i],prev=curve[i-1];
+    const n=Math.hypot(p.x-prev.x,p.y-prev.y)||1,arrow={x:p.x,y:p.y,dx:(p.x-prev.x)/n,dy:(p.y-prev.y)/n};
+    return {source:a,target:b,arrow,curve,follow:this.follow,origin:r.origin,kind:r.kind,stepId:r.stepId,relationId:edge?.id??null,
+      viewport:{x:0,y:0,width:s.width,height:s.height},direction:'source-to-target'};
+  }
+  glyphRadius(){return clamp(this.scene.width*.031,9,24);}
+  glyphCurve(raw,a,b){
+    // Project the original contract ports onto the smaller displayed solids.
+    // Leaving ports at their full world radius reverses short, overlapping edges.
+    const s=this.scene,first=raw[0],last=raw[raw.length-1];
+    const port=(center,p)=>{
+      const scale=this.glyphRadius()/(2.25*s.nodeSize(s.nodes.get(center.artifactId))*s.scale);
+      return {x:center.x+(p.x-center.x)*scale,y:center.y+(p.y-center.y)*scale};
+    };
+    const start=port(a,first),end=port(b,last),dx=end.x-start.x,dy=end.y-start.y,d=Math.hypot(dx,dy)||1;
+    const nx=-dy/d,ny=dx/d,limit=Math.min(40,d*.20);
+    return raw.map((p,i)=>{
+      const t=i/(raw.length-1),rx=p.x-first.x-(last.x-first.x)*t,ry=p.y-first.y-(last.y-first.y)*t;
+      const bend=clamp(rx*nx+ry*ny,-limit,limit);
+      return {x:start.x+dx*t+nx*bend,y:start.y+dy*t+ny*bend};
+    });
+  }
+  draw(){
+    const s=this.scene,ctx=s.ctx,now=performance.now();
+    this.advance(now);
+    const {source,target,arrow,curve}=this.frame();
+    ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+    ctx.strokeStyle=C.selected;ctx.lineWidth=2.3;ctx.beginPath();
+    for(const [i,p] of curve.entries())if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);
+    ctx.stroke();
+    ctx.fillStyle=C.selected;ctx.beginPath();ctx.moveTo(arrow.x,arrow.y);
+    for(const sign of [-1,1])ctx.lineTo(arrow.x-arrow.dx*12-sign*arrow.dy*5,arrow.y-arrow.dy*12+sign*arrow.dx*5);
+    ctx.closePath();ctx.fill();
+    const moving=this.relation.playing&&!withoutMotion();
+    if(moving){
+      const f=((now-this.start)%920)/920*(curve.length-1),i=Math.floor(f),p=curve[i],q=curve[Math.min(i+1,curve.length-1)],t=f-i;
+      ctx.fillStyle=C.text;ctx.beginPath();ctx.arc(p.x+(q.x-p.x)*t,p.y+(q.y-p.y)*t,3,0,2*Math.PI);ctx.fill();
+    }
+    const same=length(sub(source.world,target.world))<1e-8;
+    this.drawEndpoint(source,false,same);
+    if(!same)this.drawEndpoint(target,true,false);
+    ctx.restore();
+    if(this.pose||moving)s.requestDraw();
+  }
+  drawEndpoint(end,destination,same){
+    if(!end.projected)return;
+    const s=this.scene,ctx=s.ctx,color=destination?'#f4b77a':'#63d8d1',basis=s.basis();
+    const radius=this.glyphRadius(),factor=radius/(2.25*s.scale);
+    // Glyph size is screen-stable at any zoom. Its projected facets use the
+    // same camera, lighting and world anchor as the relationship.
+    const points=GEOMETRY.vertices.map(v=>s.projectPoint(add(end.world,mul(v,factor))));
+    for(const face of GEOMETRY.faces){
+      const light=dot(normalized(face.normal),basis.toward);
+      if(light<=0)continue;
+      ctx.beginPath();face.vertices.forEach((v,i)=>{const p=points[v];if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});
+      ctx.closePath();ctx.fillStyle=shade(color,.40+.54*light);ctx.fill();ctx.strokeStyle=shade(color,.96);ctx.lineWidth=.85;ctx.stroke();
+    }
+    const compact=s.width<500,w=clamp(s.width*.43,50,310),x=clamp(end.x,w/2+3,s.width-w/2-3);
+    const y=end.y+radius+7,fs=compact?12:15,lineH=fs+3;
+    ctx.textAlign='center';ctx.textBaseline='top';
+    ctx.font='600 10px system-ui';ctx.fillStyle=color;
+    ctx.fillText(same?'ŹRÓDŁO I CEL':destination?'CEL':'ŹRÓDŁO',x,y);
+    ctx.font=`600 ${fs}px system-ui`;
+    const lines=simulationLabelLines(ctx,end.label||end.key,w);
+    ctx.fillStyle=C.text;
+    lines.forEach((line,i)=>ctx.fillText(line,x,y+14+i*lineH));
+    ctx.font='11px system-ui';ctx.fillStyle=C.muted;
+    const detail=end.artifactId&&!end.bound?'Poza bieżącym widokiem':end.detail;
+    if(detail)simulationLabelLines(ctx,detail,w).slice(0,2).forEach((line,i)=>ctx.fillText(line,x,y+15+lines.length*lineH+i*13));
+  }
+}
+
+// Prefer breaks after qualification separators. A single long identifier still
+// wraps on a phone; keep its full spelling in the accessible scene description.
+function simulationLabelLines(ctx,text,width){
+  const chunks=String(text).match(/[^.\s/:_-]+[.\s/:_-]*|[.\s/:_-]+/g)||[];
+  const lines=[];let current='';
+  for(const chunk of chunks){
+    if(current&&ctx.measureText(current+chunk).width>width){lines.push(current.trim());current='';}
+    for(const c of chunk){
+      if(current&&ctx.measureText(current+c).width>width){lines.push(current.trim());current='';}
+      current+=c;
+    }
+    if(lines.length>=3)break;
+  }
+  if(current.trim())lines.push(current.trim());
+  if(lines.length>3)return [...lines.slice(0,2),lines[2].slice(0,-1)+'…'];
+  return lines;
 }

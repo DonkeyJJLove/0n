@@ -27,38 +27,73 @@ const sourceReasons={
 
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
 const compact=value=>typeof value==='string'?value:JSON.stringify(value);
-function timeline(result,project){
- const names=new Map(project.artifacts.map(a=>[a.id,a.name]));
+function timeline(result,project,historical){
+ const artifacts=new Map(project.artifacts.map(a=>[a.id,a]));
  const edges=new Map(project.relations.map(r=>[r.id,r]));
- const name=id=>names.get(id)||id;
- const source=result.source_process,scenario=source?.scenario;
+ const source=result.source_process,scenario=source?.scenario,steps=scenario?.steps||[];
  const decisions=new Map((scenario?.decisions||[]).map(d=>[d.id,d]));
- // Source interiors already contain call-site nodes with exact file provenance.
- // Only bind a step to one when its line has a unique matching call site.
- const sites=new Map();
- if(scenario)for(const artifact of project.artifacts){
-  const meta=artifact.metadata||{},call=meta.call_expression,ref=meta.source_workspace;
-  if(artifact.kind!=='call_site'||!call||ref?.path!==source.path||ref.sha256!==source.sha256)continue;
-  const key=call.line+':'+call.target;
-  sites.set(key,sites.has(key)?null:artifact);
+ const byId=new Map(steps.map(s=>[s.id,s])),calleeScopes=new Map();
+ for(const s of steps)if(s.parent_id&&byId.get(s.parent_id)?.kind==='CALL'){
+  calleeScopes.set(s.parent_id,s.scope);
  }
- const items=(scenario?.steps||[]).map(s=>{
-  const scope=s.scope||source.path, target=s.label||s.kind, condition=(s.conditions||[]).join(' · ');
-  const site=sites.get(s.line+':'+s.label);
+ // A saved run is an independent graph. Only a fresh run can anchor a frame
+ // to scene geometry, and only when its path and content hash both match.
+ const declarations=new Map(),moduleArtifacts=[];
+ if(!historical&&source)for(const a of project.artifacts){
+  const m=a.metadata||{},ref=m.source_workspace||m.source_binding||m.self_source;
+  if(ref?.path!==source.path||ref.sha256!==source.sha256)continue;
+  if(a.kind==='file'||a.id===source.artifact_id&&a.kind==='context_boundary')moduleArtifacts.push(a.id);
+  if(['function','method'].includes(a.kind)){
+   const qualified=m.qualified_name||m.self_source?.qualified_name;
+   if(qualified)declarations.set(qualified,declarations.has(qualified)?null:a.id);
+  }
+ }
+ const moduleId=moduleArtifacts.includes(source?.artifact_id)?source.artifact_id:
+  moduleArtifacts.length===1?moduleArtifacts[0]:undefined;
+ const frame=(scope,site)=>{
+  const module=scope==='<moduł>';
+  return {key:'frame:'+(site||'entry'),label:module?source.path:(scope||source.path),
+   detail:module?'moduł źródłowy':'zakres funkcji',artifactId:module?moduleId:declarations.get(scope)||undefined};
+ };
+ const items=steps.map(s=>{
+  const scope=s.scope||'<moduł>',condition=(s.conditions||[]).join(' · ');
   const d=decisions.get(s.decision_id)||decisions.get(s.id);
   const choice=d?(d.value?'tak':'nie')+' ('+(d.origin==='OPERATOR'?'wybór operatora':'założenie modelu')+')':null;
-  const outcome=s.kind==='CALL'?(s.modeled_local?'Wywołanie lokalne w modelu':'Wywołanie zewnętrzne · wynik nieznany'):
-   s.kind==='DECISION'?(choice||'Decyzja wyprowadzona z modelu'):(stepKinds[s.kind]||s.kind);
-  return {title:target,origin:scope,target:s.target_ref||target,line:s.line,
-   notes:[s.target_ref&&s.target_ref!==target?s.target_ref:null,condition].filter(Boolean).join(' · '),
-   outcome,artifactId:site?.id||s.artifact_id||source.artifact_id,sourceId:site?.parent_id,
-   relationId:s.relation_id||null};
+  const from=frame(scope,s.parent_id),caller=byId.get(s.parent_id);
+  let to,outcome=stepKinds[s.kind]||s.kind;
+  if(s.kind==='CALL'){
+   if(s.modeled_local){
+    to=frame(calleeScopes.get(s.id)||s.target_ref||s.label,s.id);
+    outcome='Wywołanie lokalne w modelu';
+   }else{
+    const identified=s.target_ref&&s.target_ref!==s.label;
+    const target=s.target_ref||s.label;
+    to={key:identified?'reference:'+target:'site:'+s.id,label:target,
+     detail:identified?'referencja poza modelem tego pliku':target==='wywołanie dynamiczne'?'cel nierozstrzygnięty':'wyrażenie w kodzie · cel wykonania niepotwierdzony'};
+    outcome=to.detail+' · wynik nieznany';
+   }
+  }else if(s.kind==='RETURN'&&caller?.kind==='CALL'){
+   to=frame(caller.scope,caller.parent_id);
+  }else{
+   to={key:'step:'+s.id,label:s.label||outcome,detail:s.kind==='DECISION'?
+    (choice||'wynik wyprowadzony z modelu'):'zdarzenie scenariusza'};
+   if(s.kind==='DECISION')outcome=choice||'Decyzja wyprowadzona z modelu';
+  }
+  const relation={source:from,target:to,kind:s.kind,origin:'SCENARIO',stepId:s.id,line:s.line,
+   anchorId:moduleId};
+  return {title:s.label||s.kind,origin:from.label,target:to.label,line:s.line,relation,
+   notes:[s.target_ref&&s.target_ref!==s.label?s.target_ref:null,condition].filter(Boolean).join(' · '),outcome};
  });
  for(const s of result.trace||[]){
-  const edge=edges.get(s.relation_id), from=s.source_artifact||edge?.source?.artifact_id, to=s.target_artifact||s.artifact_id||edge?.target?.artifact_id;
-  items.push({title:[name(from),name(to)].filter(Boolean).join(' → ')||s.relation_id||s.artifact_id||'Propagacja',
-   origin:name(from),target:name(to),artifactId:to,sourceId:from,relationId:s.relation_id,step:s.step,
-   outcome:label(s.status),notes:[s.reason,s.gate_reason,s.target_parameter||s.parameter,Object.hasOwn(s,'value')?compact(s.value):null].filter(v=>v!=null&&v!=='').join(' · ')});
+  const edge=edges.get(s.relation_id),fromId=s.source_artifact||edge?.source?.artifact_id;
+  const toId=s.target_artifact||s.artifact_id||edge?.target?.artifact_id;
+  const endpoint=id=>({key:'artifact:'+id,label:artifacts.get(id)?.name||id,detail:'artefakt projektu',artifactId:id});
+  const from=fromId?endpoint(fromId):null,to=toId?endpoint(toId):null;
+  const relation=edge&&from&&to?{source:from,target:to,kind:edge.kind?.toUpperCase()||'DATAFLOW',
+   relationId:edge.id,origin:'PROJECT',stepId:'trace:'+items.length}:null;
+  items.push({title:[from?.label,to?.label].filter(Boolean).join(' → ')||s.relation_id||s.artifact_id||'Propagacja',
+   origin:from?.label,target:to?.label,relation,step:s.step,outcome:label(s.status),
+   notes:[s.reason,s.gate_reason,s.target_parameter||s.parameter,Object.hasOwn(s,'value')?compact(s.value):null].filter(v=>v!=null&&v!=='').join(' · ')});
  }
  return items;
 }
@@ -68,24 +103,42 @@ export function mountSimulationPlayback({canvasHost,scene,openSource,rerunScenar
  host.setAttribute('aria-label','Przebieg symulacji na scenie');canvasHost.append(host);
  const motion=window.matchMedia('(prefers-reduced-motion: reduce)'),pageSize=12;
  let result=null,items=[],index=-1,timer,lineButton=null,phase='empty',root=null,pager=null,log=null,heading=null,details=null;
- let page=-1,seek=null,play=null,pause=null,next=null,previous=null,replay=null,showOnScene=true;
+ let page=-1,seek=null,play=null,pause=null,next=null,previous=null,replay=null,follow=true;
+ let lastFrame=-1,lastPlaying=null,lastScene=null,historyMode=false;
  const stop=()=>{clearTimeout(timer);timer=undefined;};
- function hideScene(){host.hidden=true;host.replaceChildren();scene()?.setSimulationMarker?.(null);}
+ function hideScene(){
+  host.hidden=true;host.replaceChildren();
+  lastScene?.releaseSimulationCamera?.({restore:true});lastFrame=-1;lastPlaying=null;lastScene=null;
+ }
  function pauseTiming(){stop();if(phase==='playing')phase='paused';}
  function reset(){
   pauseTiming();result=null;items=[];index=-1;phase='empty';root=null;hideScene();
  }
  function leave(){pauseTiming();root=null;hideScene();}
  function showScene(){
-  const item=items[index];if(!item||!showOnScene){hideScene();return;}
-  const arrow=node('span','→','sim-path-arrow');arrow.setAttribute('aria-hidden','true');
-  const line=node('div',null,'sim-path');
-  line.append(node('span',item.origin||'Model'),arrow,node('strong',item.target||item.title));
-  const tag=result.source_process?.scenario?.steps?.length>index?'Scenariusz źródła':'Propagacja';
-  host.replaceChildren(node('small',tag+' · '+(index+1)+'/'+items.length),line);
-  // Restart the cue on each actual frame, including a manual step.
-  host.dataset.index=String(index);host.dataset.playing=String(phase==='playing');host.hidden=false;
-  scene()?.setSimulationMarker?.({artifactId:item.artifactId,sourceId:item.sourceId,relationId:item.relationId});
+  const item=items[index];if(!item){hideScene();return;}
+  const currentScene=scene(),playing=phase==='playing',changed=lastFrame!==index||currentScene!==lastScene;
+  if(!changed&&lastPlaying===playing)return;
+  if(currentScene!==lastScene){
+   lastScene?.releaseSimulationCamera?.({restore:true});
+   lastScene=currentScene;currentScene?.setSimulationFollow?.(follow);
+  }
+  if(changed){
+   const line=node('div',null,'sim-path');
+   if(item.origin&&item.target){
+    const arrow=node('span','→','sim-path-arrow');arrow.setAttribute('aria-hidden','true');
+    line.append(node('span',item.origin),arrow,node('strong',item.target));
+   }else line.append(node('strong',item.target||item.origin||item.title));
+   const tag=item.relation?.origin==='SCENARIO'?'Scenariusz źródła':'Propagacja';
+   host.replaceChildren(node('small',tag+' · '+(index+1)+'/'+items.length),line);
+   host.dataset.index=String(index);host.dataset.origin=item.relation?.origin||'';
+   host.dataset.relationKind=item.relation?.kind||'';
+   host.dataset.fromKey=item.relation?.source.key||'';host.dataset.toKey=item.relation?.target.key||'';
+  }
+  host.dataset.playing=String(playing);host.hidden=false;
+  if(item.relation)currentScene?.followSimulationRelation?.({...item.relation,playing});
+  else currentScene?.releaseSimulationCamera?.({restore:true});
+  lastFrame=index;lastPlaying=playing;
  }
  function button(action,text,callback){
   const b=node('button',text);b.type='button';b.dataset.action='simulation-'+action;b.addEventListener('click',callback);return b;
@@ -140,8 +193,13 @@ export function mountSimulationPlayback({canvasHost,scene,openSource,rerunScenar
  }
  function start(){if(!items.length)return;phase='playing';paint();tick();}
  function fill(container,data,project,{auto=false,historical=false}={}){
-  if(data!==result){reset();result=data;items=timeline(data,project);index=items.length?0:-1;phase=items.length?'paused':'empty';}
-  lineButton=null;showOnScene=!historical;
+  if(data!==result||historical!==historyMode){
+   reset();result=data;historyMode=historical;items=timeline(data,project,historical);
+   index=items.length?0:-1;phase=items.length?'paused':'empty';
+  }else if(root?.parentNode===container){
+   paint();if(auto&&items.length&&!motion.matches)start();return;
+  }
+  lineButton=null;
   const section=node('section');root=section;root.id='simulation-playback';root.dataset.state=phase;
   const source=data.source_process,scenario=source?.scenario;
   const head=node('header',null,'simulation-head'),summary=node('div');
@@ -166,6 +224,13 @@ export function mountSimulationPlayback({canvasHost,scene,openSource,rerunScenar
    seek=node('input');seek.type='range';seek.min='1';seek.max=String(items.length);seek.step='1';
    seek.setAttribute('aria-label','Pozycja w dzienniku symulacji');seek.addEventListener('input',()=>select(Number(seek.value)-1));
    controls.append(previous,play,pause,next,replay,seek);
+   if(items.some(item=>item.relation)){
+    const toggle=button('follow','Śledź relację',()=>{
+     follow=!follow;toggle.setAttribute('aria-pressed',String(follow));
+     scene()?.setSimulationFollow?.(follow);
+    });
+    toggle.setAttribute('aria-pressed',String(follow));controls.append(toggle);
+   }
    if(source?.path&&source.sha256){
     const show=button('line','Otwórz wiersz źródła',()=>{const line=items[index]?.line;
      if(!line)return;pauseTiming();paint();void openSource(source.path,source.sha256,line);});

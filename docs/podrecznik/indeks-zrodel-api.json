@@ -29,7 +29,7 @@
     {
       "path": "pyproject.toml",
       "bytes": 1334,
-      "sha256": "fc9d7aea4e43e7a8e755b0aa0b299450c512ca74a3c62107aa9f642bd849c41e"
+      "sha256": "4ebbf5c29db36ec34fd15eaa38b8bbe5e876ed58002f275833c1556db00f6f34"
     },
     {
       "path": "r24_conversations.py",
@@ -3257,8 +3257,8 @@
     },
     {
       "path": "src/lion_studio/web/app.js",
-      "bytes": 124628,
-      "sha256": "710a3790bd46a9407a79ae0274866374b74e945558b88799c774993ede1fe1a9"
+      "bytes": 125183,
+      "sha256": "7481987bea78a18b754519e309b3fe3f6d5a430f9124b7b28ac20f9d6cf45506"
     },
     {
       "path": "src/lion_studio/web/artifact-analysis.css",
@@ -3387,8 +3387,8 @@
     },
     {
       "path": "src/lion_studio/web/modeler-layout.css",
-      "bytes": 18428,
-      "sha256": "badba20cb8485be4c32b18bc0c4dd2fdf5827ffae8871bfc622cf6b7a23804b3"
+      "bytes": 18906,
+      "sha256": "1bee2e62b6c3b362bf63ba015694e37e296a605e34bbabae68a8ff70a163ecc6"
     },
     {
       "path": "src/lion_studio/web/modeler-layout.js",
@@ -3432,8 +3432,8 @@
     },
     {
       "path": "src/lion_studio/web/renderer.js",
-      "bytes": 57293,
-      "sha256": "37f3b269b10599ac50f5131e956a692c53b2b32a5ac5e1a43917383c85a2e46c"
+      "bytes": 70515,
+      "sha256": "dfb993876d831c732b200707933aafc5faf72216de060eabce13c0b52ee41b39"
     },
     {
       "path": "src/lion_studio/web/saas-indicator.js",
@@ -3482,8 +3482,8 @@
     },
     {
       "path": "src/lion_studio/web/simulation-playback.js",
-      "bytes": 15403,
-      "sha256": "f2ab8663516c85606365b545b34d6b44906dd9acc02f6f5bd58b6e4f05b38ccf"
+      "bytes": 18457,
+      "sha256": "b4c4ea9937e915fc4a35d20920091d637a4624dd185f188568452f15ecac956d"
     },
     {
       "path": "src/lion_studio/web/source-editor.css",

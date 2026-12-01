@@ -50,7 +50,7 @@ function editArtifact(id,reason,fn,semantic=true){if(navigationContext(artifact(
 function initProject(project,events=[],imported=false){invalidateNavigation();state.sceneTrail=[];state.project=copy(project);state.saved=copy(project);state.events=events;state.localEvents=[];state.dirty=imported&&!pinnedFunctionalView();state.imported=imported&&!pinnedFunctionalView();state.undo=[];state.redo=[];state.issues=[];resetAnalyses();state.scope=artifact(project.metadata?.initial_scope)?project.metadata.initial_scope:null;state.selection=artifact(project.metadata?.initial_selection)?{type:'artifact',id:project.metadata.initial_selection}:null;state.expanded=new Set([state.scope,...state.project.artifacts.filter(a=>!a.parent_id||a.metadata?.navigation_role==='ancestor').map(a=>a.id)]);state.tab='object';state.filters={query:'',kind:'',evidence:''};state.relationModeChoice=null;$('#search').value='';if(!imported)liveSource?.bind(project.project_id,project);else liveSource?.onViewChanged();render();scene.fit();}
 function selectItem(sel,open=false){invalidateNavigation();state.selection=sel;if(sel?.type==='face'){state.face=sel.face;state.tab='faces';}else if(sel?.type==='relation')state.tab='relation';else if(state.tab==='relation')state.tab='object';if(open)window.LionModelerLayout?.showPanel('inspector');render();}
 function clearObjectFilters(){state.filters={...state.filters,query:'',kind:'',evidence:''};$('#search').value='';}
-function enterLocal(id){if(id!==null&&!artifact(id))return;clearObjectFilters();state.scope=id;state.expanded.add(id);state.selection=id?{type:'artifact',id}:null;state.tab='object';window.LionModelerLayout?.dismissDrawer('sidebar');render();scene.fit();}
+function enterLocal(id){if(id!==null&&!artifact(id))return;if(state.scope!==id)clearSimulation();clearObjectFilters();state.scope=id;state.expanded.add(id);state.selection=id?{type:'artifact',id}:null;state.tab='object';window.LionModelerLayout?.dismissDrawer('sidebar');render();scene.fit();}
 async function navigateArchitecture(nodeId,{mode=navigation()?.mode||architectureView()?.mode||'design',offset=0,limit=navigation()?.limit||36,contextLimit=navigation()?.context_limit||12}={}){
  const view=architectureView();if(!view)return enterLocal(nodeId);
  const requestEpoch=invalidateNavigation(),expectedProject=state.project;
@@ -178,7 +178,7 @@ function gateText(g,depth=0){if(!g)return 'TRUE · brak dodatkowego warunku';if(
 const simPlayer=mountSimulationPlayback({canvasHost:$('#canvas-wrap'),scene:()=>scene,
  openSource:(path,sha,line)=>window.LionSourceExplorer?.open(path,{expected_sha256:sha,line}),
  rerunScenario:(choices,sha)=>runSimulation({choices,sha}).catch(error=>toast(error.message,true))});
-let simulationVersion=0, simulationMessage='', simulationPhase='', autoPlay=false, historicalRun=false;
+let simulationVersion=0, consoleChoiceVersion=0, simulationMessage='', simulationPhase='', autoPlay=false, historicalRun=false;
 function simulationTarget(explicitFile=false){
  const file=window.LionSourceExplorer?.simulationFile?.(explicitFile);
  const selected=selectedArtifact()||artifact(state.scope);
@@ -222,7 +222,7 @@ async function runSimulation(args={}){
  else if(target.selected)request.selected_artifact_id=target.selected.id;
  const subject=target.file?.path||target.selected?.name||project.name;
  clearSimulation();
- const version=simulationVersion;
+ const version=simulationVersion, consoleVersion=consoleChoiceVersion;
  simulationPhase='pending';simulationMessage='Obliczanie symulacji · '+subject;
  localEvent(simulationMessage);revealSimulation();
  return busy(async()=>{
@@ -237,7 +237,7 @@ async function runSimulation(args={}){
    const process=result.source_process;
    localEvent('Symulacja · '+subject+' · '+count+' wpisów · '+(process?.scenario?.status||process?.status||result.status),
     process?.run_id?{run:process.run_id,artifact:process.artifact_id}:null);
-   simulationPhase='';simulationMessage='';autoPlay=true;renderConsole();return true;
+   simulationPhase='';simulationMessage='';autoPlay=state.console==='simulation'&&consoleVersion===consoleChoiceVersion;renderConsole();return true;
   }catch(error){
    if(version!==simulationVersion)return false;
    simulationPhase='error';simulationMessage='Błąd symulacji · '+subject+' · '+error.message;
@@ -249,10 +249,10 @@ async function openSavedSimulation(record={}){
  const target=simulationTarget(),id=record.run||savedSimulation(target),project=state.project;
  const identity=record.run?record.artifact:(target.file?'file:'+target.file.path:target.selected?.id);
  if(!id)return;
- const version=++simulationVersion;
+ const version=++simulationVersion, consoleVersion=consoleChoiceVersion;
  try{
   const process=await api('/api/evolution/run?'+new URLSearchParams({run_id:id}));
-  if(version!==simulationVersion||state.project!==project||(!record.run&&simulationTarget().key!==target.key))return;
+  if(version!==simulationVersion||consoleVersion!==consoleChoiceVersion||state.project!==project||(!record.run&&simulationTarget().key!==target.key))return;
   if(process.project_id!==project.project_id||process.qualification!=='STATIC_SOURCE'||
     process.artifact_id!==identity)throw Error('Zapisany przebieg dotyczy innego celu.');
   clearSimulation();historicalRun=true;state.simulation={source_process:{...process,run_id:id}};revealSimulation();
@@ -269,10 +269,13 @@ function renderSimulationConsole(el){
   section.append(msg);el.replaceChildren(section);
  }
  const target=simulationTarget(),saved=savedSimulation(target);
+ const previous=el.querySelector('[data-action="simulation-history"]');
  if(saved&&saved!==state.simulation?.source_process?.run_id&&!simulationPhase){
-  const read=document.createElement('button');read.type='button';read.dataset.action='simulation-history';
-  read.textContent='Otwórz ostatni zapisany przebieg';el.append(read);
- }
+  if(!previous){
+   const read=document.createElement('button');read.type='button';read.dataset.action='simulation-history';
+   read.textContent='Otwórz ostatni zapisany przebieg';el.append(read);
+  }
+ }else previous?.remove();
 }
 
 function renderConsole(){const el=$('#console-content');el.dataset.lionActiveTab=state.console;if(state.console!=='simulation')simPlayer.leave();$('#studio').classList.toggle('simulation-open',state.console==='simulation');$('#studio').classList.toggle('time-analysis',state.console==='schedule');scene?.resize?.();$('#event-count').textContent=state.events.length+state.localEvents.length;$('#issue-count').textContent=state.issues.length||'0';$$('[data-console]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.console===state.console)));if(state.console==='validation'){el.innerHTML=state.issues.length?state.issues.map(i=>`<div class="issue ${i.severity}"><span class="issue-code">${esc(i.severity.toUpperCase())} · ${esc(i.code)}</span> ${esc(i.message)}<code>${esc(i.path)}</code></div>`).join(''):'<p class="muted">Uruchom „Sprawdź model”, aby zbadać identyfikatory, relacje, typy, granice i bramki.</p>';return;}if(state.console==='schedule'){el.innerHTML=scheduleConsole();return;}if(state.console==='simulation'){renderSimulationConsole(el);return;}
@@ -306,6 +309,7 @@ function projectLoadState(phase,error=''){
 async function readProject(id){
  const version=++projectLoadVersion, requestEpoch=invalidateNavigation();
  retryProject=id;
+ if(state.project)clearSimulation();
  projectLoadState('loading');
  try{
   const result=await api(id===null?'/api/state':'/api/project?id='+encodeURIComponent(id));
@@ -402,7 +406,7 @@ document.addEventListener('submit',e=>{
  }catch(err){toast(err.message,true);}
 });
 $('#modal-form').addEventListener('submit',async e=>{e.preventDefault();if(!modalSubmit)return;$('#modal-error').textContent='';$('#modal-submit').disabled=true;try{await modalSubmit(dataToObject(e.currentTarget));$('#modal').close();}catch(err){$('#modal-error').textContent=err.message;if(err.issues){state.issues=err.issues;state.console='validation';renderConsole();}}finally{$('#modal-submit').disabled=false;}});
-document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(b){try{await actions[b.dataset.action]?.(b.dataset,e);}catch(err){toast(err.message,true);}}const c=e.target.closest('[data-console]');if(c){state.console=c.dataset.console;renderConsole();}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(b){try{await actions[b.dataset.action]?.(b.dataset,e);}catch(err){toast(err.message,true);}}const c=e.target.closest('[data-console]');if(c){if(state.console!==c.dataset.console)consoleChoiceVersion++;state.console=c.dataset.console;renderConsole();}});
 document.addEventListener('submit',e=>{if(e.target.id==='object-form'){e.preventDefault();const f=dataToObject(e.target),id=e.target.dataset.id;try{const parent=f.parent_id||null;let current=parent,visited=new Set();while(current){if(current===id)throw new Error('Zawieranie nie może tworzyć cyklu.');if(visited.has(current))throw new Error('Wybrany rodzic jest częścią cyklu.');visited.add(current);current=artifact(current)?.parent_id;}const pos=[finite(f.x,'X'),finite(f.y,'Y'),finite(f.z,'Z')],size=finite(f.size,'Skala');if(size<=0)throw new Error('Skala musi być dodatnia.');const rank=finite(f.level_rank,'Ranga poziomu',true);const hasLevel=Boolean(f.level_id||f.frame_ref||f.level_rank);if(hasLevel&&(!f.level_id.trim()||!f.frame_ref.trim()||!Number.isInteger(rank)))throw new Error('Poziom wymaga ID, całkowitej rangi i ramy odniesienia. Wyczyść wszystkie trzy pola, aby usunąć poziom.');editArtifact(id,'Zmieniono artefakt: '+f.name,a=>{Object.assign(a,{name:f.name.trim(),kind:f.kind,description:f.description,owner_ref:f.owner_ref,parent_id:parent,position:pos,size});a.axes={...(a.axes||{}),...Object.fromEntries(Object.keys(axes).map(k=>[k,f[k]])),domain:f.domain};if(hasLevel){a.metadata??={};a.metadata.topology??={};a.metadata.topology.level={...(a.metadata.topology.level||{}),id:f.level_id,rank,frame_ref:f.frame_ref};}else if(a.metadata?.topology?.level)delete a.metadata.topology.level;});toast('Zastosowano zmiany. Zapisz projekt, aby utrwalić rewizję.');}catch(err){toast(err.message,true);}}
  if(e.target.id==='relation-topology-form'){e.preventDefault();const f=dataToObject(e.target),id=e.target.dataset.id;try{const distance=finite(f.distance_value,'Odległość',true),strength=finite(f.strength_value,'Siła',true);mutate('Zmieniono metadane topologii relacji',()=>{const r=relation(id);r.metadata??={};const t=r.metadata.topology||{};r.metadata.topology={...t,level_relation:f.level_relation||null,distance:{...(t.distance||{}),metric:f.metric,value:distance,unit:f.distance_unit,method:f.distance_method,source_ref:f.distance_source},strength:{...(t.strength||{}),value:strength,unit:f.strength_unit,meaning:f.strength_meaning,source_ref:f.strength_source},dynamics:{...(t.dynamics||{}),mode:f.dynamics_mode||null,law:typeof t.dynamics?.law==='object'&&f.dynamics_law===pretty(t.dynamics.law)?t.dynamics.law:f.dynamics_law,time_unit:f.time_unit}};});toast('Zapisano opis topologii w modelu.');}catch(err){toast(err.message,true);}}});
 document.addEventListener('change',e=>{if(e.target.id==='navigation-relation-mode'){state.relationModeChoice=e.target.value;renderScene();}if(e.target.id==='navigation-context-limit')navigateArchitecture(navigation()?.node_id??state.scope,{offset:navigation()?.offset||0,contextLimit:Number(e.target.value)}).catch(()=>{});});
@@ -531,6 +535,8 @@ function selectSelfProjection(selection){
 function showSelfProjection(result){
  if(!result?.project?.artifacts||!result?.project?.relations)throw Error('Brak projekcji własnej aplikacji.');
  invalidateNavigation();
+ clearSimulation();
+ if(state.console==='simulation')renderSimulationConsole($('#console-content'));
  if(!selfProjection){
   const camera={};for(const key of ['yaw','pitch','scale','target','viewMode','isolatedRelationId'])camera[key]=copy(scene[key]);
   selfProjection={inspectorNodes:[...$('#inspector-content').childNodes],camera,heading:[$('#scope-title').textContent,$('#scope-summary').textContent],breadcrumbs:[...$('#breadcrumbs').childNodes],loadingHidden:$('#loading').hidden,deckHidden:$('#control-deck')?.hidden};

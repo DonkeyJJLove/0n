@@ -69,4 +69,75 @@ const event=(x,y)=>({button:0,pointerId:1,clientX:x,clientY:y,preventDefault(){}
   const {scene,events}=fixture();scene.callbacks.onMove=()=>{throw Error('host busy');};scene.commitTransform('a',{position:[1,2,3]});assert.equal(events.at(-1).type,'lion:sceneerror');assert.equal(events.at(-1).detail.message,'host busy');
   checks.push('host_mutation_error_remains_observable');
 }
+{
+  const {scene,project,commits}=fixture();
+  // Deterministic final frame without wall-clock sleeps or snapshot comparisons.
+  const media=()=>({matches:true,addEventListener(){},removeEventListener(){}});
+  globalThis.matchMedia=window.matchMedia=media;
+  const a=project.artifacts[0], b=project.artifacts[1], c=project.artifacts[2];
+  b.parent_id=null;a.position=[-120000,20,45];b.position=[45000,-70,-120];c.position=[88000,240,900];
+  const selection={type:'artifact',id:'a'};
+  scene.setData(project,null,selection);scene.fit();
+  const doc=JSON.stringify(project), initial={target:[...scene.target],scale:scene.scale,yaw:scene.yaw,pitch:scene.pitch,roll:scene.roll};
+  const item=id=>({key:id,label:id.toUpperCase(),artifactId:id});
+  function follow(source,target,relationId) {
+    scene.followSimulationRelation({source:item(source),target:item(target),kind:'dataflow',origin:'PROJECT',
+      relationId,stepId:relationId,playing:false});
+    const frame=scene.getSimulationFrame();
+    assert.ok(frame.follow);
+    for(const [id,p] of [[source,frame.source],[target,frame.target]]) {
+      const n=scene.nodes.get(id),actual=scene.projectPoint(scene.nodePosition(n));
+      assert.ok(p.projected,'Real dataflow endpoints correspond to model nodes');
+      near(p.world,scene.nodePosition(n));near([p.x,p.y],[actual.x,actual.y]);
+      for(const v of GEOMETRY.vertices){
+        const point=scene.projectPoint(scene.nodePoint(n,v));
+        assert.ok(point.x>=scene.viewport.left-1&&point.x<=scene.width-scene.viewport.right+1);
+        assert.ok(point.y>=scene.viewport.top-1&&point.y<=scene.height-scene.viewport.bottom+1);
+      }
+    }
+    assert.ok(Number.isFinite(frame.arrow.x)&&Number.isFinite(frame.arrow.y));
+  }
+  scene.setSimulationFollow(true);
+  follow('a','b','ab');const firstTarget=[...scene.target];
+  follow('a','c','ac');
+  assert.notDeepEqual(scene.target,firstTarget,'Following a different target must alter the orthographic camera');
+  assert.deepEqual(scene.selection,selection);assert.equal(JSON.stringify(project),doc);assert.equal(commits.length,0);
+  scene.releaseSimulationCamera({restore:true});
+  near(scene.target,initial.target);near([scene.scale,scene.yaw,scene.pitch,scene.roll],[initial.scale,initial.yaw,initial.pitch,initial.roll]);
+  // Nearby source solids may overlap in the operator's 3D model. Follow mode
+  // draws compact glyphs, so its directed arrow must still run between them.
+  a.position=[0,0,0];a.size=c.size=5;
+  for(const distance of [2.5,0.008]) {
+    c.position=[distance,0,0];
+    scene.setData(project,null,selection);scene.fit();
+    scene.followSimulationRelation({source:item('a'),target:item('c'),kind:'dataflow',origin:'PROJECT',
+      relationId:'ac',stepId:'overlap',playing:false});
+    const {source,target,arrow,curve}=scene.getSimulationFrame();
+    const dx=target.x-source.x,dy=target.y-source.y;
+    const along=p=>((p.x-source.x)*dx+(p.y-source.y)*dy)/(dx*dx+dy*dy);
+    assert.ok(along(arrow)>0&&along(arrow)<1,'Focused arrow must be between the displayed source and target');
+    assert.ok(arrow.dx*dx+arrow.dy*dy>0,'Arrowhead must point towards the target');
+    assert.ok(along(curve.at(-1))>along(curve[0]),'Path must travel from displayed source to target');
+    scene.releaseSimulationCamera();
+  }
+  checks.push('playback_camera_frames_model_relations_and_restores_operator_pose');
+}
+{
+  const {scene,project}=fixture();scene.setData(project,null,{type:'artifact',id:'a'});scene.fit();scene.setSimulationFollow(true);
+  const marker=(source,target,ordinal)=>({source:{key:source,label:source},target:{key:target,label:target},
+    origin:'SCENARIO',stepId:'step'+ordinal,line:ordinal,anchorId:'a',kind:'CALL',playing:false});
+  // run_demo.py is one file in the main project, yet its consecutive operations
+  // have different locations in the modeled process.
+  scene.followSimulationRelation(marker('module','sys.path.insert',1));
+  const first=scene.getSimulationFrame(), firstPose=[...scene.target];
+  assert.notDeepEqual(first.source.world,first.target.world);
+  scene.followSimulationRelation(marker('module','lion_polyhedral.demo.main',2));
+  const second=scene.getSimulationFrame();
+  assert.notDeepEqual(first.target.world,second.target.world);
+  assert.notDeepEqual(firstPose,scene.target);
+  const canvasPoint=scene.projectPoint(second.target.world);
+  near([second.target.x,second.target.y],[canvasPoint.x,canvasPoint.y]);
+  scene.releaseSimulationCamera({restore:true});
+  checks.push('file_scenario_steps_have_distinct_3d_camera_targets');
+}
 console.log(JSON.stringify({status:'PASS',checks}));
