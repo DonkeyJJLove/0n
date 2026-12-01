@@ -62,6 +62,26 @@
       "source_path": "src/lion_studio/artifact_evolution.py",
       "doc_path": "docs/model/ewolucja.md",
       "symbol": "evolve"
+    },
+    {
+      "source_path": "src/lion_studio/live_manifest.py",
+      "doc_path": "docs/model/ewolucja.md",
+      "symbol": "differences"
+    },
+    {
+      "source_path": "src/lion_studio/live_workspace.py",
+      "doc_path": "docs/model/ewolucja.md",
+      "symbol": "LiveWorkspace"
+    },
+    {
+      "source_path": "src/lion_studio/live_overlay.py",
+      "doc_path": "docs/model/ewolucja.md",
+      "symbol": "apply_overlay"
+    },
+    {
+      "source_path": "src/lion_studio/project_definition.py",
+      "doc_path": "docs/model/README.md",
+      "symbol": "export_definition"
     }
   ],
   "source_owner": "Git tracked docs/model; link observations in workspace/studio.sqlite3",

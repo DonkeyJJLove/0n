@@ -5,7 +5,7 @@ export class SourceViewHistory {
     const meta=project?.metadata||{},source=meta.source_model||{},space=meta.functional_space||meta.operational_spaces||{},self=meta.self_model||{};
     // Subject identity is stable across file edits. A cached *view* also needs
     // its pinned content/context; otherwise reanalysis can resurrect old bytes.
-    const pins={source:source.sha256?{root:source.source_root,path:source.path,sha256:source.sha256,symbol:source.symbol}:null,
+    const pins={catalog:meta.catalog_view?.catalog_id||null,generation:meta.live_generation??null,source:source.sha256?{root:source.source_root,path:source.path,sha256:source.sha256,symbol:source.symbol}:null,
       space:space.snapshot_id||space.snapshot_digest?space:null,
       snapshot:meta.snapshot_id||meta.snapshot_digest||meta.operational_snapshot||null,
       context:meta.context_digest||self.context_digest||null,

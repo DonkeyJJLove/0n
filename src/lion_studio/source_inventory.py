@@ -155,7 +155,7 @@ def local_repository_id(root):
     return "local:" + hashlib.sha256(os.path.normcase(str(Path(root).resolve())).encode("utf-8")).hexdigest()[:20]
 
 
-def index_directory(path: str, include_symbols: bool = True, max_files: int = 10000) -> dict:
+def index_directory(path: str, include_symbols: bool = True, max_files: int = 10000, *, observation=None, analysis_cache=None) -> dict:
     from .repositories import (MAX_BLOB_BYTES, MAX_FILES, MAX_NODES, MAX_SOURCE_BYTES,
                                _linked_directory, _protected, _root)
     if isinstance(max_files, bool) or not isinstance(max_files, int) or not 1 <= max_files <= MAX_FILES:
@@ -195,7 +195,7 @@ def index_directory(path: str, include_symbols: bool = True, max_files: int = 10
         return {"repo_id": repo_id, "path": relative, "local_path": str(root / relative),
                 "commit": None, "tree": None, "blob": None, "url": None,
                 "sha256": digest, "line_start": None, "line_end": None, "status": status,
-                "identity": "LOCAL_FILESYSTEM_SNAPSHOT", "observed_at": observed_at,
+                "identity": "LOCAL_FILESYSTEM_SNAPSHOT", **({"observed_at": observed_at} if observation is None else {}),
                 "local_path_is_snapshot": False}
 
     def node(relative, kind, parent, digest=None, status="OBSERVED_LOCAL_FILESYSTEM", **metadata):
@@ -209,8 +209,31 @@ def index_directory(path: str, include_symbols: bool = True, max_files: int = 10
     node("", "directory", None, content_status="DIRECTORY")
     started = time.monotonic()
     stopped = False
-    for current, directories, filenames in _breadth_first_walk(root,
-            onerror=lambda error: partial("DIRECTORY_READ_FAILED: " + str(error.filename))):
+    if observation is not None:
+        # Project the two-pass observation's immutable input bytes. A new disk
+        # scan here could mix a later version into a confirmed generation.
+        entries, observed_coverage = observation
+        for relative, (item, data) in sorted(entries.items(), key=lambda pair: (pair[0].count("/"), pair[0])):
+            parent_id = directory_ids[relative.rpartition("/")[0]]
+            kind, sha, reason = item["kind"], item["sha256"], item["reason"]
+            record = node(relative, kind, parent_id, sha,
+                          "METADATA_ONLY" if reason else "OBSERVED_LOCAL_FILESYSTEM",
+                          bytes=item["bytes"], content_status=reason or ("DIRECTORY" if kind == "directory" else "READ"))
+            if kind == "directory":
+                directory_ids[relative] = record["id"]
+            if kind == "file":
+                files[relative] = record
+            if data is not None:
+                contents[relative] = data
+            if reason:
+                coverage["content_omitted"].append({"path": relative, "reason": reason})
+            manifest.append([relative, kind, sha, reason])
+        coverage.update(observed_coverage)
+        coverage["sources_read"] = len(contents)
+        walk = ()
+    else:
+        walk = _breadth_first_walk(root, onerror=lambda error: partial("DIRECTORY_READ_FAILED: " + str(error.filename)))
+    for current, directories, filenames in walk:
         directory = Path(current)
         relative_dir = directory.relative_to(root).as_posix()
         if relative_dir == ".":
@@ -315,6 +338,33 @@ def index_directory(path: str, include_symbols: bool = True, max_files: int = 10
             if len(catalog["nodes"]) >= MAX_NODES:
                 partial("NODE_LIMIT: symbol analysis truncated")
                 break
+            is_document = PurePosixPath(relative).suffix.casefold() in {".md", ".markdown", ".txt", ".rst"}
+            if not relative.endswith(".py") and not is_document:
+                continue
+            fingerprint = record["source"]["sha256"]
+            cached = analysis_cache.get(relative) if analysis_cache is not None else None
+            if (cached and cached["sha256"] == fingerprint
+                    and len(catalog["nodes"]) + len(cached["nodes"]) <= MAX_NODES):
+                catalog["nodes"].extend(cached["nodes"])
+                record["metadata"]["symbol_analysis"] = cached["analysis"]
+                if is_document:
+                    record["layer_ids"].append("documentation")
+                    coverage["document_sections"] += len(cached["nodes"])
+                else:
+                    coverage["python_files_parsed"] += 1
+                for name, line, is_module in cached["references"]:
+                    if is_module:
+                        targets = module_map.get(name, [])
+                        if len(targets) == 1:
+                            relation("imports", record, targets[0], line, module=name)
+                    else:
+                        target = files.get(_linked_source_path(relative, name))
+                        if target:
+                            relation("document_link", record, target, line, link_target=name)
+                coverage["cached_files"] = coverage.get("cached_files", 0) + 1
+                continue
+            first_node = len(catalog["nodes"])
+            references = []
             if relative.endswith(".py"):
                 try:
                     encoding, _ = tokenize.detect_encoding(io.BytesIO(data).readline)
@@ -352,6 +402,8 @@ def index_directory(path: str, include_symbols: bool = True, max_files: int = 10
                             stem = ".".join(prefix + ([item.module] if item.module else []))
                             names = [stem] + [stem + "." + alias.name if stem else alias.name for alias in item.names]
                         for name in dict.fromkeys(names):
+                            if analysis_cache is not None:
+                                references.append((name, item.lineno, True))
                             matches = module_map.get(name, [])
                             if len(matches) == 1:
                                 relation("imports", record, matches[0], item.lineno, module=name)
@@ -386,15 +438,24 @@ def index_directory(path: str, include_symbols: bool = True, max_files: int = 10
                         headings.append((rank, section))
                         coverage["document_sections"] += 1
                     for link in re.findall(r"\[[^\]]*\]\(([^\s)]+)(?:\s+[^)]*)?\)", line):
+                        if analysis_cache is not None:
+                            references.append((link, number, False))
                         target = files.get(_linked_source_path(relative, link))
                         if target:
                             relation("document_link", record, target, number, link_target=link)
+            analysis = record["metadata"].get("symbol_analysis")
+            if analysis_cache is not None and analysis in {"PARSED_DOCUMENT", "PARSED_STATIC"} and len(catalog["nodes"]) < MAX_NODES:
+                analysis_cache[relative] = {"sha256": fingerprint, "analysis": analysis,
+                                            "nodes": catalog["nodes"][first_node:], "references": references}
+    if analysis_cache is not None:
+        for missing in analysis_cache.keys() - contents.keys():
+            del analysis_cache[missing]
     snapshot_digest = hashlib.sha256(json.dumps(sorted(manifest), ensure_ascii=False, separators=(",", ":")).encode("utf-8")).hexdigest()
     catalog["catalog_id"] += ":" + snapshot_digest
     catalog["repositories"][0]["snapshot_digest"] = snapshot_digest
     coverage.update(snapshot_digest=snapshot_digest, node_count=len(catalog["nodes"]), relation_count=len(catalog["relations"]),
                     content_complete=not coverage["content_omitted"], analysis_complete=include_symbols and coverage["complete"] and not coverage["content_omitted"])
-    if coverage["content_omitted"]:
+    if coverage["content_omitted"] and observation is None:
         partial("CONTENT_OMITTED: protected, generated, linked, unreadable or oversized entries are metadata only")
     for record in catalog["nodes"]:
         record["source"]["snapshot_digest"] = snapshot_digest

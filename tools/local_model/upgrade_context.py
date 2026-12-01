@@ -10,7 +10,7 @@ from urllib.request import build_opener,ProxyHandler
 HERE=Path(__file__).resolve().parent;ROOT=HERE.parents[1]
 sys.path.insert(0,str(ROOT/'src'));sys.path.insert(0,str(HERE))
 from native_processes import processes,process_identity,listener_pids,active_connections
-from profile_transaction import source_transaction,stale_marker
+from profile_transaction import restore_source,source_transaction,stale_marker
 from lion_studio.owned_local_model import select_device,command
 from lion_studio.runtime_bootstrap import current_identity
 spec=importlib.util.spec_from_file_location('legacy_model_profile',ROOT/'tools/r16_7_9_local_model/configure_local_worker.py')
@@ -220,9 +220,20 @@ def apply(target,plan):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--target',default=str(ROOT))
-    parser.add_argument('--apply',action='store_true');args=parser.parse_args(argv)
+    parser.add_argument('--apply',action='store_true')
+    parser.add_argument('--restore-source',type=Path,help='Recover the supervisor source from a local transaction receipt')
+    args=parser.parse_args(argv)
     try:
-        plan=prepare(args.target);result=apply(args.target,plan)if args.apply else plan
+        if args.restore_source:
+            backup = args.restore_source.absolute()
+            if backup.parent != Path(args.target).absolute().parent / '0n-model-backups':
+                raise ValueError('MODEL_PROFILE_RESTORE_STORE_MISMATCH')
+            if args.apply and (os.name != 'nt' or not legacy.OWNER_SID or
+                    current_identity() != {'kind':'WINDOWS_SID','id':legacy.OWNER_SID}):
+                raise ValueError('MODEL_DEPLOYMENT_OWNER_REQUIRED')
+            result = restore_source(legacy, backup, args.apply)
+        else:
+            plan=prepare(args.target);result=apply(args.target,plan)if args.apply else plan
         print(json.dumps(result,ensure_ascii=False,indent=2));return 0
     except Exception as exc:
         print(json.dumps({'status':'BLOCKED_OR_PARTIAL','stage':PHASE,'error_type':type(exc).__name__,

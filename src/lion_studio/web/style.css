@@ -20,3 +20,17 @@
 
 /* R53 development history */
 .dh-host{padding:1rem;overflow:auto;min-width:0}.dh-host[hidden]{display:none}.dh-list{display:grid;gap:.4rem;margin:1rem 0}.dh-entry{text-align:left;white-space:normal}.dh-graph{max-width:800px}.dh-graph svg{width:100%;max-height:540px}.dh-detail pre,.dh-architecture pre{max-height:28rem;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}.dh-detail,.dh-architecture{border-top:1px solid var(--border,var(--lion-line));padding-top:1rem;margin-top:1rem}
+
+#live-status{white-space:nowrap;max-width:22em;text-overflow:ellipsis;overflow:hidden}
+#live-status[data-state=CHECKING]::before{content:'◌';display:inline-block;margin-right:.35em;animation:live-check 1.4s linear infinite}
+#live-status[data-state=CONFLICT],#live-status[data-state=PARTIAL]{color:#ffcf80}
+#live-panel{max-width:min(48rem,92vw);max-height:80vh;overflow:auto}
+#live-panel input[type=number]{width:6em}
+#live-changes{max-height:34vh;overflow:auto;padding-inline-start:1.5em}
+#live-changes li{margin-block:.35rem;overflow-wrap:anywhere}
+#live-changes button{margin-inline-start:.5rem}
+#live-panel pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@keyframes live-check{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#live-status[data-state=CHECKING]::before{animation:none}}
+#live-fidelity table{border-collapse:collapse;width:100%;margin-block:.5rem;font-variant-numeric:tabular-nums}
+#live-fidelity th,#live-fidelity td{padding:.3rem .5rem;border-bottom:1px solid currentColor;text-align:start}

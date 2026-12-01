@@ -85,7 +85,7 @@ export function mountSupervision(sidebar,onGateChange) {
  const retest=button('Powtórz testy',()=>restart(false));
  const saasTest=button('Wyślij próbę do SaaS i powtórz testy',()=>restart(true));
  saasTest.title='Tworzy osobną rozmowę diagnostyczną i wysyła jedną próbę bez treści projektu.';
- controls.append(retest,saasTest,button('Ślady aplikacji',()=>window.LionDiagnostics?.open()));
+ controls.append(retest,saasTest,button('Zgodność ze źródłami',()=>window.LionLiveSource?.open()),button('Ślady aplikacji',()=>window.LionDiagnostics?.open()));
  modal.append(header,state,controls,info,labelled('Element',component),report,prefs,activity,analysis,logs,connections);
  document.body.append(modal);
  let prefVersion=0,activityView='',detailView='';

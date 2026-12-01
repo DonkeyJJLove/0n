@@ -4,9 +4,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import tempfile
 import threading
+import time
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from lion_studio.runtime_bridge import RuntimeBridge
 from lion_studio.supervision_agent import analyze_local
@@ -107,6 +108,86 @@ class LocalTriageTests(unittest.TestCase):
         with patch.object(RuntimeBridge, 'invoke_model') as invoke:
             self.assertEqual('UNKNOWN', analyze_local(self.app, self.snapshot)['status'])
             invoke.assert_not_called()
+
+    def test_project_triage_uses_published_evidence_only_and_checks_generation_after_reply(self):
+        private_scope = '/private/project/name'
+        first = {'status': 'PARTIAL', 'generation': 7, 'scope': private_scope,
+                 'coverage': {'complete': False, 'files_indexed': 5, 'excluded': 2,
+                              'diagnostics': ['SECRET_PATH', 'STAT_FAILED:PRIVATE_FILENAME']},
+                 'change_counts': {'ADDED': 1, 'UNCERTAIN': 2, 'SECRET_PATH': 9},
+                 'changes': [{'kind': 'ADDED', 'path': 'PRIVATE_FILENAME'}]}
+        self.app.self_workspace = SimpleNamespace(info=lambda: {'available_self_project': 'self-test'})
+        peek = Mock(return_value=first)
+        self.app.live_workspace = SimpleNamespace(peek=peek)
+        self.answer = {'findings': [{'component': 'project_sources', 'inspect_first': 'project_sources'}]}
+        result = analyze_local(self.app, self.snapshot)
+        self.assertEqual('PASS', result['status'])
+        evidence = result['evidence']
+        self.assertTrue(evidence['project_readback']['matched'])
+        self.assertIn('project_sources', evidence['unresolved'])
+        self.assertEqual(['STAT_FAILED'], evidence['project_observation']['scan_codes'])
+        self.assertEqual({'ADDED': 1, 'UNCERTAIN': 2}, evidence['project_observation']['changes'])
+        self.assertEqual('NONE', evidence['authority_effect'])
+        self.assertEqual([(('self-test',), {}), (('self-test',), {})], peek.call_args_list)
+        public = json.dumps([self.requests, result])
+        for secret in (private_scope, 'SECRET_PATH', 'PRIVATE_FILENAME'):
+            self.assertNotIn(secret, public)
+        peek.side_effect = [first, {**first, 'generation': 8}]
+        stale = analyze_local(self.app, self.snapshot)
+        self.assertEqual('UNKNOWN', stale['status'])
+        self.assertTrue(stale['evidence']['inference_observed'])
+        self.assertFalse(stale['evidence']['project_readback']['matched'])
+        self.assertNotIn('findings', stale['evidence'])
+        self.assertEqual(1, len(self.requests))
+
+    def test_healthy_source_change_is_an_observation_and_local_offline_preserves_it(self):
+        for row in self.snapshot['components']:
+            row['status'] = 'PASS'
+        self.app.self_workspace = SimpleNamespace(info=lambda: {'available_self_project': 'self'})
+        self.app.live_workspace = SimpleNamespace(peek=lambda _: {
+            'status': 'READY', 'generation': 1, 'scope': 'self',
+            'coverage': {'complete': True}, 'change_counts': {'MODIFIED': 1}})
+        self.answer = {'findings': []}
+        result = analyze_local(self.app, self.snapshot)
+        self.assertEqual(('PASS', []), (result['status'], result['evidence']['unresolved']))
+        self.snapshot['components'][0]['status'] = 'UNKNOWN'
+        result = analyze_local(self.app, self.snapshot)
+        self.assertEqual('UNKNOWN', result['status'])
+        self.assertFalse(result['evidence']['inference_observed'])
+        self.assertEqual(1, result['evidence']['project_observation']['generation'])
+        self.assertEqual(1, len(self.requests))
+
+    def test_published_project_reaches_actual_loopback_triage(self):
+        from lion_studio.live_workspace import LiveWorkspace
+        from lion_studio.self_workspace import SelfWorkspace
+        from lion_studio.store import Store
+
+        tree = tempfile.TemporaryDirectory()
+        self.addCleanup(tree.cleanup)
+        source = Path(tree.name)
+        (source / 'run_studio.py').write_text('value = 1\n', encoding='utf-8')
+        self.app.store = Store(self.app.store.workspace)
+        self.app.self_workspace = SelfWorkspace(self.app.store, source)
+        pid = self.app.self_workspace.ensure()['available_self_project']
+        live = self.app.live_workspace = LiveWorkspace(self.app.self_workspace, include_symbols=False)
+        self.addCleanup(live.close)
+        live.status(pid)
+        deadline = time.monotonic() + 10
+        row = live.peek(pid)
+        while row['status'] == 'CHECKING' and time.monotonic() < deadline:
+            time.sleep(.025)
+            row = live.peek(pid)
+        self.assertEqual('READY', row['status'], row.get('reason'))
+        for component in self.snapshot['components']:
+            component['status'] = 'PASS'
+        self.answer = {'findings': []}
+        result = analyze_local(self.app, self.snapshot)
+        evidence = result['evidence']
+        self.assertEqual('PASS', result['status'], result)
+        self.assertTrue(evidence['inference_observed'])
+        self.assertEqual(row['generation'], evidence['project_observation']['generation'])
+        self.assertTrue(evidence['project_readback']['matched'])
+        self.assertNotIn(str(source), json.dumps([self.requests, result]))
 
     def test_unbound_answer_cannot_supply_diagnostic_model_confirmation(self):
         with patch.object(RuntimeBridge, 'invoke_model', return_value={

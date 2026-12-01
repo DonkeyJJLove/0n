@@ -9,7 +9,7 @@
 <div class="studio" id="studio" data-supervision="TESTING">
  <header class="topbar" inert>
   <a class="brand" href="/" aria-label="LION Studio"><svg viewBox="0 0 36 38" aria-hidden="true"><path d="M18 2 32 10v18L18 36 4 28V10Z M4 10l14 8 14-8 M18 18v18 M11 6l14 8v18 M4 20l14 8 14-8"/></svg><span>LION<small>POLYHEDRAL STUDIO</small></span></a>
-  <div class="project-picker"><label class="sr-only" for="project-select">Projekt</label><select id="project-select" aria-label="Wybierz projekt"><option>Ładowanie projektu…</option></select><span id="save-state" class="status-pill">Łączenie</span></div>
+  <div class="project-picker"><label class="sr-only" for="project-select">Projekt</label><select id="project-select" aria-label="Wybierz projekt"><option>Ładowanie projektu…</option></select><button type="button" class="status-pill" id="live-status" aria-haspopup="dialog" aria-controls="live-panel">Na żywo · trwa pomiar</button><span id="save-state" class="status-pill">Łączenie</span></div>
   <div class="top-actions"><button id="communication-devices-button" aria-haspopup="dialog" aria-controls="communication-devices">Manual</button><button id="control-deck-button" aria-controls="control-deck" aria-expanded="false">Autonomy</button><button data-action="new-project">Nowy projekt</button><button id="save-btn" class="primary" data-action="save">Zapisz</button><button data-action="assistant" class="assistant-btn">Pakiet asystenta <span aria-hidden="true">↗</span></button></div>
  </header>
  <nav class="commandbar" inert aria-label="Narzędzia projektu">
@@ -35,6 +35,21 @@
  </section>
  <footer class="statusbar"><button id="supervision-toggle" type="button" aria-haspopup="dialog" aria-controls="supervision-dialog">Test startowy · praca wstrzymana</button><span id="status-message" role="status" aria-live="polite">Inicjalizacja…</span><span>14 ścian · profil widoku v1 <span class="desktop-only">| Profil geometrii określa znaczenie osi</span></span></footer>
 </div>
+<dialog id="live-panel" aria-labelledby="live-title" class="debug-dialog">
+ <header class="debug-head"><h2 id="live-title">Zgodność ze źródłami</h2><button type="button" id="live-close">Zamknij</button></header>
+ <p id="live-summary"></p><div class="debug-controls"><button type="button" id="live-reconcile">Uzgodnij teraz</button>
+ <label>Generacja <input id="live-generation" type="number" min="1" step="1" placeholder="Bieżąca"></label>
+ <button type="button" id="live-pin">Otwórz historię</button><button type="button" id="live-legacy">Zapisany model operatora</button><button type="button" id="live-return">Wróć na żywo</button></div>
+ <section id="live-operator" aria-labelledby="live-operator-title" hidden><h3 id="live-operator-title">Wnioski o zapis źródeł</h3><ul></ul></section><p id="live-note" role="status"></p><h3>Różnice</h3><ul id="live-changes"></ul>
+ <section id="live-draft-actions" hidden><h3>Niezapisany szkic</h3>
+ <button type="button" id="live-download-draft">Pobierz lokalny szkic JSON</button>
+ <button type="button" id="live-reload-draft">Wczytaj bieżący projekt…</button></section>
+ <div id="live-fidelity"></div><section id="live-frozen-history" hidden aria-label="Odczyt historii"></section>
+ <details><summary>Dowody i zakres pomiaru</summary><pre id="live-proof"></pre></details>
+ <details><summary>Publiczna definicja projektu</summary><button type="button" id="live-export">Eksportuj definicję</button>
+ <label><input id="live-duplicate" type="checkbox"> Utwórz duplikat pod nowym ID</label>
+ <label>Importuj definicję <input type="file" id="live-import" accept=".json,application/json"></label></details>
+</dialog>
 <input type="file" id="import-file" accept=".json,application/json" hidden>
 <dialog id="modal" aria-labelledby="modal-title"><div class="modal-head"><div><span class="eyebrow" id="modal-kicker">LION STUDIO</span><h2 id="modal-title"></h2></div><button id="modal-close" class="icon-btn" aria-label="Zamknij">×</button></div><form id="modal-form"><div id="modal-body"></div><div class="form-error" id="modal-error" role="alert"></div><div class="modal-actions"><button type="button" id="modal-cancel">Anuluj</button><button type="submit" class="primary" id="modal-submit">Zastosuj</button></div></form></dialog>
 <div id="toast" role="status" aria-live="polite"></div>

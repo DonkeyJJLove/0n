@@ -5,6 +5,7 @@ inference. Outputs name a dashboard check; there is no execution callback.
 """
 import json
 import re
+import sqlite3
 
 from .local_model_invocations import digest
 from .runtime_bridge import RuntimeBridge
@@ -16,6 +17,7 @@ DEPENDENCIES = {
     'broker': (), 'session': (), 'journal': (),
     'saas_bridge': ('broker', 'session', 'gateway', 'ingress'),
     'saas_e2e': ('saas_bridge', 'broker', 'session', 'gateway', 'ingress'),
+    'project_sources': (),
 }
 CHECKS = {
     'studio': 'Sprawdź odpowiedź procesu Studio na próbę kontrolną.',
@@ -28,10 +30,60 @@ CHECKS = {
     'journal': 'Sprawdź zapis i ponowny odczyt próbki w dzienniku.',
     'saas_bridge': 'Sprawdź dowód gotowości mostu SaaS.',
     'saas_e2e': 'Sprawdź powiązanie żądania SaaS z jego odpowiedzią końcową.',
+    'project_sources': 'Otwórz diagnostykę zgodności projektu i sprawdź generację, zakres oraz przyczynę niepełnego odczytu.',
 }
 _ROLES = ('COLLECTOR', 'LOCAL_TRIAGE', 'EVIDENCE_REVIEWER')
 _HASH = re.compile('[a-f0-9]{64}')
 _CODE = re.compile('[A-Z][A-Z_0-9]{0,80}')
+_LIVE_STATES = {'READY', 'PARTIAL', 'CHECKING', 'UNAVAILABLE', 'CONFLICT'}
+_LIVE_CHANGES = ('ADDED', 'MODIFIED', 'DELETED', 'RENAMED', 'AMBIGUOUS', 'UNCERTAIN')
+_SCAN_CODES = {'SCAN_BUDGET', 'ENTRY_DISAPPEARED', 'STAT_FAILED', 'DEPTH_LIMIT',
+               'DIRECTORY_READ_FAILED', 'TOTAL_BYTE_LIMIT', 'FILE_READ_FAILED'}
+_LIVE_REASONS = {'OBSERVATION_PENDING', 'NO_REGISTERED_FILESYSTEM_SOURCE', 'RECONCILING',
+                 'OBSERVATION_UNSTABLE', 'INCOMPLETE_SOURCE_COVERAGE', 'SOURCE_CHANGED_BEFORE_PUBLICATION',
+                 'OVERLAY_REVIEW_REQUIRED', 'LIVE_PUBLICATION_CONFLICT'}
+
+
+def _project_observation(app):
+    """Read the published self-project observation without initiating a scan or exporting paths."""
+    live = getattr(app, 'live_workspace', None)
+    if live is None:
+        return None
+    try:
+        project_id = app.self_workspace.info()['available_self_project']
+        row = live.peek(project_id) if project_id else {}
+    except (OSError, sqlite3.Error, KeyError, ValueError):
+        return {'state': 'UNAVAILABLE', 'reason': 'READ_FAILED'}
+    if not isinstance(row, dict):
+        row = {}
+    state = row.get('status')
+    generation = row.get('generation')
+    scope = row.get('scope')
+    fact = {'state': state if isinstance(state, str) and state in _LIVE_STATES else 'UNAVAILABLE'}
+    if isinstance(scope, str) and scope:
+        fact['scope_digest'] = digest(scope)
+    if isinstance(row.get('reason'), str) and row['reason'] in _LIVE_REASONS:
+        fact['reason'] = row['reason']
+    if type(generation) is int and generation > 0 and 'scope_digest' in fact:
+        fact['generation'] = generation
+    elif fact['state'] == 'READY':
+        fact.update(state='UNAVAILABLE', reason='MISSING_GENERATION')
+    coverage = row.get('coverage')
+    if isinstance(coverage, dict):
+        if type(coverage.get('complete')) is bool:
+            fact['complete'] = coverage['complete']
+        for field in ('files_indexed', 'excluded'):
+            if type(coverage.get(field)) is int and coverage[field] >= 0:
+                fact[field] = coverage[field]
+        diagnostics = coverage.get('diagnostics')
+        if isinstance(diagnostics, list):
+            codes = {entry.partition(':')[0] for entry in diagnostics[:40] if isinstance(entry, str)}
+            fact['scan_codes'] = sorted(codes & _SCAN_CODES)
+    counts = row.get('change_counts')
+    if isinstance(counts, dict):
+        fact['changes'] = {key: counts[key] for key in _LIVE_CHANGES
+                           if type(counts.get(key)) is int and counts[key] > 0}
+    return fact
 
 
 def _observations(snapshot):
@@ -93,6 +145,15 @@ def _findings(answer, allowed):
 
 def analyze_local(app, snapshot):
     facts = _observations(snapshot)
+    observation = _project_observation(app)
+    if observation is not None:
+        project_status = 'UNKNOWN'
+        unresolved_identity = any(key in observation.get('changes', {}) for key in ('AMBIGUOUS', 'UNCERTAIN'))
+        if observation['state'] == 'READY' and observation.get('complete') is True and not unresolved_identity:
+            project_status = 'PASS'
+        elif observation['state'] == 'CONFLICT':
+            project_status = 'FAIL'
+        facts['project_sources'] = {'status': project_status, **observation}
     unresolved = [key for key, fact in facts.items() if fact['status'] != 'PASS']
     incidents = _session_incidents(app)
     investigation = list(dict.fromkeys(unresolved + [row['component'] for row in incidents]))
@@ -104,6 +165,8 @@ def analyze_local(app, snapshot):
     evidence = {'roles': list(_ROLES), 'unresolved': unresolved, 'session_incidents': incidents,
                 'context_digest': context,
                 'authority_effect': 'NONE', 'provider': 'LOCAL', 'inference_observed': False}
+    if observation is not None:
+        evidence['project_observation'] = observation
     def report(status, summary):
         return {'status': status, 'summary': summary, 'evidence': evidence}
 
@@ -155,6 +218,12 @@ def analyze_local(app, snapshot):
         evidence['reported_model'] = model
     if result.get('status') != 'COMPLETED':
         return report('UNKNOWN', 'Model lokalny odpowiedział bez kompletnego wyniku analizy.')
+    if observation is not None:
+        latest = _project_observation(app)
+        evidence['project_readback'] = {'expected_digest': digest(observation),
+                                        'observed_digest': digest(latest), 'matched': latest == observation}
+        if latest != observation:
+            return report('UNKNOWN', 'Stan projektu zmienił się podczas analizy LOCAL. Powtórz ocenę dla bieżącej obserwacji.')
     try:
         evidence['findings'] = _findings(result.get('answer'), allowed)
     except (ValueError, TypeError, RecursionError):

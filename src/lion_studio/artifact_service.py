@@ -35,7 +35,11 @@ class ReadingStore:
     def append(self, observation):
         return self.append_many([observation])[0]
 
-    def append_many(self, observations):
+    def append_many(self, observations, *, batch_owner=None, batch_digest=None):
+        """A resumable self-reading batch advances its heads once per owner transition."""
+        if (batch_owner is None) != (batch_digest is None):
+            raise ValueError("INCOMPLETE_READING_BATCH_IDENTITY")
+
         if not isinstance(observations, list) or len(observations) > 500:
             raise ValueError("READINGS_ARRAY_LIMIT: 0..500")
         records = [Observation.from_dict(item.to_dict() if type(item) is Observation else item).to_dict() for item in observations]
@@ -45,6 +49,12 @@ class ReadingStore:
             raise ValueError("DUPLICATE_READING_IDENTITY")
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
+            if batch_owner is not None:
+                db.execute("CREATE TABLE IF NOT EXISTS reading_batch_heads(owner TEXT PRIMARY KEY, digest TEXT NOT NULL)")
+                prior = db.execute("SELECT digest FROM reading_batch_heads WHERE owner=?", (batch_owner,)).fetchone()
+                if prior and prior[0] == batch_digest:
+                    return []
+                db.execute("INSERT OR REPLACE INTO reading_batch_heads VALUES(?,?)", (batch_owner,batch_digest))
             return [self._append(db, record) for record in records]
 
     @staticmethod

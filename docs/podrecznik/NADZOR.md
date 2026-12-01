@@ -9,6 +9,14 @@ W **Projekt i pliki** otwórz wskaźnik komponentu. Odczytaj stan całego przebi
 3. Usuń przyczynę wskazaną przez obserwację. Jeżeli problem dotyczy modelu, sprawdź profil i proces LOCAL. Przy problemie po stronie SaaS sprawdź bramkę, most i sesję dostawcy. Osobna próba SaaS E2E może wysłać syntetyczne żądanie przez skonfigurowane połączenie. Uruchom ją z panelu diagnostycznego, jeśli chcesz wykonać tę wysyłkę.
 4. Powtórz test po przywróceniu usługi. Sprawdź bieżący `run_id` oraz wynik wszystkich elementów. `READY` dopuszcza zwykłe działania Studio. Misja nadal wymaga własnego recenzenta, dowodów wykonania i mandatu, jeśli obejmuje zapis chronionych źródeł. [Meta-SBOM](META-SBOM.md)
 
+## Czy LOCAL analizował stan źródeł?
+
+Otwórz diagnostykę elementu i rozwiń **Analiza modelu LOCAL**. Przy kwalifikacji serwera kolektor pobiera opublikowaną obserwację **własnego projektu Studio**. Karta operatora może pokazywać inny projekt. W polu `project_observation` sprawdź generację, skrót zakresu, kompletność i liczniki zmian. Status `CHECKING` oznacza trwającą pracę, `PARTIAL` częściowe pokrycie, a `UNAVAILABLE` brak wystarczającego odczytu. Lista dodanych czy zmodyfikowanych plików może zmienić się przy całkowicie sprawnym systemie.
+
+Wynik `inference_observed: true` wymaga powiązanego pokwitowania rzeczywistej odpowiedzi LOCAL. Po inferencji kolektor pobiera stan obserwacji po raz drugi. Pole `project_readback.matched` potwierdza zgodność tych dwóch odczytów opublikowanego stanu. Jeśli generacja lub jej kwalifikacja zmieniła się w międzyczasie, wynik analizy to `UNKNOWN`. W panelu zgodności projektu można rozpocząć ponowny pomiar dysku. Przebieg nadzoru zachowuje wybrany stan i hipotezę. Numer generacji, rozpoznane kategorie i liczniki wystarczają do analizy LOCAL; ścieżki, tekst źródeł i treść wyjątków pozostają poza tym wywołaniem.
+
+Przy braku LOCAL sprawdź `inference_observed`, opis wyniku i sondę modelu. Zebrane fakty projektu pozostają dostępne. Wskazanie `project_sources` w wynikach LOCAL prowadzi operatora do diagnostyki odczytu źródeł. O gotowości procesu decydują sondy rozruchowe, o aktualności plików pomiar projektu, a o publikacji chronionej zmiany decyzja przypisana do konkretnego wniosku.
+
 ## Co rozstrzyga wynik
 
 | Właściciel | Operacja i odpowiedzialność |

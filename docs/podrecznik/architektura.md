@@ -24,6 +24,10 @@ Wejście katalogu projektu to [run_studio.py](../../run_studio.py). Zwykły star
 | Komunikacja i wykonawcy | [communication_devices.py](../../src/lion_studio/communication_devices.py) wersjonuje urządzenia, kontrakty, powiązania i funkcje. [holomosaic.py](../../src/lion_studio/holomosaic.py) prowadzi stan konkretnej wymiany, a [canonical_saas.py](../../src/lion_studio/canonical_saas.py) adaptuje ścieżkę SaaS. [runtime_bridge.py](../../src/lion_studio/runtime_bridge.py) komunikuje się m.in. z bramką i Mission Control. |
 | Rozmowy R24 | [r24_conversations.py](../../r24_conversations.py) udostępnia odczyt rozmowy SQLite i zapis w dedykowanej bazie lokalnej. [SOURCE.json](../../src/lion_studio/r24_ledger/SOURCE.json) wskazuje pochodzenie plików i rewizje. Zdarzenie `PERSISTED` potwierdza lokalne utrwalenie. |
 
+## Model projektu i źródła
+
+Własność projektu jest rozdzielona według operacji. Drzewo robocze dostarcza bieżące bajty, Git przechowuje zatwierdzone źródła, a zapisany projekt utrzymuje decyzje autora o geometrii i relacjach. Obserwacja projektu wiąże pomiar z jego zakresem i generacją. Polecenia odświeżenia, zapis projektu, commit i push mają odrębne wyniki. W diagnozie należy porównywać obserwacje tego samego projektu i zakresu. [Kontrakt ewolucji](../model/ewolucja.md) · [Procedura operatora](OBSLUGA.md#scena-i-struktura)
+
 ## Droga wiadomości
 
 Funkcja w Brokerze wskazuje wersję powiązania. Powiązanie wskazuje urządzenie i kontrakt danych. Utworzenie sesji przypina te odniesienia. Plan określa treść, kontekst, adresata, identyfikator żądania i skrót planu. Po poleceniu wykonania transport prowadzi wymianę pod tym samym identyfikatorem. Studio sprawdza zwróconą treść względem schematu wyjścia. Wynik można ponownie odczytać z historii tej sesji.

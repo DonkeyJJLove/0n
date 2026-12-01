@@ -22,6 +22,9 @@ Invoke-RestMethod "$studio/api/registry/workspace" | Select-Object root, databas
 | Rozwój i Help | `GET /api/development/problem/control`, `GET /api/help/history` | Stan wskazanej misji i jej kontynuacji lub historia opisu wskazanego podmiotu. |
 | META-SBOM R1 | `GET /api/meta-sbom/status`, `POST /api/meta-sbom/control` | Odczyt chronionego zakresu, decyzje dla generacji i wyniki porównania plików. Obie trasy wymagają tokenu Studio. Decyzja w przeglądarce wymaga również jednorazowego kodu operatora. [Procedura](META-SBOM.md) |
 | Nadzór startowy | `GET /api/supervision`, `GET /api/supervision/activity`, `GET /api/supervision/events?run_id=…` | Wynik startu, incydenty z rejestratora i zdarzenia wskazanego testu. [Znaczenie stanów](NADZOR.md) |
+| Obserwacja projektu | `GET /api/live/status?project_id=…`, `POST /api/live/reconcile` z polem `project_id` | Stan ostatniego uzgodnienia, generacja i zakres. Wymuszenie ponownego odczytu pozostawia historię decyzji operatora. |
+| Widok i pliki obserwacji | `GET /api/live/view`, `GET /api/live/files`, `GET /api/live/read` | Wskaż `project_id` i `generation`. Dla odczytu pliku podaj dodatkowo względne `path`. Lista obsługuje opcjonalne `path`, `q`, `offset` i `limit`. |
+| Przenośna definicja | `GET /api/project-definition?project_id=…`, `POST /api/project-definition/import` | Eksport publicznych pól, import ze sprawdzeniem schematu i oczekiwanej rewizji. [Format](../model/README.md) |
 | Ślad i diagnostyka | `GET /api/debug/status`, `GET /api/debug/events` | Bieżąca konfiguracja rejestratora i zdarzenia wybranego komponentu. Interfejs debug stosuje kontrolę tokenu. |
 
 ### Jak czytać indeks

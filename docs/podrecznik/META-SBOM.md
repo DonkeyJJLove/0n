@@ -64,6 +64,14 @@ Wróć do funkcji Studio, która utworzyła plan. Dla bezpośredniego planu źr�
 
 **Dziennik decyzji i skutków** pokazuje czas UTC i kolejność zdarzeń. Rozwiń zdarzenie, aby odczytać skrót, powód, identyfikator wykonania i świadectwa, gdy są dostępne. Późniejsza modyfikacja pliku może zmienić jego bieżący stan. Odzyskiwanie po przerwanym wykonaniu może przywrócić pliki.
 
+## Po decyzji operatora
+
+Po zapisie sprawdź SHA-256 odczytanych bajtów w świadectwie misji. Otwórz widok projektu na żywo, uzgodnij źródła i porównaj względną ścieżkę oraz skrót w nowej obserwacji. Generacja obserwacji projektu i generacja uprawnień META-SBOM mają osobnych właścicieli. Odświeżanie sceny, odpowiedź LOCAL i pobranie publicznej definicji projektu nie udzielają zgody na zapis.
+
+Do potwierdzenia synchronizacji odczytaj rodzica i pliki zatwierdzonego commita, potem sprawdź bieżący commit docelowej gałęzi na serwerze przez `git ls-remote origin refs/heads/main` (dla innej gałęzi podaj jej ref). W razie przerwania między etapami odczytaj istniejące pokwitowanie, stan pliku, lokalny commit i zdalną referencję, zanim ponowisz brakującą operację. Zmiana podstawy przez inną osobę wymaga ponownego porównania zakresu, testów i decyzji dotyczącej nowego planu.
+
+Dla zintegrowanego przeglądu misji narzędzie publikacji porównuje przedobrazy z Gitem i fizyczne bajty ze świadectwem zapisu. W środowisku z zainstalowanym pakietem wyświetl plan poleceniem `python -m lion_studio.publish_review --root '<checkout>' --workspace '<workspace>' --review '<git-review:…>' --branch main`. Sprawdź rodzica, gałąź, pełny zakres i wynik testów tej wersji. Do potwierdzenia lokalnego commita dodaj do tego samego polecenia `--approve <plan_digest>`, podstawiając dokładny wynik przejrzanego planu. Osobna opcja `--push` z tą zgodą oznacza publikację zdalną. Przy chronionej gałęzi postępuj zgodnie z jej procedurą PR. [Wykonawca publikacji](../../src/lion_studio/publish_review.py)
+
 ## Zakres zaufania R1
 
 Kontrola obejmuje wykonania i odtworzenia obsługiwane przez `SourceWorkspace` w chronionym korzeniu. Na stronie mieści się 32 wnioski i 100 zdarzeń. Przyciski **Starsze** i **Nowsze** zmieniają stronę w wybranej liście. Odczyt kolejnej strony pobiera stan bieżący. Trasy `GET /api/meta-sbom/status` i `POST /api/meta-sbom/control` wymagają tokenu sesji Studio. Dla decyzji z przeglądarki wymagany jest również nagłówek `X-Lion-Meta-Operator` z jednorazowym kodem. Kod wydaje lokalny terminal.

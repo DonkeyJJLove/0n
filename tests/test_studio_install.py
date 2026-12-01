@@ -3,6 +3,9 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
+import stat
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -40,6 +43,110 @@ class InstallerTests(unittest.TestCase):
     def call(self, *args, **kwargs):
         with contextlib.redirect_stdout(io.StringIO()):
             return installer.install(*args, **kwargs)
+
+    def git(self, *args, root=None):
+        return subprocess.check_output(
+            ["git", "-c", "user.name=Installer Test", "-c", "user.email=installer@example.invalid",
+             "-C", str(root or self.target), *args], stderr=subprocess.PIPE,
+        ).decode().strip()
+
+    def track_baseline(self):
+        self.git("init", "-q")
+        self.git("add", "--", "main.py", ".gitattributes")
+        self.git("commit", "-qm", "Baseline")
+
+    def test_pinned_git_blob_restores_crlf_and_mode_in_linked_worktree(self):
+        original = b"first\r\nsecond\r\n"
+        main = self.target / "main.py"
+        main.write_bytes(original)
+        if os.name != "nt":
+            main.chmod(0o750)
+        mode = stat.S_IMODE(main.stat().st_mode)
+        (self.target / ".gitattributes").write_text("main.py text eol=crlf\n")
+        self.manifest["r1_base"]["main.py"] = installer.sha(main)
+        self.write_manifest()
+        self.track_baseline()
+        head = self.git("rev-parse", "HEAD")
+        index = self.git("ls-files", "--stage")
+        result = self.call(self.target, apply=True)
+        backup = Path(result["backup"])
+        receipt = json.loads((backup / "restore.json").read_bytes())
+        item = receipt["files"][0]
+        self.assertEqual(item["preimage"]["encoding"], "lf-to-crlf")
+        self.assertEqual(item["preimage"]["oid"], self.git("rev-parse", "HEAD:main.py"))
+        self.assertEqual(self.git("rev-parse", item["preimage"]["ref"]), head)
+        self.assertFalse((backup / "files").exists())
+        self.assertEqual(self.git("ls-files", "--stage"), index)
+        self.assertEqual(self.call(self.target, apply=True)["files_to_write"], 0)
+        self.git("add", "--", "main.py", "added.py")
+        self.git("commit", "-qm", "Accepted upgrade")
+        linked = self.target.parent / "linked"
+        self.git("worktree", "add", "-q", "--detach", str(linked))
+        self.git("gc", "--prune=now")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(installer.rollback(backup, apply=True, restore_into=linked)["files_to_write"], 2)
+            self.assertEqual(installer.rollback(backup, apply=True, restore_into=linked)["files_to_write"], 0)
+        self.assertEqual((linked / "main.py").read_bytes(), original)
+        self.assertEqual(stat.S_IMODE((linked / "main.py").stat().st_mode), mode)
+        self.assertFalse((linked / "added.py").exists())
+        self.assertEqual(main.read_bytes(), b"new")
+        self.assertEqual(json.loads((backup / "restore.json").read_bytes()), receipt)
+
+    def test_exact_fallback_for_index_changes_filters_and_authorized_local_bytes(self):
+        (self.target / ".gitattributes").write_text("main.py -text\n")
+        self.track_baseline()
+        main = self.target / "main.py"
+        for variant in ["index", "dirty", "filter"]:
+            with self.subTest(variant=variant):
+                self.git("restore", "--staged", "--worktree", "--", "main.py")
+                if variant == "index":
+                    main.write_bytes(b"staged operator version")
+                    self.git("add", "main.py")
+                    main.write_bytes(b"old")
+                elif variant == "dirty":
+                    main.write_bytes(b"permitted alternate release")
+                    self.manifest["reviewed_previous_hashes"] = {"main.py": [installer.sha(main)]}
+                    self.write_manifest()
+                else:
+                    (self.target / ".gitattributes").write_text("main.py ident\n")
+                raw = main.read_bytes()
+                index = self.git("ls-files", "--stage")
+                backup = Path(self.call(self.target, apply=True)["backup"])
+                item = json.loads((backup / "restore.json").read_bytes())["files"][0]
+                self.assertEqual(item["preimage"], {"kind":"local"})
+                self.assertEqual((backup / "files/main.py").read_bytes(), raw)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    installer.rollback(backup, apply=True)
+                self.assertEqual(self.git("ls-files", "--stage"), index)
+                self.assertEqual(main.read_bytes(), raw)
+
+    def test_git_ref_loss_or_mode_edit_refuses_rollback_and_old_receipts_work(self):
+        (self.target / ".gitattributes").write_text("main.py -text\n")
+        self.track_baseline()
+        backup = Path(self.call(self.target, apply=True)["backup"])
+        receipt = json.loads((backup / "restore.json").read_bytes())
+        main = self.target / "main.py"
+        item = receipt["files"][0]
+        if os.name != "nt":
+            main.chmod(0o700)
+            with self.assertRaisesRegex(ValueError, "zmienił się"):
+                installer.rollback(backup, apply=True)
+            main.chmod(item["after_mode"])
+        self.git("update-ref", "-d", item["preimage"]["ref"], item["preimage"]["commit"])
+        with self.assertRaisesRegex(ValueError, "przedobrazu Git"):
+            installer.rollback(backup, apply=True)
+        self.assertEqual(main.read_bytes(), b"new")
+        # A v2 unpacked release stored only files/<path> and hashes.
+        (backup / "files").mkdir()
+        (backup / "files/main.py").write_bytes(b"old")
+        receipt["schema"] = "lion.studio.restore/v2"
+        for entry in receipt["files"]:
+            for key in ["preimage", "before_mode", "after_mode"]:
+                entry.pop(key, None)
+        (backup / "restore.json").write_text(json.dumps(receipt))
+        with contextlib.redirect_stdout(io.StringIO()):
+            installer.rollback(backup, apply=True)
+        self.assertEqual(main.read_bytes(), b"old")
 
     def test_plan_is_readonly_and_apply_has_verified_rollback(self):
         self.call(self.target)

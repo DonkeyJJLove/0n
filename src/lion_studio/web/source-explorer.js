@@ -32,6 +32,34 @@ function status(text, error = false) {
   const host = $('#se-status'); if (host) { host.textContent = text; host.classList.toggle('se-error', error); }
   const dialog = $('#se-file-status'); if (dialog && $('#source-file-dialog').open) { dialog.textContent = text; dialog.classList.toggle('se-error', error); }
 }
+function livePin(){return window.LionLiveSource?.binding()||null;}
+function pinKey(pin){return pin?JSON.stringify([pin.project_id,pin.generation,pin.mode,pin.catalog_id]):'';}
+async function observed(operation,pin,params){
+  if(pin.generation) return window.LionStudio.apiWorkbench('/api/live/'+operation+'?'+qs({project_id:pin.project_id,generation:pin.generation,...params}));
+  // Pre-LIVE project revisions only have a CatalogStore pin. Read that exact revision.
+  const base={catalog_id:pin.catalog_id,revision:pin.catalog_revision};
+  const query=(args)=>window.LionStudio.apiWorkbench('/api/architecture/query?'+qs({...base,...args}));
+  async function findPath(path,kind){
+    for(let offset=0;;offset+=100){
+      const page=await query({q:path,kind,offset,limit:100});
+      const match=page.items.find(a=>a.path===path);if(match)return match;
+      if(offset+page.items.length>=page.total||!page.items.length)return null;
+    }
+  }
+  if(operation==='files'){
+    const parent=params.path?await findPath(params.path,'directory'):{id:pin.root_node};
+    if(!parent?.id)throw Error('Katalog nie występuje w zapisanej rewizji.');
+    const page=await query({...params,parent_id:parent.id});
+    return {...page,generation:0,path:params.path,source_root:pin.source_root,items:page.items.map(row=>({
+      name:row.name,kind:row.source_kind||row.kind,path:row.path,readonly:true,reason:row.source?.status,sha256:row.source?.sha256}))};
+  }
+  const member=await findPath(params.path,'file');
+  if(!member?.source?.sha256)throw Error('W zapisanym katalogu brakuje dowodu bajtów pliku.');
+  if(pin.source_root!==state.info?.source_root)throw Error('Zapisany katalog i broker wskazują różne korzenie.');
+  const result=await api('read',undefined,{path:params.path});
+  if(result.sha256!==member.source.sha256)throw Error('Dostępne bajty różnią się od zapisanego SHA-256.');
+  return {...result,generation:0};
+}
 async function api(operation, body, query) {
   if (typeof window.LionStudio?.apiWorkbench !== 'function') throw new Error('Studio jeszcze się uruchamia. Poczekaj na wczytanie projektu.');
   return window.LionStudio.apiWorkbench('/api/source/' + operation + (query ? '?' + qs(query) : ''), body);
@@ -149,14 +177,19 @@ async function ensureInfo() {
 function parentPath(path) { return path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : ''; }
 function baseName(path) { return path.split('/').filter(Boolean).at(-1) || 'Katalog główny'; }
 async function loadDirectory(path = state.path, {offset = 0, query = state.q} = {}) {
-  const ticket = ++state.request; closeMenu();
+  const ticket = ++state.request, pin=livePin(); closeMenu();
   $('#se-results').setAttribute('aria-busy', 'true'); status('Odczyt katalogu źródłowego…');
   try {
     await ensureInfo();
-    const result = await api('list', undefined, {path, q: query, offset, limit: state.limit});
+    const params={path,q:query,offset,limit:state.limit};
+    const result=pin ? await observed('files',pin,params) : await api('list',undefined,params);
+    if(pinKey(pin)!==pinKey(livePin()))return false;
+    if(pin && result.generation!==pin.generation)throw Error('Odpowiedź dotyczy innej generacji.');
+    if(pin && result.source_root)$('#se-root').textContent=result.source_root;
+    $('#se-results').dataset.generation=pin?String(pin.generation):'';
     if (ticket !== state.request) return false;
     state.path = result.path ?? path; state.q = query; state.offset = offset; state.listing = result;
-    renderDirectory(); status(`${result.total ?? entries(result).length} elementów${query ? ' dla filtra' : ''} · źródła lokalne`);
+    renderDirectory(); status(`${result.total ?? entries(result).length} elementów${query ? ' dla filtra' : ''} · ${pin?(pin.mode==='HISTORY'?'historia':'na żywo')+' · g'+pin.generation:'eksploracja źródeł lokalnych'}`);
     return true;
   } catch (error) { if (ticket === state.request) status(error.message || String(error), true); return false; }
   finally { if (ticket === state.request) $('#se-results').removeAttribute('aria-busy'); }
@@ -173,7 +206,7 @@ function renderDirectory() {
     const directory = item.kind === 'directory';
     const row = el('div', {class: 'se-file-row', role: 'listitem', 'data-se-path': item.path,
       oncontextmenu: event => { event.preventDefault(); showMenu(event, item); }});
-    const open = button('', () => directory ? loadDirectory(item.path, {query: ''}) : openFile(item.path),
+    const open = button('', () => directory ? loadDirectory(item.path, {query: ''}) : openFile(item.path,{expected_sha256:item.sha256}),
       {class: 'se-file-name', title: `${item.path}${item.readonly ? '\nTylko odczyt: ' + (item.reason || 'Chronione źródło') : ''}`});
     open.append(el('span', {class: 'se-glyph', 'aria-hidden': 'true'}, directory ? '▸' : item.kind === 'link' ? '↗' : '◇'),
       el('span', {class: 'se-file-label'}, item.name || baseName(item.path)), item.readonly ? el('span', {class: 'se-lock', 'aria-label': 'Tylko odczyt'}, '⌑') : null);
@@ -189,16 +222,33 @@ function renderDirectory() {
 function showDialog() { const dialog = $('#source-file-dialog'); if (!dialog.open) dialog.showModal(); state.editor?.refresh(); }
 async function openFile(path, options = {}) {
   if (!canLeave()) return false;
-  const prior=captureSourceContext();const result = await api('read', undefined, {path});
-  if(!sameSourceContext(prior))return staleSourceResponse();
+  const prior=captureSourceContext(), pin=options.currentDisk?null:livePin(), key=pinKey(livePin());
+  await ensureInfo();
+  if(options.currentDisk && !options.explicitBroker && livePin()?.source_root && livePin().source_root!==state.info.source_root){
+    showSourceIssue(path,'Korzeń bieżącego brokera różni się od korzenia tego projektu.');return false;
+  }
+  let result;
+  try {result=pin ? await observed('read',pin,{path}) : await api('read', undefined, {path});}
+  catch(error){
+    if(!sameSourceContext(prior)||key!==pinKey(livePin()))return staleSourceResponse();
+    if(!pin)throw error;
+    if(state.dirty){status('Baza pliku zmieniła się. Zachowano szkic. '+error.message,true);return false;}
+    showSourceIssue(path,'Brak potwierdzonych bajtów dla g'+pin.generation+'. '+error.message);return false;
+  }
+  if(!sameSourceContext(prior)||key!==pinKey(livePin()))return staleSourceResponse();
+  if(pin && (result.generation!==pin.generation||result.status==='CONFLICT'||result.status==='UNAVAILABLE'||result.content_available===false)){
+    showSourceIssue(path,'Brak potwierdzonych bajtów dla g'+pin.generation+' · '+(result.reason||result.status||'niezgodny odczyt'));return false;
+  }
   if (options.expected_sha256 && result.sha256 !== options.expected_sha256) {
     showPinnedMismatch(path, options.expected_sha256, result.sha256, options.functional_space); return false;
   }
-  state.file = {...result, functional_space: options.functional_space}; state.editing = false; state.dirty = false; state.normalization = ''; hidePlan();
+  const historical=pin?.mode==='HISTORY';
+  state.file = {...result, functional_space: options.functional_space,...(pin&&result.source_root&&state.info?.source_root!==result.source_root?{readonly:true,reason:'Inny korzeń niż broker zapisu'}:{}),...(historical?{historical:true,readonly:true}:{}),
+    ...(pin?{live_generation:pin.generation}:{})}; state.editing = false; state.dirty = false; state.normalization = ''; hidePlan();
   renderFile(); showDialog();
   if (options.symbol) focusSymbol(options.symbol);
   status(result.kind === 'directory' ? 'Manifest katalogu. Żadnych zmian źródeł.' : 'Odczytano przypiętą wersję pliku. Analiza nie uruchamia jego kodu.');
-  return result;
+  return state.file;
 }
 function sourceFacts(file) {
   const facts = file.kind === 'directory' ? null : textFacts(file);
@@ -233,7 +283,7 @@ function renderFile() {
   $('#se-file-body').classList.remove('se-source-changed');
   const readonly = Boolean(file.readonly); const directory = file.kind === 'directory';
   const toolbar = actions(
-    button(file.historical ? 'Odczytaj bieżący plik' : 'Odczytaj ponownie', () => openFile(file.live_path ?? file.path, {functional_space: file.functional_space}), {id: 'se-reread', disabled: file.historical && file.live_path === null}),
+    button(file.historical ? 'Odczytaj bieżący plik' : 'Odczytaj ponownie', () => openFile(file.live_path ?? file.path, {functional_space: file.functional_space,currentDisk:Boolean(file.historical)}), {id: 'se-reread', disabled: file.historical && file.live_path === null}),
     button(directory ? 'Help katalogu' : file.historical&&!file.functional_space?.snapshot_id ? 'Help bieżącego pliku' : 'Help pliku', () => file.historical && file.functional_space?.snapshot_id ?
       window.LionSelfModel.openHelp({kind:'FUNCTIONAL_OBJECT',id:file.functional_space.artifact_id||file.artifact_id,snapshot_id:file.functional_space.snapshot_id,snapshot_digest:file.functional_space.snapshot_digest},{}) :
       window.LionSelfModel.openSourceHelp(file.path, file.kind), {id: 'se-source-help',title:file.historical&&!file.functional_space?.snapshot_id?'Otwiera Help bieżącego pliku na dysku; historyczny tekst edytora zachowuje swoje przypięcie.':'Help dokładnie wskazanego źródła'}),
@@ -278,7 +328,19 @@ function sourceSymbol(symbol) { return {qualified_name: symbol.qualified_name, l
 async function analyze(path, symbol) {
   if (state.dirty) throw new Error('Przed wejściem do modelu wnętrza zapisz albo odrzuć szkic tekstu pliku. Analiza dotyczy przypiętych plików na dysku.');
   let result;
-  try { result = await api('analyze', {path, ...(symbol ? {symbol: sourceSymbol(symbol)} : {})}); }
+  const pin=livePin(),key=pinKey(pin);
+  if(pin?.mode==='HISTORY')return openFile(path);
+  try {
+    let verified;
+    if(pin){
+      verified=await observed('read',pin,{path});
+      if(pinKey(livePin())!==key)return false;
+      if(verified.source_root!==state.info?.source_root){return openFile(path);}
+    }
+    result=await api('analyze', {path, ...(symbol ? {symbol: sourceSymbol(symbol)} : {})});
+    if(pinKey(livePin())!==key)return false;
+    if(verified && result.sha256!==verified.sha256){showPinnedMismatch(path,verified.sha256,result.sha256);return false;}
+  }
   catch (error) { showSourceIssue(path, error.message || String(error)); return false; }
   if (!result.project && (result.readonly || result.kind !== 'file')) {
     state.file = result; state.editing = false; state.dirty = false; hidePlan(); renderFile(); showDialog();
@@ -313,7 +375,7 @@ function showPinnedMismatch(path, expected, current, context) {
   $('#se-file-body').replaceChildren(...[
     note('Artefakt wskazuje inną wersję niż bieżący plik. Nie zastąpiono przypiętego źródła bieżącą treścią.'),
     json('Przypięcie i bieżący odczyt', {expected_sha256: expected, current_sha256: current}), relationContext(context),
-    actions(button('Odczytaj bieżący plik jako osobny odczyt', () => openFile(path, {functional_space: context}))),
+    actions(button('Odczytaj bieżący plik jako osobny odczyt', () => openFile(path, {functional_space: context,currentDisk:true}))),
   ].filter(Boolean)); showDialog(); status('Przypięcie źródła jest historyczne. Odczyt bieżący wymaga osobnej akcji.', true);
 }
 async function prepareEdit() {
@@ -456,8 +518,8 @@ function showMenu(event, item) {
     }}, el('span', {class: 'se-menu-caption'}, item.path),
     action(directory ? 'Otwórz katalog' : 'Otwórz plik', () => directory ? loadDirectory(item.path, {query: ''}) : openFile(item.path)),
     action(directory ? 'Help katalogu' : 'Help pliku', () => window.LionSelfModel.openSourceHelp(item.path, item.kind)),
-    directory ? action('Manifest i skrót katalogu', () => openFile(item.path)) : action('Modeluj wnętrze pliku', () => analyze(item.path)),
-    !directory ? action('Edytuj tekst', async () => { await openFile(item.path); if (!state.file.readonly && $('#se-editor')) { startEditing(); } }, {disabled: item.readonly}) : null,
+    directory ? action('Manifest i skrót katalogu', () => openFile(item.path)) : action('Modeluj wnętrze pliku', () => analyze(item.path),{disabled:livePin()?.mode==='HISTORY'}),
+    !directory ? action('Edytuj tekst', async () => { await openFile(item.path); if (state.file && !state.file.readonly && $('#se-editor')) { startEditing(); } }, {disabled: item.readonly}) : null,
     action(directory ? 'Zaplanuj usunięcie katalogu…' : 'Zaplanuj usunięcie pliku…', async () => { const file = await openFile(item.path); if (file) await planDelete(file); }, {disabled: item.readonly, class: 'danger'}),
     action('Historia / przywracanie', () => showOperations(item.path)),
     item.readonly ? el('span', {class: 'se-menu-reason'}, item.reason || 'Źródło chronione · tylko odczyt') : null);
@@ -548,12 +610,13 @@ function artifactSymbol(artifact, file) {
 }
 async function inspectArtifact(artifact) {
   if (state.dirty) throw new Error('Przed wejściem do modelu wnętrza zapisz albo odrzuć szkic tekstu pliku.');
-  if (spaceContext(artifact)?.snapshot_id) return openForArtifact(artifact);
+  if (spaceContext(artifact)?.snapshot_id||livePin()?.mode==='HISTORY') return openForArtifact(artifact);
   const path = await artifactPath(artifact); const qualified = artifact?.metadata?.self_source?.qualified_name || artifact?.metadata?.qualified_name;
   let symbol;
   const expected = artifactSourceHash(artifact, path);
   if (qualified || expected) {
-    try { const file = await api('read', undefined, {path});
+    try { const pin=livePin();const file=pin?await observed('read',pin,{path}):await api('read', undefined, {path});
+      if(pinKey(pin)!==pinKey(livePin()))return false;
       if (expected && file.sha256 !== expected) { showPinnedMismatch(path, expected, file.sha256, artifact.metadata?.functional_space); return false; }
       symbol = artifactSymbol(artifact, file); }
     catch (error) { showSourceIssue(path, error.message || String(error)); return false; }
@@ -579,26 +642,31 @@ async function reviewPlanArgs(args, context) {
   if (context) $('#se-plan').append(json('Pochodzenie propozycji', context));
   return state.plan;
 }
-async function openWorkspaceBrowser(path=state.path,{offset=0,query=''}={}) {
+async function openWorkspaceBrowser(path=state.path,{offset=0,query='',exploreDisk=false}={}) {
   if(!canLeave())return false;
-  const prior=captureSourceContext();await ensureInfo();const result=await api('list',undefined,{path,limit:80,offset,q:query});
-  if(!sameSourceContext(prior))return staleSourceResponse();
+  const prior=captureSourceContext(), scenePin=livePin(),pin=exploreDisk?null:scenePin;
+  await ensureInfo();
+  const params={path,limit:80,offset,q:query};
+  const result=pin?await observed('files',pin,params):await api('list',undefined,params);
+  if(!sameSourceContext(prior)||pinKey(scenePin)!==pinKey(livePin()))return staleSourceResponse();
   disposeEditor();state.file=null;state.editing=false;state.dirty=false;state.plan=null;
-  $('#se-file-body').dataset.lionSourceView='browser';$('#se-file-title').textContent='Edytor źródeł';$('#se-file-path').textContent=state.info.source_root||'Źródła Studio';
+  $('#se-file-body').dataset.lionSourceView=exploreDisk?'disk-browser':'browser';$('#se-file-title').textContent='Edytor źródeł';$('#se-file-path').textContent=result.source_root||state.info.source_root||'Źródła Studio';
+  const browse=(path,params={})=>openWorkspaceBrowser(path,{...params,exploreDisk});
+  const read=(path,params={})=>openFile(path,{...params,currentDisk:exploreDisk,explicitBroker:exploreDisk});
   const rows=entries(result).map(item=>button((item.kind==='directory'?'▸ ':'◇ ')+(item.name||baseName(item.path)),
-    ()=>item.kind==='directory'?openWorkspaceBrowser(item.path):openFile(item.path),{class:'se-browser-file',title:item.path}));
-  const form=el('form',{class:'se-browser-path',onsubmit:event=>{event.preventDefault();run(()=>openWorkspaceBrowser($('#se-browser-path').value.trim().replace(/\\/g,'/'),{query:$('#se-browser-query').value.trim()}));}},
+    ()=>item.kind==='directory'?browse(item.path):read(item.path,{expected_sha256:item.sha256}),{class:'se-browser-file',title:item.path}));
+  const form=el('form',{class:'se-browser-path',onsubmit:event=>{event.preventDefault();run(()=>browse($('#se-browser-path').value.trim().replace(/\\/g,'/'),{query:$('#se-browser-query').value.trim()}));}},
     el('label',{htmlFor:'se-browser-path'},'Katalog względem źródła'),el('input',{id:'se-browser-path',value:path,placeholder:'src/lion_studio'}),el('button',{type:'submit'},'Otwórz katalog'),
     el('label',{htmlFor:'se-browser-query'},'Filtr nazwy / ścieżki'),el('input',{id:'se-browser-query',type:'search',value:query,placeholder:'np. source-explorer'}));
-  const direct=el('form',{class:'se-browser-path',onsubmit:event=>{event.preventDefault();run(()=>openFile($('#se-browser-filepath').value.trim().replace(/\\/g,'/')));}},
+  const direct=el('form',{class:'se-browser-path',onsubmit:event=>{event.preventDefault();run(()=>read($('#se-browser-filepath').value.trim().replace(/\\/g,'/')));}},
     el('label',{htmlFor:'se-browser-filepath'},'Otwórz plik po ścieżce względem źródła'),el('input',{id:'se-browser-filepath',required:true,placeholder:'src/lion_studio/model.py'}),el('button',{type:'submit'},'Otwórz plik'));
   const total=result.total??rows.length;
   $('#se-file-body').replaceChildren(el('section',{id:'se-workspace-browser',class:'se-workspace-browser'},
-    el('h3',{},'Wybierz plik do edycji'),note('Otwórz plik z katalogu źródeł. Edycja działa na szkicu; zapis wymaga przypiętego planu i podglądu różnic.'),form,
-    actions(button('Katalog główny',()=>openWorkspaceBrowser('')),button('↑ Katalog nadrzędny',()=>openWorkspaceBrowser(parentPath(path)),{disabled:!path})),
+    el('h3',{},exploreDisk?'Eksploracja bieżącego katalogu brokera':'Wybierz plik do edycji'),exploreDisk?note('Lista przedstawia dysk w chwili odczytu. Może zawierać ścieżki poza zakresem obserwacji projektu.'):null,note('Otwórz plik z katalogu źródeł. Edycja działa na szkicu; zapis wymaga przypiętego planu i podglądu różnic.'),form,
+    actions(button('Katalog główny',()=>browse('')),button('↑ Katalog nadrzędny',()=>browse(parentPath(path)),{disabled:!path})),
     el('div',{class:'se-browser-files'},...rows),
-    el('nav',{class:'se-map-pagination','aria-label':'Strony plików w edytorze'},button('← Poprzednie',()=>openWorkspaceBrowser(path,{offset:Math.max(0,offset-80),query}),{id:'se-browser-previous',disabled:offset===0}),
-      el('span',{},total?`${offset+1}–${Math.min(offset+rows.length,total)} / ${total}`:'Brak wyników'),button('Następne →',()=>openWorkspaceBrowser(path,{offset:offset+80,query}),{id:'se-browser-next',disabled:offset+rows.length>=total})),direct));
+    el('nav',{class:'se-map-pagination','aria-label':'Strony plików w edytorze'},button('← Poprzednie',()=>browse(path,{offset:Math.max(0,offset-80),query}),{id:'se-browser-previous',disabled:offset===0}),
+      el('span',{},total?`${offset+1}–${Math.min(offset+rows.length,total)} / ${total}`:'Brak wyników'),button('Następne →',()=>browse(path,{offset:offset+80,query}),{id:'se-browser-next',disabled:offset+rows.length>=total})),direct));
   switchMode('files',{load:false});showDialog();status('Pracownia źródeł jest gotowa. Wybierz plik.');return result;
 }
 async function openWorkspace(options={}) {
@@ -625,7 +693,8 @@ function mount() {
     button('Pliki', () => switchMode('files'), {id: 'se-tab-files', role: 'tab', 'aria-selected': 'false', 'aria-controls': 'se-panel'}));
   sidebar.prepend(tabs);
   sidebar.append(el('section', {id: 'se-panel', class: 'se-panel', role: 'tabpanel', 'aria-labelledby': 'se-tab-files', hidden: true},
-    el('div', {class: 'se-source-heading'}, el('h2', {}, 'Źródła Studio'), el('small', {id: 'se-root'}, 'Katalog aplikacji')),
+    el('div', {class: 'se-source-heading'}, el('h2', {}, 'Źródła Studio'), el('small', {id: 'se-root'}, 'Katalog aplikacji'),
+      button('Eksploruj bieżący dysk',()=>openWorkspaceBrowser('',{exploreDisk:true}),{id:'se-explore-disk'})),
     el('form', {class: 'se-filters', onsubmit: event => { event.preventDefault(); clearTimeout(state.timer); loadDirectory($('#se-path').value.trim().replace(/\\/g, '/'), {query: $('#se-query').value.trim()}); }},
       el('label', {}, 'Ścieżka względem źródeł', el('input', {id: 'se-path', value: '', placeholder: 'src/lion_studio'})),
       el('label', {}, 'Szukaj nazw / ścieżek w katalogu', el('input', {id: 'se-query', type: 'search', placeholder: 'Szukaj plików…', oninput: () => { clearTimeout(state.timer); state.timer = setTimeout(() => loadDirectory(state.path, {query: $('#se-query').value.trim()}), 300); }})),
@@ -653,6 +722,25 @@ function mount() {
   document.addEventListener('pointerdown', event => { if (menu && !menu.contains(event.target)) closeMenu(); }, {capture: true});
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
   window.addEventListener('beforeunload', event => { if (state.dirty) { event.preventDefault(); event.returnValue = ''; } });
+  window.addEventListener('lion:basechanged',event=>{
+    if(state.dirty&&event.detail?.project_id===livePin()?.project_id)
+      status('Baza pliku zmieniła się do g'+event.detail.generation+'. Zachowano szkic. Przed zapisem sprawdź różnice.',true);
+  });
+  let lastGeneration=pinKey(livePin()), lastOwner=livePin()?.project_id;
+  window.addEventListener('lion:sourcegeneration',()=>{
+    const pin=livePin(),key=pinKey(pin);
+    if(key===lastGeneration)return;
+    const ownerChanged=lastOwner!==pin?.project_id;
+    lastGeneration=key;lastOwner=pin?.project_id;
+    state.request++;state.viewEpoch++;state.listing=null;closeMenu();$('#se-results').replaceChildren();
+    if(ownerChanged){state.path='';state.offset=0;state.q='';}
+    if($('#se-workspace-browser')&&$('#se-file-body')?.dataset.lionSourceView==='browser'&&$('#source-file-dialog')?.open&&!state.dirty)
+      void run(()=>openWorkspaceBrowser($('#se-browser-path')?.value||'',{query:$('#se-browser-query')?.value||''}));
+    if(state.mode==='files')void loadDirectory(state.path,{offset:state.offset,query:state.q});
+    if($('#source-file-dialog')?.open && state.file && state.file.live_generation!==pin?.generation){
+      status(state.dirty?'Zachowano niezapisany szkic. Baza źródłowa zmieniła generację.':'Otwarty plik jest przypięty do wcześniejszego odczytu. Możesz odczytać bieżący plik.',true);
+    }
+  });
   window.LionSourceExplorer = Object.freeze({openWorkspace:options=>run(()=>openWorkspace(options)),openBrowser:path=>run(()=>openWorkspaceBrowser(path)),open: (path, options = {}) => run(async () => { switchMode('files', {load: false}); await ensureInfo(); return path ? openFile(path, options) : loadDirectory(''); }),
     openForArtifact: artifact => run(() => openForArtifact(artifact)), planDeleteSource: artifact => run(() => planDeleteSource(artifact)),
     inspectArtifact: artifact => run(() => inspectArtifact(artifact)), sourcePathFor: artifactPath,

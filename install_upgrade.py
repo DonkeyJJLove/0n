@@ -14,6 +14,8 @@ import os
 import re
 import shutil
 import stat
+import subprocess
+import tempfile
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -92,20 +94,139 @@ def write_journal(path, journal):
             temp.unlink()
 
 
+def git(target, *args):
+    environment = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    environment.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_REPLACE_OBJECTS="1", GIT_TERMINAL_PROMPT="0")
+    return subprocess.run(
+        ["git", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + os.devnull,
+         "--literal-pathspecs", "-C", str(target), *args],
+        capture_output=True, check=True, env=environment, timeout=20,
+    ).stdout
+
+
+def git_path(target, option):
+    output = git(target, "rev-parse", "--path-format=absolute", option)
+    return Path(os.fsdecode(output.rstrip(b"\r\n"))).resolve()
+
+
+def git_preimage(target, item):
+    """Pin only an ordinary, clean, committed file that we can reconstruct exactly."""
+    path = item["path"]
+    try:
+        if git_path(target, "--show-toplevel") != target.resolve():
+            return None
+        commit = git(target, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+        meta = git(target, "ls-tree", "-z", commit, "--", path).partition(b"\t")[0].split()
+        if len(meta) != 3 or meta[0] not in {b"100644", b"100755"} or meta[1] != b"blob":
+            return None
+        index = git(target, "ls-files", "-z", "--stage", "--", path).partition(b"\t")[0].split()
+        if index != [meta[0], meta[2], b"0"]:
+            return None
+        # Never execute a custom clean/smudge program to qualify restore material.
+        attrs = git(target, "check-attr", "-z", "filter", "working-tree-encoding", "ident", "--", path)
+        if any(value not in {b"unspecified", b"unset"} for value in attrs.split(b"\0")[2::3]):
+            return None
+        git(target, "diff-files", "--quiet", "--no-ext-diff", "--no-textconv", "--", path)
+        blob = meta[2].decode("ascii")
+        raw = git(target, "cat-file", "blob", blob)
+        encoding = "raw"
+        if hashlib.sha256(raw).hexdigest() != item["before"]:
+            if hashlib.sha256(raw.replace(b"\n", b"\r\n")).hexdigest() != item["before"]:
+                return None
+            encoding = "lf-to-crlf"
+        ref = "refs/lion/restore/" + commit
+        try:
+            git(target, "update-ref", ref, commit, "0" * len(commit))
+        except subprocess.CalledProcessError:
+            pass  # Another linked worktree may have already pinned this commit.
+        if git(target, "rev-parse", "--verify", ref).decode().strip() != commit:
+            return None
+        return {"kind": "git", "ref": ref, "commit": commit, "oid": blob, "git_mode": meta[0].decode(),
+                "encoding": encoding}
+    except (OSError, subprocess.SubprocessError):
+        return None  # The exact private preimage must be verified before proceeding.
+
+
+def capture(target, directory, item):
+    source = safe_path(target, item["path"])
+    item["before_mode"] = stat.S_IMODE(source.stat().st_mode)
+    reference = git_preimage(target, item)
+    if reference:
+        item["preimage"] = reference
+        return
+    saved = safe_path(directory / "files", item["path"])
+    saved.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(source, saved)
+    if sha(saved) != item["before"] or stat.S_IMODE(saved.stat().st_mode) != item["before_mode"]:
+        raise ValueError(f"Niezgodna kopia: {item['path']}")
+    item["preimage"] = {"kind": "local"}
+
+
+def original_content(target, directory, item):
+    """Validate the receipt and return exact bytes or a validated legacy/local file."""
+    reference = item.get("preimage", {"kind": "local"})
+    if reference["kind"] == "local":
+        source = safe_path(directory / "files", item["path"])
+        if sha(source) == item["before"] and (item.get("before_mode") is None
+                or stat.S_IMODE(source.stat().st_mode) == item["before_mode"]):
+            return source
+    elif reference["kind"] == "git":
+        commit, oid = reference["commit"], reference["oid"]
+        if (not re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", commit) or len(oid) != len(commit)
+                or not re.fullmatch(r"[a-f0-9]+", oid) or reference["ref"] != "refs/lion/restore/" + commit):
+            raise ValueError("Nieprawidłowa referencja przywracania Git")
+        try:
+            pinned = git(target, "rev-parse", "--verify", reference["ref"]).decode().strip()
+            tree = git(target, "ls-tree", "-z", commit, "--", item["path"]).partition(b"\t")[0].split()
+            if pinned == commit and tree == [reference["git_mode"].encode(), b"blob", oid.encode()]:
+                raw = git(target, "cat-file", "blob", oid)
+                if reference["encoding"] == "lf-to-crlf":
+                    raw = raw.replace(b"\n", b"\r\n")
+                elif reference["encoding"] != "raw":
+                    raise ValueError("Nieznany format przedobrazu Git")
+                if hashlib.sha256(raw).hexdigest() == item["before"] and 0 <= item["before_mode"] <= 0o7777:
+                    return raw
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ValueError(f"Brak potwierdzonego przedobrazu Git: {item['path']}") from exc
+    raise ValueError(f"Niezgodna kopia: {item['path']}")
+
+
+def restore_original(target, directory, item, destination):
+    original = original_content(target, directory, item)
+    if isinstance(original, Path):
+        return atomic_copy(original, destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    fd, filename = tempfile.mkstemp(dir=destination.parent)
+    temporary = Path(filename)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(original)
+            stream.flush()
+            os.fsync(stream.fileno())
+        temporary.chmod(item["before_mode"])
+        os.replace(temporary, destination)
+        return sha(destination)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def matches(path, item, stage):
+    if not path.is_file():
+        return not path.exists() and item[stage] is None
+    mode = item.get(stage + "_mode")
+    return sha(path) == item[stage] and (mode is None or stat.S_IMODE(path.stat().st_mode) == mode)
+
+
 def restore_items(target, backup, items):
     errors = []
     for item in reversed(items):
         try:
             dest = safe_path(target, item["path"])
-            current = sha(dest) if dest.is_file() else None
-            if (dest.exists() and not dest.is_file()) or current != item["written"]:
+            if not matches(dest, item, "written"):
                 raise ValueError("Plik zmienił się od zapisu instalatora; zachowano lokalne zmiany")
             if item["before"] is not None:
-                original = safe_path(backup / "files", item["path"])
-                if sha(original) != item["before"]:
-                    raise ValueError("Niezgodna kopia")
-                atomic_copy(original, dest)
-                if sha(dest) != item["before"]:
+                restore_original(target, backup, item, dest)
+                if not matches(dest, item, "before"):
                     raise ValueError("Niezgodny zapis przywracania")
             elif dest.exists():
                 dest.unlink()
@@ -202,29 +323,25 @@ def install(target, apply=False):
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         backup = backup_root / stamp
         backup.mkdir(exist_ok=False)
-        journal = {"schema": "lion.studio.restore/v2", "target": str(target), "created_at": stamp, "files": planned, "completed": False}
+        journal = {"schema": "lion.studio.restore/v3", "target": str(target), "created_at": stamp, "files": planned, "completed": False}
         for item in planned:
+            item["after_mode"] = stat.S_IMODE(safe_path(ROOT, item["path"]).stat().st_mode)
             if item["before"] is not None:
                 original = safe_path(target, item["path"])
                 if sha(original) != item["before"]:
                     raise ValueError(f"Plik zmienił się przed wykonaniem kopii: {item['path']}")
-                saved = safe_path(backup / "files", item["path"])
-                saved.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(original, saved)
-                if sha(saved) != item["before"]:
-                    raise ValueError(f"Niezgodna kopia: {item['path']}")
+                capture(target, backup, item)
         log = backup / "restore.json"
         write_journal(log, journal)
         applied = []
         try:
             for item in planned:
                 dest = safe_path(target, item["path"])
-                current = sha(dest) if dest.is_file() else None
-                if current != item["before"]:
+                if not matches(dest, item, "before"):
                     raise ValueError(f"Plik zmienił się podczas instalacji: {item['path']}")
                 written = atomic_copy(safe_path(ROOT, item["path"]), dest)
-                applied.append({**item, "written": written})
-                if written != item["after"] or sha(dest) != item["after"]:
+                applied.append({**item, "written": written, "written_mode": stat.S_IMODE(dest.stat().st_mode)})
+                if written != item["after"] or not matches(dest, item, "after"):
                     raise ValueError(f"Błąd weryfikacji zapisu: {item['path']}")
             journal["completed"] = True
             write_journal(log, journal)
@@ -242,34 +359,56 @@ def install(target, apply=False):
         return {**plan, "backup": str(backup)}
 
 
-def rollback(backup, apply=False):
+def rollback(backup, apply=False, restore_into=None):
     backup = Path(backup).absolute()
-    reject_links(backup, backup.parent.parent)
+    reject_links(backup / "restore.json", backup.parent.parent)
     journal = json.loads((backup / "restore.json").read_text(encoding="utf-8"))
-    target = Path(journal["target"]).absolute()
-    if backup.parent.parent.resolve() != target.resolve() or backup.parent.name != ".lion-upgrade-backups":
+    owner = Path(journal["target"]).absolute()
+    if backup.parent.parent.resolve() != owner.resolve() or backup.parent.name != ".lion-upgrade-backups":
         raise ValueError("Kopia nie należy do wskazanego projektu")
+    target = owner if restore_into is None else Path(restore_into).absolute()
+    state = backup
+    if target.resolve() != owner.resolve():
+        reject_links(target, target)
+        try:
+            if any(git_path(root, "--show-toplevel") != root.resolve() for root in (owner, target)):
+                raise ValueError("Cel nie jest korzeniem worktree")
+            if git_path(owner, "--git-common-dir") != git_path(target, "--git-common-dir"):
+                raise ValueError("Worktree należy do innego repozytorium")
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ValueError("Nie można potwierdzić wspólnego repozytorium worktree") from exc
+        identity = hashlib.sha256(os.fsencode(str(backup.resolve()))).hexdigest()
+        state = target / ".lion-upgrade-backups" / ("linked-" + identity)
+        reject_links(state / "restore.json", target)
     if apply:
         with mutation_lock(target):
-            return _rollback_checked(backup, target, apply=True)
-    return _rollback_checked(backup, target, apply=False)
+            state.mkdir(exist_ok=True)
+            return _rollback_checked(backup, state, target, journal, apply=True)
+    return _rollback_checked(backup, state, target, journal, apply=False)
 
 
-def _rollback_checked(backup, target, apply=False):
-    journal = json.loads((backup / "restore.json").read_text(encoding="utf-8"))
+def _rollback_checked(backup, state, target, source_journal, apply=False):
+    state_file = state / ("restore.json" if state == backup else "linked-state.json")
+    reject_links(state_file, target)
+    if state_file.exists():
+        journal = json.loads(state_file.read_text(encoding="utf-8"))
+        if journal["files"] != source_journal["files"]:
+            raise ValueError("Zmieniono zakres manifestu przywracania")
+    else:
+        journal = {**source_journal, "target": str(target), "restore_source": str(backup),
+                   "rollback_in_progress": False}
     items = journal["files"]
     pending = []
     recoverable = not journal.get("completed", False) or journal.get("rollback_in_progress", False)
     for item in items:
         dest = safe_path(target, item["path"])
-        current = sha(dest) if dest.is_file() else None
         if dest.exists() and not dest.is_file():
             raise ValueError(f"Ścieżka nie jest plikiem: {item['path']}")
-        if item["before"] is not None and sha(safe_path(backup / "files", item["path"])) != item["before"]:
-            raise ValueError(f"Niezgodna kopia: {item['path']}")
-        if current == item["before"]:
+        if item["before"] is not None:
+            original_content(target, backup, item)
+        if matches(dest, item, "before"):
             continue
-        if current != item["after"]:
+        if not matches(dest, item, "after"):
             raise ValueError(f"Plik zmienił się po aktualizacji: {item['path']}; przerwano rollback")
         pending.append(item)
     if not pending:
@@ -280,33 +419,39 @@ def _rollback_checked(backup, target, apply=False):
     print(f"Rollback {len(pending)} plików do {target}. Apply={apply}")
     if apply:
         # Preserve upgraded bytes too, so a failed rollback can be compensated.
-        recovery = backup / ("rollback-recovery-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
+        recovery = state / ("rollback-recovery-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ"))
         recovery.mkdir(exist_ok=False)
         recovery_items = []
+        recovery_by_path = {}
         for item in pending:
             current = safe_path(target, item["path"])
-            saved = safe_path(recovery / "files", item["path"])
-            saved.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(current, saved)
-            if sha(saved) != item["after"]:
+            entry = {"path": item["path"], "before": item["after"], "after": item["before"]}
+            capture(target, recovery, entry)
+            recovery_by_path[item["path"]] = entry
+            if not matches(current, item, "after"):
                 raise ValueError(f"Plik zmienił się przed rollback: {item['path']}")
+        write_journal(recovery / "compensation.json",
+                      {"schema": "lion.studio.rollback-compensation/v1", "target": str(target),
+                       "source": str(backup), "files": list(recovery_by_path.values())})
         journal["rollback_in_progress"] = True
-        write_journal(backup / "restore.json", journal)
+        write_journal(state_file, journal)
         try:
             for item in pending:
                 dest = safe_path(target, item["path"])
-                if sha(dest) != item["after"]:
+                if not matches(dest, item, "after"):
                     raise ValueError(f"Plik zmienił się podczas rollback: {item['path']}")
                 if item["before"] is not None:
-                    written = atomic_copy(safe_path(backup / "files", item["path"]), dest)
+                    written = restore_original(target, backup, item, dest)
                 else:
                     dest.unlink()
                     written = None
-                recovery_items.append({"path": item["path"], "before": item["after"], "written": written})
-                if written != item["before"] or (item["before"] is not None and sha(dest) != item["before"]):
+                entry = recovery_by_path[item["path"]]
+                entry.update(written=written, written_mode=stat.S_IMODE(dest.stat().st_mode) if dest.exists() else None)
+                recovery_items.append(entry)
+                if written != item["before"] or not matches(dest, item, "before"):
                     raise ValueError(f"Niezgodny zapis rollback: {item['path']}")
             journal.update(rolled_back=True, rollback_in_progress=False)
-            write_journal(backup / "restore.json", journal)
+            write_journal(state_file, journal)
         except Exception as exc:
             errors = restore_items(target, recovery, recovery_items)
             if errors:
@@ -323,9 +468,12 @@ if __name__ == "__main__":
     parser.add_argument("--target", default=DEFAULT_TARGET)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--rollback", type=Path)
+    parser.add_argument("--restore-into", type=Path, help="Odtwórz ten sam manifest w innym worktree tego repozytorium")
     args = parser.parse_args()
     try:
-        rollback(args.rollback, args.apply) if args.rollback else install(args.target, args.apply)
+        if args.restore_into and not args.rollback:
+            raise ValueError("--restore-into wymaga --rollback")
+        rollback(args.rollback, args.apply, args.restore_into) if args.rollback else install(args.target, args.apply)
     except (ValueError, OSError) as exc:
         print(f"PRZERWANO: {exc}", file=sys.stderr)
         sys.exit(1)

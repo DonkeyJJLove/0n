@@ -1,7 +1,7 @@
 """OS-held profile lock, stale legacy-marker recovery and exact rollback."""
 from contextlib import contextmanager
 from pathlib import Path
-import ctypes as c,json,os,time
+import ctypes as c,json,os,re,tempfile,time
 
 
 def process_state(pid):
@@ -103,30 +103,128 @@ def profile_lock(path,backup,atomic):
             os.close(fd)
 
 
+def profile_path(legacy, path):
+    legacy.reject_links(path)
+    if path.is_symlink() or any(parent.is_symlink() for parent in path.parents):
+        raise ValueError('MODEL_PROFILE_LINK_REFUSED')
+    return path
+
+
+def object_path(legacy, backup, digest):
+    if not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest):
+        raise ValueError('MODEL_PROFILE_INVALID_SHA256')
+    return profile_path(legacy, backup.parent / 'objects' / 'sha256' / digest[:2] / digest[2:])
+
+
+def remember_preimage(legacy, backup, raw):
+    digest = legacy.sha(raw)
+    path = object_path(legacy, backup, digest)
+    if not path.exists():
+        path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+            try:
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+            except BaseException:
+                stream.close()
+                temporary.unlink(missing_ok=True)
+                raise
+        try:
+            # Publication is atomic. Concurrent profiles writing this digest
+            # have identical verified bytes and leave one retained object.
+            os.replace(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
+    if legacy.sha(path.read_bytes()) != digest:
+        raise ValueError('MODEL_PROFILE_OBJECT_READBACK_FAILED')
+    return digest
+
+
+def read_preimage(legacy, backup, receipt):
+    if Path(receipt['target']).absolute() != legacy.SUPERVISOR.absolute():
+        raise ValueError('MODEL_PROFILE_RESTORE_TARGET_CHANGED')
+    if 'schema' not in receipt:
+        source = profile_path(legacy, backup / 'supervisor.before')
+    elif receipt['schema'] == 'lion.model-profile-restore/v2' and receipt.get('object_sha256') == receipt['before_sha256']:
+        source = object_path(legacy, backup, receipt['object_sha256'])
+    else:
+        raise ValueError('MODEL_PROFILE_UNSUPPORTED_RECEIPT')
+    raw = source.read_bytes()
+    if legacy.sha(raw) != receipt['before_sha256']:
+        raise ValueError('MODEL_PROFILE_OBJECT_READBACK_FAILED')
+    return raw
+
+
+def restore_source(legacy, backup, apply=False):
+    """Restore only the owner file. Runtime/endpoint readiness needs a separate observation."""
+    backup = profile_path(legacy, Path(backup).absolute())
+    receipt_path = profile_path(legacy, backup / 'restore.json')
+    source = profile_path(legacy, legacy.SUPERVISOR)
+    def restore():
+        receipt = json.loads(receipt_path.read_bytes())
+        raw = read_preimage(legacy, backup, receipt)
+        current = source.read_bytes()
+        if current == raw:
+            status = 'SOURCE_ALREADY_RESTORED'
+        elif legacy.sha(current) != receipt['after_sha256']:
+            raise ValueError('MODEL_CONCURRENT_SOURCE_CHANGE')
+        elif apply:
+            legacy.atomic_write(source, raw)
+            if source.read_bytes() != raw:
+                raise RuntimeError('MODEL_SOURCE_ROLLBACK_FAILED')
+            status = 'SOURCE_RESTORED'
+        else:
+            status = 'SOURCE_RESTORE_PLANNED'
+        return {'status': status, 'source_sha256': legacy.sha(source.read_bytes()), 'runtime_state': 'UNCONFIRMED'}
+    if not apply:
+        return restore()
+    lock = profile_path(legacy, source.with_name(source.name + '.r16_7_9.lock'))
+    with profile_lock(lock, backup, legacy.atomic_write):
+        result = restore()
+        legacy.atomic_write(backup / 'source-restore-result.json', json.dumps(result, indent=2).encode())
+        return result
+
+
 def source_transaction(legacy,before,after,backup,action,progress):
     path=legacy.SUPERVISOR;backup=Path(backup);legacy.reject_links(path);legacy.reject_links(backup)
     lock=path.with_name(path.name+'.r16_7_9.lock');legacy.reject_links(lock)
-    backup.mkdir(parents=True,exist_ok=False)
+    backup.mkdir(mode=0o700,parents=True,exist_ok=False)
     progress('ACQUIRE_PROFILE_LOCK')
     with profile_lock(lock,backup,legacy.atomic_write)as recovered:
         preimage=path.read_bytes()
         if preimage not in (before,after):raise ValueError('MODEL_SUPERVISOR_SOURCE_CHANGED')
-        legacy.atomic_write(backup/'supervisor.before',preimage)
-        legacy.atomic_write(backup/'restore.json',json.dumps({'target':str(path),'before_sha256':legacy.sha(preimage),
-            'after_sha256':legacy.sha(after),'runtime_rollback':'EXPLICIT_RECONCILIATION;NO_BLIND_RESTART',
-            'recovered_legacy_lock':recovered},indent=2).encode())
+        digest = remember_preimage(legacy, backup, preimage)
+        receipt = {'schema': 'lion.model-profile-restore/v2', 'target': str(path), 'before_sha256': digest,
+                   'after_sha256': legacy.sha(after), 'object_sha256': digest,
+                   'runtime_rollback': 'EXPLICIT_RECONCILIATION;NO_BLIND_RESTART', 'recovered_legacy_lock': recovered}
+        legacy.atomic_write(backup/'restore.json', json.dumps(receipt, indent=2).encode())
+        stored = json.loads((backup/'restore.json').read_bytes())
+        if stored != receipt or read_preimage(legacy, backup, stored) != preimage:
+            raise ValueError('MODEL_PROFILE_RECEIPT_READBACK_FAILED')
         changed=preimage!=after
+        wrote_source = False
         try:
-            if changed:legacy.atomic_write(path,after)
+            if path.read_bytes() != preimage:raise ValueError('MODEL_CONCURRENT_SOURCE_CHANGE')
+            if changed:
+                legacy.atomic_write(path,after)
+                wrote_source = True
             if path.read_bytes()!=after:raise ValueError('MODEL_SOURCE_READBACK_FAILED')
             progress('SUPERVISOR_SOURCE_READY')
             result=action();legacy.atomic_write(backup/'result.json',json.dumps(result,indent=2).encode())
             return result
         except BaseException as exc:
-            legacy.atomic_write(backup/'failure.json',json.dumps({'error_type':type(exc).__name__,'reason':str(exc),
-                'runtime_state':'UNCONFIRMED;NO_BLIND_RESTART'},indent=2).encode())
-            if changed:
-                if path.read_bytes()!=after:raise RuntimeError('MODEL_CONCURRENT_SOURCE_CHANGE; preserve backup')from exc
-                legacy.atomic_write(path,preimage)
-                if path.read_bytes()!=preimage:raise RuntimeError('MODEL_SOURCE_ROLLBACK_FAILED')from exc
+            failure = {'error_type':type(exc).__name__, 'reason':str(exc),
+                       'runtime_state':'UNCONFIRMED;NO_BLIND_RESTART'}
+            try:
+                if wrote_source:
+                    if path.read_bytes() != after:
+                        raise RuntimeError('MODEL_CONCURRENT_SOURCE_CHANGE; preserve backup') from exc
+                    legacy.atomic_write(path,preimage)
+                    if path.read_bytes() != preimage:
+                        raise RuntimeError('MODEL_SOURCE_ROLLBACK_FAILED') from exc
+            finally:
+                # A failed log volume must not prevent restoration of the owner file.
+                legacy.atomic_write(backup/'failure.json', json.dumps(failure,indent=2).encode())
             raise

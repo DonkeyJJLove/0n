@@ -115,7 +115,7 @@ class Store:
         document["revision"] = 0
         return self.save(document, 0, actor, reason, create=True)
 
-    def save(self, document, expected_revision, actor="user", reason="Edycja", create=False, operation="save"):
+    def save(self, document, expected_revision, actor="user", reason="Edycja", create=False, operation="save", *, verify_live=False):
         if isinstance(expected_revision, bool) or not isinstance(expected_revision, int):
             raise ValueError("expected_revision musi być liczbą całkowitą")
         document = copy.deepcopy(document)
@@ -127,6 +127,20 @@ class Store:
                 raise ConflictError("Projekt już istnieje")
             if not create and row is None:
                 raise KeyError("Projekt nie istnieje; użyj importu jako nowego projektu")
+            if verify_live:
+                metadata = document["metadata"]
+                generation, scope = metadata.get("live_generation"), metadata.get("live_scope")
+                pin = metadata.get("catalog_view", {})
+                if type(generation) is not int or not isinstance(scope, str):
+                    raise ConflictError("LIVE_EDIT_PIN_REQUIRED")
+                active = db.execute("""SELECT g.catalog_id,g.catalog_revision,g.project_revision
+                    FROM live_heads h JOIN live_generations g USING(scope,generation)
+                    WHERE h.scope=? AND h.generation=? AND g.project_id=?""",
+                    (scope, generation, project_id)).fetchone()
+                if (active is None or pin.get("catalog_id") != active["catalog_id"]
+                        or pin.get("revision") != active["catalog_revision"]
+                        or active["project_revision"] != expected_revision):
+                    raise ConflictError("LIVE_EDIT_BASE_CHANGED")
             revision = row[0] if row else 0
             if revision != expected_revision:
                 raise ConflictError(f"Projekt ma rewizję {revision}; edycja bazuje na {expected_revision}. Wczytaj bieżącą wersję lub wyeksportuj swoją kopię.")

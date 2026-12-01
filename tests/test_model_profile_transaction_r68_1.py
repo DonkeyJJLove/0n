@@ -77,7 +77,56 @@ class ProfileTransactionTests(unittest.TestCase):
  def test_success_has_exact_preimage_and_result(self):
   backup=self.root/'b';out=transaction.source_transaction(self.legacy,b'before',b'after',backup,lambda:{'status':'READY'},lambda s:None)
   self.assertEqual(out['status'],'READY');self.assertEqual(self.source.read_bytes(),b'after')
-  self.assertEqual((backup/'supervisor.before').read_bytes(),b'before');self.assertEqual(json.loads((backup/'result.json').read_bytes()),out)
+  receipt=json.loads((backup/'restore.json').read_bytes())
+  self.assertEqual(transaction.read_preimage(self.legacy,backup,receipt),b'before')
+  self.assertFalse((backup/'supervisor.before').exists())
+  self.assertEqual(json.loads((backup/'result.json').read_bytes()),out)
+ def test_repeat_source_retains_one_blob_and_separate_operation_receipts(self):
+  receipts=[]
+  for run in ['one','two','three']:
+   backup=self.root/run
+   transaction.source_transaction(self.legacy,b'before',b'before',backup,lambda:{'status':'READY'},lambda s:None)
+   receipts.append(json.loads((backup/'restore.json').read_bytes()))
+  files=[path for path in (self.root/'objects').rglob('*') if path.is_file()]
+  self.assertEqual(len(files),1)
+  self.assertEqual(files[0].read_bytes(),b'before')
+  self.assertEqual(len({receipt['object_sha256'] for receipt in receipts}),1)
+  self.assertFalse(any(self.root.rglob('supervisor.before')))
+ def test_recover_new_and_legacy_source_preserving_concurrent_edits(self):
+  backup=self.root/'operation'
+  transaction.source_transaction(self.legacy,b'before',b'after',backup,lambda:{},lambda s:None)
+  self.assertEqual(transaction.restore_source(self.legacy,backup)['status'],'SOURCE_RESTORE_PLANNED')
+  self.assertEqual(self.source.read_bytes(),b'after')
+  self.source.write_bytes(b'local edits')
+  with self.assertRaisesRegex(ValueError,'CONCURRENT'):
+   transaction.restore_source(self.legacy,backup,True)
+  self.assertEqual(self.source.read_bytes(),b'local edits')
+  self.source.write_bytes(b'after')
+  self.assertEqual(transaction.restore_source(self.legacy,backup,True)['runtime_state'],'UNCONFIRMED')
+  self.assertEqual(self.source.read_bytes(),b'before')
+  self.assertEqual(transaction.restore_source(self.legacy,backup,True)['status'],'SOURCE_ALREADY_RESTORED')
+  legacy=self.root/'legacy'
+  legacy.mkdir()
+  (legacy/'supervisor.before').write_bytes(b'earlier')
+  (legacy/'restore.json').write_text(json.dumps({'target':str(self.source),'before_sha256':self.legacy.sha(b'earlier'),'after_sha256':self.legacy.sha(b'before')}))
+  self.assertEqual(transaction.restore_source(self.legacy,legacy,True)['status'],'SOURCE_RESTORED')
+  self.assertEqual(self.source.read_bytes(),b'earlier')
+ def test_corrupt_content_is_rejected_before_source_mutation(self):
+  backup=self.root/'operation'
+  transaction.source_transaction(self.legacy,b'before',b'before',backup,lambda:{},lambda s:None)
+  receipt=json.loads((backup/'restore.json').read_bytes())
+  transaction.object_path(self.legacy,backup,receipt['object_sha256']).write_bytes(b'corrupt')
+  with self.assertRaisesRegex(ValueError,'OBJECT_READBACK'):
+   transaction.source_transaction(self.legacy,b'before',b'after',self.root/'next',lambda:self.fail('unexpected action'),lambda s:None)
+  self.assertEqual(self.source.read_bytes(),b'before')
+ def test_failed_outcome_journal_does_not_prevent_source_recovery(self):
+  def write(path,raw):
+   if path.name in {'result.json','failure.json'}:raise OSError('outcome volume full')
+   path.write_bytes(raw)
+  self.legacy.atomic_write=write
+  with self.assertRaisesRegex(OSError,'volume full'):
+   transaction.source_transaction(self.legacy,b'before',b'after',self.root/'transaction',lambda:{},lambda stage:None)
+  self.assertEqual(self.source.read_bytes(),b'before')
  def test_concurrent_edit_survives_failure(self):
   def action():self.source.write_bytes(b'user change');raise TimeoutError('fault')
   with self.assertRaisesRegex(RuntimeError,'CONCURRENT_SOURCE_CHANGE'):

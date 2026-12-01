@@ -128,20 +128,33 @@ class SelfWorkspace:
             # This instance does not eagerly load the historical federation
             # atlas. The regular workbench still seeds it on first use.
             catalogs = CatalogStore(self.workspace, seed=False)
+            # Content and analysis are distinct identities. Each new parser/config
+            # or changed derived call graph can create a new revision of one source pin.
+            coverage = catalog.get("coverage", {})
+            key = digest({"schema": 1, "analyzer": "self-reading-r2", "mode": mode, "ref": ref,
+                          "files": files, "artifacts": count, "descriptor": reading["descriptor_digest"],
+                          "source_catalog": catalog["catalog_id"], "composition": composition,
+                          "coverage": {k: coverage.get(k) for k in ("status", "files_indexed", "diagnostics")}})
+            catalog.setdefault("metadata", {})["self_observation_key"] = key
             try:
-                current = catalogs.get(catalog["catalog_id"])["revision"]
+                existing = catalogs.get(catalog["catalog_id"])
             except KeyError:
-                current = None
-            from .view_edits import preserve_reindex
-            if current is not None:
-                catalog = preserve_reindex(catalogs.get(catalog["catalog_id"]), catalog)
-            try:
-                catalogs.save(catalog, current, "Jawny odczyt źródeł własnego Studio; bez wykonania kodu")
-            except ConflictError:
-                # Another reader may have saved the same source concurrently.
-                # Do not claim that its different snapshot is this observation.
-                raise ConflictError("Katalog samoopisu zmienił się równolegle. Ponów odczyt na nowej rewizji.")
-            catalog = catalogs.get(catalog["catalog_id"])
+                existing = None
+            reused = existing is not None and existing.get("metadata", {}).get("self_observation_key") == key
+            if reused:
+                catalog = existing
+            else:
+                from .view_edits import preserve_reindex
+                if existing is not None:
+                    catalog = preserve_reindex(existing, catalog)
+                try:
+                    catalogs.save(catalog, existing["revision"] if existing else None,
+                                  "Jawny odczyt źródeł własnego Studio; bez wykonania kodu")
+                except ConflictError:
+                    concurrent = catalogs.get(catalog["catalog_id"])
+                    if concurrent.get("metadata", {}).get("self_observation_key") != key:
+                        raise ConflictError("Katalog samoopisu zmienił się równolegle. Ponów odczyt na nowej rewizji.")
+                catalog = catalogs.get(catalog["catalog_id"])
             root_id = next(node["id"] for node in catalog["nodes"] if node.get("parent_id") is None)
             project = project_view(catalog, root_id, depth=1, max_nodes=count)
             project["name"] = "0!n · Studio jako własna przestrzeń pracy"
@@ -159,7 +172,8 @@ class SelfWorkspace:
                         "pointer": "/metadata/self_reading_composition_root/call_edges",
                         "sha256": digest(composition.get("call_edges", [])),
                         "qualification": "FULL_STATIC_CANDIDATES_IN_PINNED_CATALOG_NOT_RUNTIME_TRACE"}}}
-            events = ReadingStore(self.workspace).append_many(reading["readings"])
+            events = ReadingStore(self.workspace).append_many(reading["readings"],
+                batch_owner="self-reading:" + digest(str(self.root)), batch_digest=key)
             self._set("self_source", {"source_mode": mode, "ref": ref,
                 "catalog_id": catalog["catalog_id"], "catalog_revision": catalog["revision"],
                 "coverage": reading["coverage"], "observed_at": now()})

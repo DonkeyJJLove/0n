@@ -251,7 +251,7 @@ def source_writer_lock(workspace, source_root):
 
 
 class SourceWorkspace:
-    def __init__(self, workspace, source_root):
+    def __init__(self, workspace, source_root, *, recover=True):
         supplied = Path(source_root).absolute()
         if not supplied.is_dir() or _linked(supplied):
             raise SourceError('SOURCE_ROOT_NOT_A_REAL_DIRECTORY')
@@ -274,8 +274,9 @@ class SourceWorkspace:
                 CREATE TABLE IF NOT EXISTS source_workspace_receipts (
                     id TEXT PRIMARY KEY, digest TEXT NOT NULL, document TEXT NOT NULL, created_at TEXT NOT NULL);
             ''')
-        with self._lock():
-            self._recover()
+        if recover:
+            with self._lock():
+                self._recover()
 
     def _lock(self):
         return source_writer_lock(self.workspace, self.root)

@@ -5,6 +5,7 @@ from .workspace_db import database_path, connect_workspace
 
 from contextlib import contextmanager
 import gzip
+import hashlib
 import json
 from pathlib import Path
 import sqlite3
@@ -37,6 +38,8 @@ class CatalogStore:
                     id TEXT NOT NULL, revision INTEGER NOT NULL, document BLOB NOT NULL,
                     sha256 TEXT NOT NULL, previous_hash TEXT NOT NULL, created_at TEXT NOT NULL,
                     reason TEXT NOT NULL, PRIMARY KEY(id, revision));
+                CREATE TABLE IF NOT EXISTS live_catalog_objects(
+                    sha256 TEXT PRIMARY KEY, payload BLOB NOT NULL) WITHOUT ROWID;
                 CREATE TABLE IF NOT EXISTS simulation_runs(
                     run_id TEXT PRIMARY KEY, catalog_id TEXT, process_id TEXT, created_at TEXT NOT NULL,
                     sha256 TEXT NOT NULL, document BLOB NOT NULL);
@@ -105,9 +108,11 @@ class CatalogStore:
                 (include_archived or archived_only or not item.get("archived", False))]
 
     @staticmethod
-    def _decode_snapshot(row):
+    def _decode_snapshot(row, db):
+        from . import live_catalog_storage as shared
         try:
-            document = json.loads(gzip.decompress(row["document"]))
+            raw = row["document"]
+            document = shared.decode(db, raw) if raw.startswith(shared.PREFIX) else json.loads(gzip.decompress(raw))
         except (ValueError, OSError, EOFError) as exc:
             raise IntegrityError("Uszkodzony zapis katalogu") from exc
         if digest(document) != row["sha256"]:
@@ -120,9 +125,9 @@ class CatalogStore:
                 row = db.execute("SELECT r.* FROM catalog_revisions r JOIN catalogs c ON c.id=r.id AND c.revision=r.revision WHERE c.id=?", (catalog_id,)).fetchone()
             else:
                 row = db.execute("SELECT * FROM catalog_revisions WHERE id=? AND revision=?", (catalog_id, revision)).fetchone()
-        if row is None:
-            raise KeyError("Nie znaleziono katalogu lub rewizji")
-        return self._decode_snapshot(row)
+            if row is None:
+                raise KeyError("Nie znaleziono katalogu lub rewizji")
+            return self._decode_snapshot(row, db)
 
     def _write_index(self, db, document, snapshot_sha256):
         """Called inside the same transaction as snapshot save or lazy backfill."""
@@ -179,7 +184,7 @@ class CatalogStore:
                 raise KeyError("Nie znaleziono katalogu lub rewizji")
             marker = db.execute("SELECT * FROM catalog_index_revisions WHERE catalog_id=? AND revision=?", (catalog_id, revision)).fetchone()
             if marker is None or marker["index_schema"] != self.INDEX_SCHEMA or (self.fts_available and not marker["fts_ready"]):
-                self._write_index(db, self._decode_snapshot(row), row["sha256"])
+                self._write_index(db, self._decode_snapshot(row, db), row["sha256"])
             elif marker["snapshot_sha256"] != row["sha256"]:
                 raise IntegrityError("Indeks wskazuje inny digest rewizji katalogu")
         return revision
@@ -312,7 +317,17 @@ class CatalogStore:
         with self.connect() as db:
             return [dict(r) for r in db.execute("SELECT revision,sha256,previous_hash,created_at,reason FROM catalog_revisions WHERE id=? ORDER BY revision", (catalog_id,))]
 
-    def save(self, catalog, expected_revision=None, reason="Edycja architektury", *, _lifecycle_change=False):
+    def save_live(self, catalog, base_catalog_id=None):
+        """Publish an independently restorable r1 checkpoint, sharing unchanged shards.
+
+        A previous pin may belong to a different source or be absent after a
+        restart. Content addresses support both cases without an ancestor dependency.
+        """
+        if not str(catalog.get("catalog_id", "")).startswith("live-catalog:"):
+            raise ValueError("Checkpoint wymaga tożsamości katalogu LIVE.")
+        return self.save(catalog, None, "Przygotowanie obserwacji źródeł", _live_checkpoint=True)
+
+    def save(self, catalog, expected_revision=None, reason="Edycja architektury", *, _lifecycle_change=False, _live_checkpoint=False):
         from .architecture import validate_catalog, catalog_summary
         issues = validate_catalog(catalog)
         errors = [i for i in issues if i.get("severity", "error") == "error"]
@@ -322,8 +337,18 @@ class CatalogStore:
             raise ValueError("expected_revision musi być liczbą całkowitą lub null")
         if type(_lifecycle_change) is not bool:
             raise ValueError("_lifecycle_change musi być wartością logiczną")
-        doc = json.loads(canonical(catalog))
+        if _live_checkpoint:
+            # r1 is fixed for this immutable ID. Freeze once, and bind its full
+            # digest to exactly those bytes before constructing shared shards.
+            encoded = canonical({**catalog, "revision": 1}).encode("utf-8")
+            checkpoint_sha = hashlib.sha256(encoded).hexdigest()
+            doc = json.loads(encoded)
+        else:
+            doc = json.loads(canonical(catalog))
         cid = doc["catalog_id"]
+        if _live_checkpoint:
+            from . import live_catalog_storage as shared
+            raw, objects = shared.prepare(doc)
         with self.lock, self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             current = db.execute("SELECT revision,summary FROM catalogs WHERE id=?", (cid,)).fetchone()
@@ -335,16 +360,20 @@ class CatalogStore:
             revision = (actual or 0) + 1
             previous = db.execute("SELECT sha256 FROM catalog_revisions WHERE id=? AND revision=?", (cid, actual)).fetchone()
             doc["revision"] = revision
-            sha = digest(doc)
+            sha = checkpoint_sha if _live_checkpoint else digest(doc)
             summary = catalog_summary(doc)
             summary.update({"catalog_id": cid, "revision": revision, "sha256": sha})
             lifecycle = doc.get("metadata", {}).get("lifecycle", {})
             summary.update(lifecycle_status=lifecycle.get("status", "ACTIVE"),
                            archived=lifecycle.get("status") == "ARCHIVED")
-            raw = gzip.compress(canonical(doc).encode("utf-8"), mtime=0)
+            if _live_checkpoint:
+                shared.store_objects(db, objects)
+            else:
+                raw = gzip.compress(canonical(doc).encode("utf-8"), mtime=0)
             db.execute("INSERT INTO catalog_revisions VALUES(?,?,?,?,?,?,?)", (cid, revision, raw, sha, previous[0] if previous else "", now(), str(reason)[:2000]))
             db.execute("INSERT OR REPLACE INTO catalogs VALUES(?,?,?)", (cid, revision, canonical(summary)))
-            self._write_index(db, doc, sha)
+            if not _live_checkpoint:
+                self._write_index(db, doc, sha)
         return summary
 
     def restore(self, catalog_id, revision, expected_revision):

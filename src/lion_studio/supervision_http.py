@@ -12,6 +12,7 @@ class Frozen(Exception):
 
 
 READS = frozenset({
+    '/api/live/status', '/api/live/view', '/api/live/files',
     '/api/state', '/api/health', '/api/registry/workspace', '/api/ui/contracts',
     '/api/projects', '/api/project', '/api/events', '/api/canonical/status', '/api/runtime/status',
     '/api/debug/status', '/api/debug/report', '/api/debug/events', '/api/meta-sbom/status',

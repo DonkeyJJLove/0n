@@ -61,6 +61,25 @@ $LASTEXITCODE
 
 ## Kopia danych stanowiska
 
+### Odtworzenie zmiany źródłowej
+
+Zachowaj identyfikator wniosku, SHA-256 przed i po operacji oraz commit. Opublikowaną zmianę kodu wycofuj nowym zatwierdzonym commitem, z testami i ponownym odczytem. Do próby odtworzenia wybierz osobne worktree tego samego lokalnego repozytorium i wersję plików odpowiadającą stanowi po instalacji. W PowerShellu podmień znaczniki ścieżek na właściwe lokalne ścieżki.
+
+```powershell
+python install_upgrade.py --rollback '<dziennik-instalacji>' --restore-into '<testowe-worktree>'
+python install_upgrade.py --rollback '<dziennik-instalacji>' --restore-into '<testowe-worktree>' --apply
+```
+
+Pierwsze wywołanie sprawdza plan. Drugie odtwarza pliki na wskazanym celu. Porównaj ich SHA-256 z przedobrazami w dzienniku i uruchom test odtwarzanego elementu. Dla źródła zweryfikowanego w Git nowy instalator wiąże jego blob i commit z trwałą lokalną referencją `refs/lion/restore/`. Wsparcie wymaga potwierdzenia rodzaju pliku, końców linii i oczekiwanych bajtów. Kiedy przedobrazu nie można potwierdzić w Git, instalator zachowuje lokalną kopię bajtową. Nie usuwaj referencji i obiektów używanych przez aktywne pokwitowania. Stare dzienniki `restore.json` i katalogi `files` trzeba zachować razem.
+
+Aktualizacja profilu LOCAL korzysta z osobnego prywatnego magazynu obiektów SHA-256 pod `0n-model-backups/objects/sha256/` oraz dziennika transakcji `R68-…/restore.json`. Do odtworzenia pliku użyj `python tools/local_model/upgrade_context.py --target '<checkout>' --restore-source '<dziennik-R68>'`, sprawdź wynik planu, a następnie dodaj `--apply`. Po odtworzeniu pliku przeprowadź osobną próbę procesu i inferencji. Wcześniejsze `supervisor.before`, dane blokady i logi procesu mają własną retencję.
+
+W zastanych seriach `0n-rNUM-backups` każde wydanie może mieć innego producenta i odbiorcę. W zbadanym przypadku pakiety zawierały `backup-index.json` oraz `before/`, część także `runtime-preparation.json`. Samo istnienie obecnego repozytorium nie daje dowodu odtworzenia dawnej wersji. Przed decyzją o usunięciu konkretnego pakietu porównaj jego `target`, każdy przedobraz i sposób przywrócenia. W audycie z 1 grudnia 2026 r. dwie lokalne kopie `README.md` z archiwum instalatora miały inne SHA-256 niż zapisane w ich manifestach. Pomiar pomijał dane prywatne. Każdy taki brak dowodu wymaga oddzielnego wyjaśnienia i zachowania obu źródeł informacji.
+
+### Odtworzenie prywatnego workspace
+
+W jednej spójnej kopii SQLite zachowaj wskaźnik opublikowanej generacji, jej manifest oraz tabelę współdzielonych obiektów `live_catalog_objects`. Każdy punkt odtworzenia katalogu wskazuje niezmienne fragmenty. Jeden fragment może służyć wielu generacjom. Usunięcie go osobno może uniemożliwić odczyt kilku przypiętych historii. Starsze katalogi zachowują własną reprezentację. Indeks wyszukiwania danej rewizji może zostać zbudowany przy jej pierwszym przeszukaniu.
+
 Git zachowuje źródła, dokumentację i historię zmian kodu. W celu odtworzenia własnego stanowiska zachowaj także używany workspace, konfiguracje i przypięte wydania wymaganych usług. Przed wykonaniem kopii całego workspace zakończ pracę procesów zapisujących do tego katalogu i upewnij się, że nie trwa rozpoczęta operacja. Następnie skopiuj katalog danych w całości do prywatnego miejsca. Przy kopii czynnej pojedynczej bazy użyj mechanizmu backupu SQLite. Osobne kopie baz wykonane w trakcie pracy mogą przedstawiać różne chwile jednej operacji.
 
 Odtwórz kopię do **nowego** katalogu. Uruchom Studio z `--workspace` wskazującym ten katalog, oddzielnym portem i wyłączonym automatycznym startem runtime. Sprawdź katalog bazy przez `/api/registry/workspace`, następnie listę projektów, wybraną rewizję i historię. W razie odtwarzania R24 użyj `r24_conversations.py --db <kopia> verify`, a potem odczytaj konkretne wiadomości i zdarzenia.

@@ -3,6 +3,7 @@ import json
 import unittest
 from unittest.mock import Mock, patch
 
+from lion_studio.meta_sbom import pending_project_requests
 from lion_studio.development_history import DevelopmentHistory
 from lion_studio.problem_solving import ProblemSolving
 
@@ -61,8 +62,11 @@ class MetaSbomProblemPublicationTests(unittest.TestCase):
         def contents():
             return [(case.root / name).read_bytes() for name in targets]
 
+        def pending(project_id='project-alpha', root=case.root):
+            return pending_project_requests(case.workspace, root, project_id)['requests']
+        self.assertEqual(pending(), [])
         run = service.api('prepare', {'id': 'problem-publication', 'description': 'Set both fixture values to 2.',
-                                     'budget': {'max_steps': 24}})['run']
+                                     'context': {'project_id':'project-alpha'}, 'budget': {'max_steps': 24}})['run']
         service.api('start', {'id': run['id'], 'expected_digest': run['digest']})
         class CheckpointInterrupted(BaseException):
             pass
@@ -109,6 +113,11 @@ class MetaSbomProblemPublicationTests(unittest.TestCase):
         self.assertEqual(service.get(run['id'])['run']['digest'], run['digest'])
         independent = SourceWorkspace(case.workspace, case.root)
         requests = independent.meta_sbom.status()['requests']
+        self.assertCountEqual([row['digest'] for row in pending()], [row['digest'] for row in requests])
+        self.assertCountEqual([row['path'] for row in pending()], targets)
+        self.assertTrue(all(row['mission_id'] == run['id'] for row in pending()))
+        self.assertEqual(pending('project-beta'), [])  # same root, different project
+        self.assertEqual(pending(root=case.root.parent), [])  # same project ID, different owner root
         self.assertEqual({r['path'] for r in requests}, set(targets))
         self.assertEqual({r['state'] for r in requests}, {'PENDING'})
         self.assertEqual(len(requests), 2)
@@ -138,6 +147,7 @@ class MetaSbomProblemPublicationTests(unittest.TestCase):
         self.assertEqual(independent.receipts()['total'], 0)
         self.assertEqual(len(case.models.calls), model_count)
         operator('approve', requests[0]['digest'])
+        self.assertEqual([row['digest'] for row in pending()], [requests[1]['digest']])
         waiting = resume(run)
         self.assertEqual(waiting['state'], 'WAITING_META_SBOM')
         self.assertCountEqual([r['allowed'] for r in waiting['source_publication_wait']['plans']], [False, True])
@@ -149,6 +159,7 @@ class MetaSbomProblemPublicationTests(unittest.TestCase):
         self.assertEqual(independent.receipts()['total'], 0)
         self.assertEqual({r['plan_id'] for r in independent.meta_sbom.status()['requests']}, initial_plans)
         operator('approve', requests[1]['digest'])
+        self.assertEqual(pending(), [])
         applied = resume(waiting)
         self.assertEqual(applied['state'], 'RESULT_READY')
         self.assertEqual(applied['source_effect'], 'APPLIED_AND_READBACK_RECONCILED')

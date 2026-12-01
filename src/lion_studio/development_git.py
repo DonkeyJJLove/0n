@@ -109,7 +109,7 @@ class DevelopmentGit:
         self.git('update-ref', ref, new, old or zero)
         if self.ref(ref) != new: raise ConflictError('DEVELOPMENT_GIT_REF_READBACK')
 
-    def commit(self, parent, files, message, extra_parent=None, *, tree_from=None):
+    def commit(self, parent, files, message, extra_parent=None, *, tree_from=None, reuse_parent=False):
         """Overlay explicit allowed files in a fresh index; never reads user index."""
         with tempfile.TemporaryDirectory(prefix='lion-git-') as folder:
             env = {'GIT_INDEX_FILE': str(Path(folder) / 'index'),
@@ -130,6 +130,8 @@ class DevelopmentGit:
                 blob = self.git('hash-object', '-w', '--stdin', data=content).decode().strip()
                 self.git('update-index', '--add', '--cacheinfo', mode, blob, selected, env=env)
             tree = self.git('write-tree', env=env).decode().strip()
+            if reuse_parent and parent and not extra_parent and tree == self.git('rev-parse', parent + '^{tree}').decode().strip():
+                return parent
             args = ['commit-tree', tree]
             for item in [parent, extra_parent]:
                 if item: args += ['-p', item]
@@ -180,7 +182,11 @@ class DevelopmentGit:
             raise ValueError('DEVELOPMENT_GIT_BYTE_LIMIT')
         previous = self.ref(self.current_ref)
         repository_head = self.head()
-        base = self.commit(previous or repository_head, baseline, 'LION source checkpoint for ' + run['id'])
+        linear = run.get('git_history_policy') == LINEAR
+        if linear and not any(c['expected_sha256'] != c['after_sha256'] for c in checked['changes']):
+            raise ValueError('DEVELOPMENT_GIT_NO_SOURCE_DIFFERENCE')
+        base = self.commit(previous or repository_head, baseline, 'LION source checkpoint for ' + run['id'],
+                           reuse_parent=linear)
         # Always checkpoint actual source, including independent operator edits.
         self._update(self.current_ref, base, previous)
         after = {c['path']: c['content'].encode('utf-8') for c in checked['changes']}

@@ -28,6 +28,9 @@ $workspaceTest = Join-Path ([IO.Path]::GetTempPath()) ('0n-dev-' + [guid]::NewGu
 | Start z IDE i ponowne użycie serwera | `tests/test_run_studio_existing_instance.py` | Dokładne powiązanie z projektem, zachowanie jawnych opcji oraz obsługę rzeczywistych błędów startu. |
 | Składnia LPCL i kontrakty faz | `tests/test_studio_lpcl.py` | Wynik kanonicznej kompilacji, poprzedni dialekt, rozróżnienie skrótu tekstu i skrótu IR oraz zgodność plików z manifestem pochodzenia. |
 | Publikacja artefaktu | `tests/test_studio_artifact_registry.py` | Historię rewizji i rozstrzygnięcie konkurencyjnych zapisów na SQLite. |
+| Przenośna definicja projektu | `tests/test_project_definition.py` | Odtworzenie publicznych pól i geometrii oraz reguły kolizji z istniejącą rewizją. |
+| Obserwacja projektu na żywo | `tests/test_live_workspace.py`, `tests/test_live_operator_overlay.py`, `tests/test_live_watch_git.py` | Generacje, pokrycie niepełnego odczytu, zachowanie ręcznych zmian oraz dowody sygnalizowane przez system plików i repozytorium. |
+| Przegląd obserwacji źródeł przez LOCAL | `tests/test_supervision_agent.py` | Powiązanie inferencji z pokwitowaniem, ochronę prywatnych danych i wykrycie zmiany generacji jeszcze podczas odpowiedzi modelu. |
 | Adapter usługi lub tożsamość rozmowy | `tests/test_runtime_bridge.py`, `tests/test_studio_r8_2_conversations.py` | Kontrakt żądania i odpowiedzi, tożsamość rozmowy i zachowanie przy powtórzeniu. |
 | Indeksowanie kodu źródłowego | `tools/test_index_sources.py` | Odczyt struktury bez wykonania analizowanego kodu, skróty plików i oznaczenie luk w odczycie. |
 | Powiązanie dokumentu ze źródłem lub zmiana nazwy symbolu | `tests/test_studio_documentation_r8.py` | Odczyt mapy, utworzenie powiązania, wykrycie rozbieżności bajtów lub sygnatury i zachowanie wcześniejszej rewizji. |
@@ -82,7 +85,7 @@ Dystrybucja udostępnia polecenia `lion-polyhedral-studio` i `lion-polyhedral-de
 3. Wykonaj wybrane regresje. Po zmianie zasobów aplikacji zbuduj wheel i uruchom kontrolę jego zawartości. Sprawdź `git diff --cached --name-status` przed commitem i zachowaj liczbę testów, błędy lub pominięcia w wyniku rzeczywistego przebiegu. Dzienniki operatora zapisuj w jego katalogu danych.
 4. Po opublikowaniu źródeł porównaj `git rev-parse HEAD` z pierwszą kolumną wyniku `git ls-remote origin refs/heads/main` dla wydania z `main`. Po wdrożeniu sprawdź stan nowego przebiegu startowego i jego `run_id`. [Nadzór](NADZOR.md)
 
-Wersja pakietu zadeklarowana w metadanych setuptools wynosi `0.16.9.post53`. Serwer w tej rewizji podaje `16.9.69-rc1` w `/api/health`. W zgłoszeniu błędu warto zapisać commit, wersję Pythona, obie wersje aplikacji, użyte polecenie oraz najmniejszy test odtwarzający problem. Przy zmianie kontraktu opisz także zachowanie dla wcześniejszych danych oraz ponowienia tej samej operacji. W przykładach i zgłoszeniach używaj danych syntetycznych. Aktywny workspace zawiera m.in. historię rozmów, bazy i konfigurację połączeń. [Metadane dystrybucji](../../pyproject.toml) · [Serwer Studio](../../src/lion_studio/server.py)
+Wersja pakietu zadeklarowana w metadanych setuptools wynosi `0.16.9.post54`. Serwer w tej rewizji podaje `16.9.69-rc2` w `/api/health`. W zgłoszeniu błędu warto zapisać commit, wersję Pythona, obie wersje aplikacji, użyte polecenie oraz najmniejszy test odtwarzający problem. Przy zmianie kontraktu opisz także zachowanie dla wcześniejszych danych oraz ponowienia tej samej operacji. W przykładach i zgłoszeniach używaj danych syntetycznych. Aktywny workspace zawiera m.in. historię rozmów, bazy i konfigurację połączeń. [Metadane dystrybucji](../../pyproject.toml) · [Serwer Studio](../../src/lion_studio/server.py)
 
 ## Inwentaryzacja repozytorium
 

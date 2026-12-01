@@ -4,6 +4,10 @@ Punktem wyjścia jest zapisany projekt wybrany z listy w nagłówku. Zaznaczenie
 
 ## Scena i struktura
 
+Przy selektorze projektu wybierz **Na żywo** albo **Historia**, aby otworzyć **Zgodność ze źródłami**. Przycisk wskazuje bieżący tryb i stan pomiaru. Numer `gN` identyfikuje odczyt konkretnego projektu i zakresu. W oknie wybierz **Uzgodnij teraz**, następnie przejrzyj **Różnice** i zweryfikuj konkretną ścieżkę. Po przeniesieniu pliku w IDE sprawdź nazwę i katalog docelowy. Zdarzenie o zmianie uruchamia weryfikację, a potwierdzenie daje kolejny odczyt. Przy niepełnym pomiarze sprawdź jego ograniczenia przed podjęciem decyzji o usunięciu pliku. Liczba obiektów widocznych na stronie sceny opisuje stronicowanie.
+
+**Otwórz historię** służy do oglądania zapisanego kontekstu. **Wróć na żywo** ponownie wybiera bieżącą obserwację. Przy otwartym edytorze zachowaj własną treść i porównaj ją z nową wersją podstawy przed zapisaniem. Polecenie **+ Źródła z katalogu** jawnie dodaje źródła do projektu. Rejestrację źródeł oraz zgodę operatora na wykonanie zmiany opisuje [procedura META-SBOM](META-SBOM.md).
+
 Pojedyncze kliknięcie bryły lub pozycji w drzewie zaznacza artefakt. Dwuklik otwiera jego wnętrze. W inspektorze widać nazwę, rodzaj, opis odpowiedzialności i zagnieżdżenie. Zakładki ścian, parametrów, relacji i źródeł prowadzą do informacji o wybranym obiekcie. Nawigator 3D pozwala ustawić widok i poruszać kamerą. Drzewo po prawej ułatwia wybór obiektu przykrytego przez inne bryły.
 
 Wybierz **＋ Artefakt**, podaj nazwę, rodzaj i obiekt nadrzędny, opisz odpowiedzialność, a następnie zatwierdź formularz. **↗ Relacja** służy do łączenia artefaktów. Przy modelowaniu przepływu danych wybierasz producenta, konsumenta i ich porty. Typy danych, jednostki, kierunki portów i rewizje uczestniczą w walidacji. Relacja semantyczna może wskazywać dwa artefakty bez portów.
@@ -23,6 +27,8 @@ Wybierz **＋ Artefakt**, podaj nazwę, rodzaj i obiekt nadrzędny, opisz odpowi
 **Zapisz** utrwala projekt i jego rewizję. Przy konflikcie zapisu odczytaj najnowszą rewizję i uzgodnij różnice. **Cofnij** działa na lokalnej edycji. Przywrócenie wcześniejszej utrwalonej rewizji tworzy kolejną pozycję historii. W **Projekty / archiwum** można zarządzać widocznymi projektami. W **Bazie artefaktów** samo wybranie projektu i polecenie **Ustaw bieżący projekt jako startowy** wywołują różne operacje.
 
 **Eksportuj** zapisuje dokument projektu jako JSON. **Importuj** służy do wczytania dokumentu, sprawdzenia go i zapisania jako osobnego projektu. **Pakiet asystenta** tworzy ZIP z projektem i dostępnymi danymi towarzyszącymi. Dobierz rodzaj eksportu do odbiorcy i sprawdź jego zawartość przed udostępnieniem. Odtworzenie całego stanowiska wymaga także spójnej kopii jego danych i profili.
+
+W oknie **Zgodność ze źródłami** wybierz **Eksportuj definicję**, aby przygotować przenośny dokument `lion.project-definition/v1`. Obejmuje tożsamość projektu, geometrię, opisy, porty, grupy i relacje. Przejrzyj treść opisów przeznaczonych do publikacji. Eksport pomija operacyjne metadane, załączniki, wartości parametrów i dowody źródłowe. **Importuj definicję** wczytuje ten format do projektu o wskazanym identyfikatorze i oczekiwanej rewizji. W nowym workspace oczekiwana rewizja wynosi 0. Kolizję rozwiąż po ponownym odczycie projektu. Identyczny import zwraca `UNCHANGED`. [Format i walidacja](../../src/lion_studio/project_definition.py)
 
 ## Rozmowa z lokalnym modelem
 

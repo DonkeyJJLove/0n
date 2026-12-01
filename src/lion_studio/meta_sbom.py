@@ -137,6 +137,53 @@ def _readback(root, manifest, image):
     return 'CONFIRMED'
 
 
+def pending_project_requests(workspace, source_root, project_id):
+    """Match a current operator mandate to its waiting mission and explicit project identity."""
+    workspace, root = Path(workspace).resolve(), Path(source_root).resolve()
+    scope = _hash([os.path.normcase(str(workspace)), os.path.normcase(str(root))])
+    result = {"project_id": project_id, "requests": []}
+    with connect_workspace(workspace) as db:
+        db.execute("BEGIN")
+        tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not {"meta_sbom_requests", "artifact_registry_artifacts"}.issubset(tables):
+            return result
+        rows = db.execute("""
+            SELECT r.digest, r.manifest, a.id AS mission_id, json_extract(a.document,'$.payload.goal') AS goal,
+                   json_extract(a.document,'$.payload.reference.project_id') AS ref_project,
+                   json_extract(a.document,'$.payload.bound_subject.ref.project_id') AS selected_project,
+                   json_extract(a.document,'$.payload.context.operator_context.project_id') AS context_project,
+                   json_extract(c.document,'$.payload.value.operator_context.project_id') AS archived_project
+            FROM meta_sbom_requests r
+            JOIN artifact_registry_artifacts a
+                ON a.id=json_extract(r.manifest,'$.origin.run_id') AND a.kind='PROBLEM_SOLVING_REQUEST'
+            LEFT JOIN artifact_registry_artifacts c
+                ON c.id=json_extract(a.document,'$.payload.history_carriers.fields.context.value.id')
+                AND c.digest=json_extract(a.document,'$.payload.history_carriers.fields.context.value.record_digest')
+                AND c.kind='PROBLEM_HISTORY_CHUNK' AND json_extract(c.document,'$.payload.field')='context'
+                AND json_extract(c.document,'$.payload.problem_id')=a.id
+                AND json_extract(c.document,'$.payload.source_root_binding')=json_extract(a.document,'$.payload.source_root_binding')
+            WHERE r.scope=? AND r.kind='EXECUTE' AND r.state='PENDING'
+              AND json_extract(r.manifest,'$.origin.kind')='PROBLEM_PUBLICATION'
+              AND json_extract(a.document,'$.payload.source_root_binding')=?
+              AND json_extract(a.document,'$.payload.state')='WAITING_META_SBOM'
+              AND json_extract(a.document,'$.payload.deadline_unix')>CAST(strftime('%s','now') AS INTEGER)
+              AND json_extract(r.manifest,'$.origin.candidate_digest')=json_extract(a.document,'$.payload.source_publication_wait.candidate_digest')
+              AND json_extract(r.manifest,'$.origin.candidate_digest')=json_extract(a.document,'$.payload.publication_candidate.artifact_digest')
+              AND EXISTS(SELECT 1 FROM json_each(a.document,'$.payload.source_publication_wait.plans') p
+                         WHERE json_extract(p.value,'$.digest')=r.digest AND json_extract(p.value,'$.plan_id')=r.plan_id)
+            ORDER BY a.id, r.path, r.digest""", (scope, _hash(str(root))))
+        for row in rows:
+            projects = {row[key] for key in ("ref_project", "selected_project", "context_project", "archived_project") if row[key]}
+            if projects != {project_id}:
+                continue
+            manifest = json.loads(row["manifest"])
+            if _hash(manifest) != row["digest"]:
+                raise ValueError('META_SBOM_STORED_MANDATE_CHANGED')
+            result["requests"].append({"digest": row["digest"], "path": manifest["path"],
+                                       "mission_id": row["mission_id"], "goal": (row["goal"] or "")[:160]})
+    return result
+
+
 class MetaSbom:
     def __init__(self, workspace, source_root):
         self.workspace = Path(workspace).resolve()

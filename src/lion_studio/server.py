@@ -6,6 +6,8 @@ from contextlib import ExitStack
 import io
 import json
 import mimetypes
+import os
+from hashlib import sha256
 import secrets
 import socket
 import sys
@@ -29,7 +31,7 @@ from .workspace_db import WorkspaceMigrationError
 from .supervision_http import Admission, Frozen, gate_for
 from .functional_operations import R15_OPERATIONS
 
-VERSION = "16.9.69-rc1"
+VERSION = "16.9.69-rc2"
 CANONICAL_STARTUP_WAIT_SECONDS = 300
 ROOT = Path(__file__).resolve().parents[2]
 from .workspace_contracts import static_web_directory
@@ -237,6 +239,10 @@ class StudioHTTPServer(ThreadingHTTPServer):
         from .self_workspace import SelfWorkspace
         self.self_workspace = SelfWorkspace(self.store, source_root or ROOT)
         self.self_workspace.ensure()
+        from .live_workspace import LiveWorkspace
+        self.live_workspace = LiveWorkspace(self.self_workspace)
+        self.live_build = {'protocol': 'lion.studio-live/v1', 'pid': os.getpid(),
+                           'workspace_module_sha256': sha256(Path(__file__).with_name('live_workspace.py').read_bytes()).hexdigest()}
         if not self.supervised:
             for project in self.store.list_projects(include_archived=True):
                 self.store.verify(project["id"])
@@ -253,6 +259,7 @@ class StudioHTTPServer(ThreadingHTTPServer):
         # by their original hosts.
         self.diagnostics.record('studio','SHUTDOWN')
         self._closing.set()
+        self.live_workspace.close()
         if self.admission is not None:
             self.supervision.close()
         with self._catalog_lock:
@@ -667,6 +674,9 @@ class SupervisedStudioServer(StudioHTTPServer):
                                           analyze=lambda report: analyze_local(self, report),
                                           probe_timeouts={'saas_e2e': SAAS_READBACK_WAIT_SECONDS + 45})
             self.admission = Admission(self, self.supervision, probes['saas_e2e'])
+            selected = self.self_workspace.default_project_id()
+            if selected:
+                self.live_workspace.status(selected)
         except BaseException:
             self.server_close()
             raise
@@ -808,6 +818,34 @@ class Handler(BaseHTTPRequestHandler):
                     trace_id=item.get('trace_id'),**{k:item[k] for k in ('route','operation','http_status','error_type','error_code','duration_ms') if k in item})
             return self.send_json({'status':'RECORDED'})
         raise ValueError('DEBUG_ROUTE_OR_FIELDS_INVALID')
+
+    def live_get(self, path, query):
+        required = {
+            '/api/live/status': {'project_id'},
+            '/api/live/view': {'project_id', 'generation'},
+            '/api/live/files': {'project_id', 'generation'},
+            '/api/live/read': {'project_id', 'generation', 'path'},
+        }
+        if path not in required:
+            raise KeyError('LIVE_ROUTE')
+        if path == '/api/live/status' and not query:
+            return self.server.live_workspace.status(self.server.self_workspace.default_project_id())
+        optional = {'path', 'q', 'offset', 'limit'} if path == '/api/live/files' else set()
+        if (not required[path].issubset(query) or set(query) - required[path] - optional
+                or any(len(v) != 1 or len(v[0]) > 4096 for v in query.values())):
+            raise ValueError('LIVE_QUERY')
+        args = {k: v[0] for k, v in query.items()}
+        for name in ('generation', 'offset', 'limit'):
+            if name in args:
+                args[name] = int(args[name])
+        owner = self.server.live_workspace
+        if path == '/api/live/status':
+            return owner.status(**args)
+        if path == '/api/live/view':
+            return owner.view(**args)
+        if path == '/api/live/read':
+            return owner.read(**args)
+        return owner.files(**args)
 
     def selected_id(self, query):
         return (query.get("project_id") or query.get("id") or [self.server.self_workspace.default_project_id()])[0]
@@ -1050,7 +1088,7 @@ class Handler(BaseHTTPRequestHandler):
             if catalog.get("coverage", {}).get("status") == "UNKNOWN" or not catalog.get("nodes"):
                 detail = "; ".join(catalog.get("coverage", {}).get("diagnostics", [])) or "Sprawdź dostępność źródła i wybrany tryb indeksowania."
                 raise ValueError("Indeksowanie nie utworzyło katalogu. " + detail)
-            # A repeated exact snapshot has its own revision; historical atlas stays separate.
+            # Only a verified local observation may bind this catalog to a live root.
             try:
                 from .view_edits import preserve_reindex
                 existing = self.server.catalogs.get(catalog["catalog_id"])
@@ -1058,7 +1096,10 @@ class Handler(BaseHTTPRequestHandler):
                 catalog = preserve_reindex(existing, catalog)
             except KeyError:
                 current = None
-            self.send_json(self.server.catalogs.save(catalog, current, "Rekurencyjny odczyt źródła: " + str(catalog.get("coverage", {}).get("source_basis", "Git"))))
+            saved = self.server.catalogs.save(catalog, current, "Rekurencyjny odczyt źródła: " + str(catalog.get("coverage", {}).get("source_basis", "Git")))
+            if catalog.get("coverage", {}).get("source_basis") == "LOCAL_FILESYSTEM_SNAPSHOT":
+                self.server.live_workspace.register_catalog(catalog["catalog_id"], body["path"])
+            self.send_json(saved)
         elif path == "/api/repositories/clone":
             self.send_json(repositories.clone_repository(body["url"], body["destination"], branch=body.get("branch")))
         elif path == "/api/evolution/simulate":
@@ -1086,10 +1127,26 @@ class Handler(BaseHTTPRequestHandler):
                 return self.supervision_get(url, query)
             leases.enter_context(gate_for(self.server, url.path))
             store = self.server.store
+            if url.path.startswith('/api/live/'):
+                return self.send_json(self.live_get(url.path, query))
+            if url.path == '/api/project-definition':
+                from .project_definition import export_definition
+                if set(query) != {'project_id'} or len(query['project_id']) != 1:
+                    raise ValueError('PROJECT_DEFINITION_QUERY')
+                return self.send_json(export_definition(store.get(query['project_id'][0])))
             if url.path == '/api/meta-sbom/status':
                 if not secrets.compare_digest(self.headers.get("X-Lion-Token", "").encode(), self.server.token.encode()):
                     return self.send_json({"error": "Brak tokenu sesji. Odśwież Studio."}, 403)
-                from .meta_sbom import MetaSbom
+                from .meta_sbom import MetaSbom, pending_project_requests
+                if set(query) == {"project_id"} and len(query["project_id"]) == 1:
+                    project_id = query["project_id"][0]
+                    if not project_id or len(project_id) > 4096:
+                        raise ValueError("META_SBOM_STATUS_QUERY_INVALID")
+                    root = self.server.self_workspace.root
+                    binding = self.server.live_workspace.peek(project_id)
+                    if binding.get("source_root") != str(root):
+                        return self.send_json({"project_id": project_id, "requests": []})
+                    return self.send_json(pending_project_requests(store.workspace, root, project_id))
                 if set(query) - {"request_offset", "event_offset"} or any(len(v) != 1 for v in query.values()):
                     raise ValueError("META_SBOM_STATUS_QUERY_INVALID")
                 offsets = {name: int(values[0]) for name, values in query.items()}
@@ -1132,7 +1189,7 @@ class Handler(BaseHTTPRequestHandler):
                 if self.workbench_get(url.path, query):
                     return
             if url.path == "/api/health":
-                return self.send_json({"ok": True, "version": VERSION, "mode": "LOCAL_DESIGN"})
+                return self.send_json({"ok": True, "version": VERSION, "mode": "LOCAL_DESIGN", "live_build": self.server.live_build})
             if url.path == "/api/state":
                 project_id = self.selected_id(query)
                 return self.send_json({"project": store.get(project_id), "projects": store.list_projects(), "events": store.events(project_id, 80), "token": self.server.token, "geometry": self.server.geometry, "version": VERSION, "source_root": str(self.server.self_workspace.root)})
@@ -1228,6 +1285,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "Wymagany application/json"}, 415)
             body = json.loads(self.rfile.read(length), parse_constant=lambda x: (_ for _ in ()).throw(ValueError("Nonfinite JSON")))
             leases.enter_context(gate_for(self.server, path, post=True, body=body))
+            if path == '/api/live/reconcile':
+                if type(body) is not dict or set(body) != {'project_id'} or not isinstance(body['project_id'], str):
+                    raise ValueError('LIVE_RECONCILE_FIELDS')
+                return self.send_json(self.server.live_workspace.status(body['project_id'], force=True))
+            if path == '/api/project-definition/import':
+                from .project_definition import import_definition
+                if type(body) is not dict or set(body) != {'definition','expected_revision'}:
+                    raise ValueError('PROJECT_DEFINITION_FIELDS')
+                return self.send_json(import_definition(self.server.store, body['definition'], body['expected_revision']))
             if path == '/api/supervision/preferences':
                 if type(body) is not dict or set(body) != {'auto_saas'} or type(body['auto_saas']) is not bool:
                     raise ValueError('SUPERVISION_PREFERENCES_INVALID')
@@ -1310,7 +1376,8 @@ class Handler(BaseHTTPRequestHandler):
                     return
             if path == "/api/project":
                 project, issues = validated(body["project"])
-                result = store.save(project, body["expected_revision"], body.get("actor", "user"), body.get("reason", "Edycja w Studio"))
+                result = store.save(project, body["expected_revision"], body.get("actor", "user"),
+                                    body.get("reason", "Edycja w Studio"), verify_live="live_generation" in project["metadata"])
                 return self.send_json({"project": result, "events": store.events(result["project_id"], 80), "validation": issues})
             if path == "/api/new":
                 if body.get("template") == "ai_platform":

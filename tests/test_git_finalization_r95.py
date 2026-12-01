@@ -12,6 +12,22 @@ import test_cognitive_mission_r86 as cycle
 
 
 class FinalizationTests(unittest.TestCase):
+    def test_linear_checkpoint_reuses_the_committed_source_and_rejects_empty_candidate(self):
+        h = git_fixture.GitWorkflowTests('runTest')
+        h.setUp()
+        self.addCleanup(h.doCleanups)
+        h.run['git_history_policy'] = LINEAR
+        initial = h.git.commit(None, {'a.py': b'a=1\n'}, 'Baseline')
+        h.git.git('update-ref', 'HEAD', initial)
+        identical = deepcopy(h.checked)
+        identical['changes'][0].update(content='a=1\n', after_sha256=h.pin)
+        with self.assertRaisesRegex(ValueError, 'NO_SOURCE_DIFFERENCE'):
+            h.git.stage(h.run, identical)
+        self.assertIsNone(h.git.ref(h.git.current_ref))
+        review = h.git.stage(h.run, h.checked)
+        self.assertEqual(review['base'], initial)
+        self.assertEqual(h.git.git('rev-parse', review['head'] + '^').decode().strip(), initial)
+
     def test_linear_integration_resumes_exact_intent_before_ref_update(self):
         h=git_fixture.GitWorkflowTests('runTest');h.setUp();self.addCleanup(h.doCleanups)
         h.run['git_history_policy']=LINEAR
