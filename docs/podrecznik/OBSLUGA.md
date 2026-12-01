@@ -18,6 +18,10 @@ Wybierz **＋ Artefakt**, podaj nazwę, rodzaj i obiekt nadrzędny, opisz odpowi
 
 **Sprawdź model** sprawdza strukturę projektu. W zakładce **Walidacja** odczytasz błędy i ostrzeżenia dotyczące bieżących połączeń. **Symuluj** oblicza przebieg modelu, uwzględniając bramki i powiązania parametrów. W przykładzie demonstracyjnym odbiorcy z niespełnionym lub nierozstrzygniętym warunkiem pozostają zablokowani. Widoczny wynik `CONVERGED_WITH_BLOCKS` zawiera liczbę kroków i listę rezultatów. Polecenie **Analizuj czas** służy do badania scenariusza czasowego. Symulację można wykonać bez aktywnego modelu generatywnego.
 
+Aby prześledzić proces w pliku Python, zaznacz artefakt na scenie i wybierz **Symuluj**. Możesz również otworzyć plik w panelu **Pliki** i wybrać **Symuluj ten plik**. Dla odnośnika takiego jak **↗ run_studio.py** Studio sprawdza plik wskazany przez ten odnośnik w przypiętej generacji projektu. Przy zmianie treści albo braku potwierdzonego odczytu zobaczysz przyczynę w konsoli.
+
+Zakładka **Symulacja** otwiera się automatycznie. Na scenie i w dzienniku odczytasz bieżący krok. Możesz zatrzymać odtwarzanie, przejść do następnego kroku, wskazać pozycję suwakiem lub otworzyć wiersz źródła. Zapis przebiegu zawiera kwalifikację modelu i SHA-256 źródła. W **Założeniach scenariusza** możesz wybrać wynik nierozstrzygniętego warunku i przeliczyć przebieg dla tej samej wersji pliku. Na przykład w `run_studio.py` wybór gałęzi w `launch` prowadzi do uruchomienia serwera w modelu albo do otwarcia strony istniejącej instancji. Przebiegi można odczytać z lokalnego zapisu. Rzeczywisty rozruch serwera oraz wynik sond sprawdzisz osobno w **Nadzorze Studio**.
+
 ![Zakładka Symulacja z wynikiem obliczeń demonstracyjnego grafu](obrazy/symulacja.png)
 
 ## Źródła, wersje i zapis

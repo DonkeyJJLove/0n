@@ -214,6 +214,28 @@ export class CanvasScene {
     this.updateViewport();
     if(this.fitted)this.fit();else this.requestDraw();
   }
+  setSimulationMarker(marker) {
+    this.simulationMarker=marker;
+    this.requestDraw();
+  }
+  drawSimulationMarker() {
+    const marker=this.simulationMarker;
+    if(!marker)return;
+    const {ctx}=this;
+    ctx.save();ctx.strokeStyle=C.selected;ctx.lineWidth=2.5;
+    for(const id of new Set([marker.sourceId,marker.artifactId])){
+      const node=this.nodes.get(id);if(!node)continue;
+      const p=this.projectPoint(this.nodePosition(node));
+      const r=Math.max(11,Math.min(90,node.size*this.scale*.9));
+      ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.stroke();
+    }
+    const edge=this.relations.find(r=>r.id===marker.relationId);
+    if(edge){
+      const curve=this.relationCurve(edge,0,1);
+      ctx.beginPath();curve.forEach((p,i)=>{if(i)ctx.lineTo(p.x,p.y);else ctx.moveTo(p.x,p.y);});ctx.stroke();
+    }
+    ctx.restore();
+  }
   setData(project,scopeId=null,selection=null,filters={}) {
     const priorProjectId=this.project?.project_id;
     this.project=project && typeof project==='object' ? project : {artifacts:[],relations:[]};
@@ -453,6 +475,7 @@ export class CanvasScene {
     // ID and its two endpoints are unchanged; this is a selection overlay.
     for(const item of primitives.filter(p=>p.selected&&['edge','arrow'].includes(p.type)))this.drawEdge(item,true);
     if(this.showLabels)this.drawLabels(this.annotationPresenter?labels.filter(l=>l.type==='relation'):labels);
+    this.drawSimulationMarker();
     this.drawManipulator();
     const reserved=[...this.labelHits.map(h=>({x:h.x,y:h.y,w:h.w,h:h.h})),...this.gizmoHits.map(h=>{
       const points=h.points||[h.origin||h.p,h.p],xs=points.map(p=>p.x),ys=points.map(p=>p.y),r=(h.r||8)+5;

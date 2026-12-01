@@ -175,3 +175,28 @@
 .startup-actions{display:flex;flex-wrap:wrap;gap:7px}
 .startup-actions button{margin-top:11px}
 @media(prefers-reduced-motion:reduce){.startup-spinner{animation:none}}
+/* Simulation console and the current modeled step share an immutable trace. */
+#studio.simulation-open:not(.console-collapsed):not(.scene-maximized){grid-template-rows:auto auto minmax(140px,1fr) clamp(170px,32dvh,350px) 27px}
+#simulation-playback{padding:4px 2px 12px}
+.simulation-head{display:flex;align-items:center;gap:12px}
+.simulation-head strong,#simulation-current{font-size:13px;color:var(--lion-text)}
+.simulation-head p,.sim-secondary{margin:3px 0 7px;color:var(--lion-muted);overflow-wrap:anywhere}
+#simulation-playback h4{margin:10px 0 4px}
+.simulation-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.simulation-controls input{width:min(180px,100%);accent-color:var(--lion-accent)}
+.simulation-controls button[hidden],#simulation-scene[hidden]{display:none}
+#simulation-log{margin:0 0 5px;padding-inline-start:32px;font-variant-numeric:tabular-nums}
+#simulation-log button{display:block;width:100%;text-align:left;overflow-wrap:anywhere;white-space:normal;padding:4px 7px;background:transparent;border:1px solid transparent}
+#simulation-log [aria-current=step]{border-color:var(--lion-accent-line);background:var(--lion-accent-soft);color:var(--lion-accent)}
+#simulation-playback pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:250px;overflow:auto}
+#simulation-scene{position:absolute;left:50%;bottom:46px;transform:translateX(-50%);z-index:5;pointer-events:none;width:max-content;max-width:min(65%,620px);border:1px solid var(--lion-accent-line);background:var(--lion-surface);border-radius:8px;padding:7px 12px;box-shadow:0 3px 14px #0005}
+#simulation-scene small{font-size:10px;color:var(--lion-muted)}
+.sim-path{display:flex;align-items:center;gap:8px;line-height:1.4;font-size:12px;overflow-wrap:anywhere}
+.sim-path-arrow{color:var(--lion-accent)}
+#simulation-scene[data-playing=true] .sim-path-arrow{animation:simulation-flow .8s ease-in-out infinite}
+@keyframes simulation-flow{0%{transform:translateX(-3px);opacity:.4}100%{transform:translateX(3px);opacity:1}}
+@media(prefers-reduced-motion:reduce){#simulation-scene[data-playing=true] .sim-path-arrow{animation:none}}
+@media(max-width:680px){#simulation-scene{bottom:35px;max-width:90%}.sim-path{font-size:11px}}
+#simulation-assumptions{margin:8px 0}
+#simulation-assumptions label{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--lion-line);padding:5px 0}
+#simulation-assumptions button{margin:6px 0}

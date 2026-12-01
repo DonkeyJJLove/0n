@@ -64,7 +64,7 @@ Równoważnym polem w pliku JSON jest `repositories_root`. Pozostałe pola to `p
 
 ## Co oznaczają numery wersji
 
-W wydaniu LIVE `GET /api/health` zwraca wersję serwera `16.9.69-rc3` oraz PID i skróty SHA-256 modułów obserwacji i powiadomień w polu `live_build`. W `pyproject.toml` widnieje wersja dystrybucji Pythona `0.16.9.post57`. Numer poprawki stanowiska i numer ze starszej instrukcji instalacyjnej także mają własny zakres. W zgłoszeniu podaj wynik lokalnego `/api/health`, rewizję Git, polecenie startu, port i używany katalog danych.
+W wydaniu LIVE `GET /api/health` zwraca wersję serwera `16.9.69-rc4` oraz PID i skróty SHA-256 modułów obserwacji i powiadomień w polu `live_build`. W `pyproject.toml` widnieje wersja dystrybucji Pythona `0.16.9.post58`. Numer poprawki stanowiska i numer ze starszej instrukcji instalacyjnej także mają własny zakres. W zgłoszeniu podaj wynik lokalnego `/api/health`, rewizję Git, polecenie startu, port i używany katalog danych.
 
 Źródła instrukcji: [launcher](../../run_studio.py), [konfiguracja pakietu](../../pyproject.toml), [skrypt PowerShell](../../START_0N.ps1), [serwer i parser opcji](../../src/lion_studio/server.py).
 

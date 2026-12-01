@@ -31,7 +31,7 @@ from .workspace_db import WorkspaceMigrationError
 from .supervision_http import Admission, Frozen, gate_for
 from .functional_operations import R15_OPERATIONS
 
-VERSION = "16.9.69-rc3"
+VERSION = "16.9.69-rc4"
 CANONICAL_STARTUP_WAIT_SECONDS = 300
 ROOT = Path(__file__).resolve().parents[2]
 from .workspace_contracts import static_web_directory
@@ -1398,7 +1398,20 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/simulate":
                 project, _ = validated(body["project"])
                 routed = self.server.control.dispatch("model.simulate", {"project": project, "max_steps": body.get("max_steps", 20)}, project)
-                return self.send_json({**routed["result"], "routing_receipt": routed["receipt"]})
+                result = {**routed["result"], "routing_receipt": routed["receipt"]}
+                if body.get("selected_artifact_id") or body.get("selected_file") is not None:
+                    from .source_process import selected_process
+                    source = selected_process(self.server, project, body.get("selected_artifact_id"),
+                                              body.get("selected_file"), body.get("scenario_choices"), body.get("scenario_sha256"))
+                    if source is not None:
+                        result.update(source_process=source, simulation_mode="SELECTED_SOURCE",
+                                      primary_status=source.get("scenario", {}).get("status", source["status"]),
+                                      routing_receipt_scope="PROJECT_PARAMETER_PROPAGATION")
+                        self.server.diagnostics.record(
+                            "simulation", "SOURCE_SCENARIO", project_id=project["project_id"],
+                            run_id=source["run_id"], source_sha256=source.get("sha256"),
+                            state=result["primary_status"], count=len(source["steps"]))
+                return self.send_json(result)
             if path == "/api/schedule":
                 project, _ = validated(body["project"])
                 routed = self.server.control.dispatch("temporal.analyze", {"project": project, "duration_overrides": body.get("duration_overrides", {})}, project)

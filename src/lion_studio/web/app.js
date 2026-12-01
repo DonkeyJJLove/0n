@@ -1,3 +1,4 @@
+import {mountSimulationPlayback} from './simulation-playback.js';
 import {mountLiveSource} from './live-source.js';
 import {CanvasScene} from './renderer.js';
 import {SourceViewHistory} from './source-view-history.js';
@@ -36,10 +37,14 @@ const short=v=>String(v??'').slice(0,12);
 function toast(msg,error=false){$('#toast').textContent=msg;$('#toast').classList.add('visible');$('#toast').style.borderColor=error?'#985d70':'';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),4500);$('#status-message').textContent=msg;}
 const api=createStudioApi({getToken:()=>state.token,setToken:token=>{state.token=token;}});
 async function busy(fn){if(state.busy)return;state.busy=true;$('#studio').inert=!$('#studio').hasAttribute('data-startup-focus');document.body.classList.add('busy');try{return await fn();}catch(e){if(e.issues){state.issues=e.issues;state.console='validation';renderConsole();}toast(e.message,true);throw e;}finally{state.busy=false;$('#studio').inert=false;document.body.classList.remove('busy');}}
-function localEvent(reason){state.localEvents.push({time:new Date().toISOString(),reason});state.lastReason=reason;}
+function localEvent(reason,simulation=null){
+ const row={time:new Date().toISOString(),reason};
+ if(simulation)row.simulation=simulation;
+ state.localEvents.push(row);state.lastReason=reason;
+}
 const pinnedFunctionalView=()=>Boolean(state.project?.metadata?.functional_space?.readonly_snapshot || globalThis.window?.LionLiveSource?.historical);
 function mutate(reason,fn,{viewOnly=false}={}){if(pinnedFunctionalView()&&!viewOnly)throw new Error('To przypięta migawka funkcjonalności. Przygotuj zmianę w źródłach albo zapisz nową rewizję definicji zakresu.');if(state.busy)throw new Error('Poczekaj na zakończenie zapisu lub operacji serwera.');state.undo.push({project:copy(state.project),selection:copy(state.selection),scope:state.scope});if(state.undo.length>50)state.undo.shift();state.redo=[];fn(state.project);state.dirty=!pinnedFunctionalView();resetAnalyses();localEvent(reason);render();}
-function resetAnalyses(){state.simulation=null;state.schedule=null;state.durationOverrides={};}
+function resetAnalyses(){clearSimulation();state.schedule=null;state.durationOverrides={};}
 function semanticSnapshot(a){const normalized=v=>Array.isArray(v)?v.map(normalized):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,normalized(v[k])])):v;const {position,size,revision,...semantic}=a;if(semantic.metadata){semantic.metadata={...semantic.metadata};delete semantic.metadata.view_rotation;}return JSON.stringify(normalized(semantic));}
 function editArtifact(id,reason,fn,semantic=true){if(navigationContext(artifact(id)))return toast('To odnośnik kontekstu. Wejdź do wskazanego wnętrza, aby edytować właściwy artefakt.',true);mutate(reason,()=>{const a=artifact(id),before=semanticSnapshot(a);fn(a);if(semantic&&semanticSnapshot(a)!==before)a.revision=(a.revision||1)+1;},{viewOnly:!semantic});}
 function initProject(project,events=[],imported=false){invalidateNavigation();state.sceneTrail=[];state.project=copy(project);state.saved=copy(project);state.events=events;state.localEvents=[];state.dirty=imported&&!pinnedFunctionalView();state.imported=imported&&!pinnedFunctionalView();state.undo=[];state.redo=[];state.issues=[];resetAnalyses();state.scope=artifact(project.metadata?.initial_scope)?project.metadata.initial_scope:null;state.selection=artifact(project.metadata?.initial_selection)?{type:'artifact',id:project.metadata.initial_selection}:null;state.expanded=new Set([state.scope,...state.project.artifacts.filter(a=>!a.parent_id||a.metadata?.navigation_role==='ancestor').map(a=>a.id)]);state.tab='object';state.filters={query:'',kind:'',evidence:''};state.relationModeChoice=null;$('#search').value='';if(!imported)liveSource?.bind(project.project_id,project);else liveSource?.onViewChanged();render();scene.fit();}
@@ -170,8 +175,108 @@ function scheduleConsole(){
 async function analyzeSchedule(){return busy(async()=>{state.schedule=await api('/api/schedule',{project:state.project,...(Object.keys(state.durationOverrides).length?{duration_overrides:state.durationOverrides}:{})});state.console='schedule';$('#studio').classList.remove('console-collapsed');renderConsole();toast('Analiza czasu zakończona: '+state.schedule.status);});}
 function editDurationOverride(){const as=state.project.artifacts.filter(a=>a.metadata?.timing!=null);if(!as.length)return;const selected=as.find(a=>a.id===state.selection?.id)||as[0],old=state.durationOverrides[selected.id]||{value:selected.metadata.timing.duration,unit:selected.metadata.timing.unit};modalFor('duration-override','Czas w scenariuszu „co jeśli”',select('Zadanie','artifact_id',as.map(a=>a.id),selected.id,Object.fromEntries(as.map(a=>[a.id,a.name])))+field('Czas trwania — puste = UNKNOWN','duration',old.value??'','type="number" min="0" step="any"')+select('Jednostka','unit',timeUnits,old.unit||'s')+'<p class="hint">To jawne nadpisanie jednej wartości dla analizy. Bazowa deklaracja czasu i rewizja artefaktu pozostaną bez zmian.</p>',async f=>{const value=finite(f.duration,'Czas trwania',true);if(value!==null&&value<0)throw new Error('Czas trwania nie może być ujemny.');if(!artifact(f.artifact_id)?.metadata?.timing)throw new Error('Wybierz zadanie mające deklarację czasu.');if(!timeUnits.includes(f.unit))throw new Error('Wybierz jednostkę czasu.');state.durationOverrides[f.artifact_id]={value,unit:f.unit};state.schedule=null;await analyzeSchedule();},'Przelicz scenariusz');$('#modal [name="artifact_id"]').addEventListener('change',e=>{const a=artifact(e.target.value),v=state.durationOverrides[a.id]||{value:a.metadata.timing.duration,unit:a.metadata.timing.unit};$('#modal [name="duration"]').value=v.value??'';$('#modal [name="unit"]').value=v.unit||'s';});}
 function gateText(g,depth=0){if(!g)return 'TRUE · brak dodatkowego warunku';if(depth>8)return '…';if(g.op==='literal')return String(g.value===null?'UNKNOWN':g.value?'TRUE':'FALSE');if(g.op==='all'||g.op==='any')return `${g.op.toUpperCase()} (${(g.args||[]).map(x=>gateText(x,depth+1)).join(', ')||'∅'})`;if(g.op==='not')return 'NOT '+gateText(g.arg,depth+1);const l=g.left||{},r=g.right||{};return `${artifact(l.artifact_id)?.name||l.artifact_id||'?'} · ${l.parameter||'?'} ${g.op} ${r.artifact_id?`${artifact(r.artifact_id)?.name||r.artifact_id} · ${r.parameter}`:pretty(r.value)}`;}
-function renderConsole(){const el=$('#console-content');el.dataset.lionActiveTab=state.console;$('#studio').classList.toggle('time-analysis',state.console==='schedule');scene?.resize?.();$('#event-count').textContent=state.events.length+state.localEvents.length;$('#issue-count').textContent=state.issues.length||'0';$$('[data-console]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.console===state.console)));if(state.console==='validation'){el.innerHTML=state.issues.length?state.issues.map(i=>`<div class="issue ${i.severity}"><span class="issue-code">${esc(i.severity.toUpperCase())} · ${esc(i.code)}</span> ${esc(i.message)}<code>${esc(i.path)}</code></div>`).join(''):'<p class="muted">Uruchom „Sprawdź model”, aby zbadać identyfikatory, relacje, typy, granice i bramki.</p>';return;}if(state.console==='schedule'){el.innerHTML=scheduleConsole();return;}if(state.console==='simulation'){const r=state.simulation;if(!r){el.innerHTML='<p class="muted">Symulacja propaguje parametry w modelu, bez wykonywania kodu źródłowego. Użyj szablonu „Przepływ demo”, aby sprawdzić bramki TRUE / FALSE / UNKNOWN.</p>';return;}el.innerHTML=`<div class="console-summary"><b class="${['INVALID','CONFLICT','ERROR'].includes(r.status)?'bad':r.status==='CONVERGED'?'good':'muted'}">${esc(r.status)}</b><span>${esc(r.steps??0)} kroków · wynik lokalnej symulacji</span><button data-action="simulation-export">Eksport wyniku</button></div><div class="sim-values">${Object.entries(r.values||{}).flatMap(([id,ps])=>Object.entries(ps).map(([k,p])=>`<div class="sim-value">${esc(artifact(id)?.name||id)} / ${esc(k)}<strong>${esc(p?.value===null?'UNKNOWN':typeof p==='object'?pretty(p.value):p)} ${esc(p?.unit||'')}</strong></div>`)).join('')}</div><details><summary>Przebieg, blokady i diagnostyka</summary><pre class="json-preview">${esc(pretty({trace:r.trace,blocked:r.blocked,diagnostics:r.diagnostics}))}</pre></details>`;return;}
-const locals=[...state.localEvents].reverse().map(e=>`<div class="log-row"><span class="time">${esc(new Date(e.time).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit',second:'2-digit'}))}</span><span class="reason">${esc(e.reason)}</span><span class="chip source-pill">lokalnie</span></div>`);const events=[...state.events].reverse().map(e=>`<div class="log-row"><span class="time">r${esc(e.revision)}</span><span class="reason">${esc(e.reason)} <span class="muted">· ${esc(e.actor||'user')}</span></span><button data-action="restore" data-revision="${esc(e.revision)}"${e.revision===state.project.revision?' disabled':''}>Przywróć</button></div>`);el.innerHTML=[...locals,...events].join('')||'<p class="muted">Zmień model, aby rozpocząć historię pracy.</p>';}
+const simPlayer=mountSimulationPlayback({canvasHost:$('#canvas-wrap'),scene:()=>scene,
+ openSource:(path,sha,line)=>window.LionSourceExplorer?.open(path,{expected_sha256:sha,line}),
+ rerunScenario:(choices,sha)=>runSimulation({choices,sha}).catch(error=>toast(error.message,true))});
+let simulationVersion=0, simulationMessage='', simulationPhase='', autoPlay=false, historicalRun=false;
+function simulationTarget(explicitFile=false){
+ const file=window.LionSourceExplorer?.simulationFile?.(explicitFile);
+ const selected=selectedArtifact()||artifact(state.scope);
+ const project=state.project;
+ const key=project?JSON.stringify([project.project_id,file?.path||selected?.id||'']):'';
+ return {file,selected,key};
+}
+function simulationLogKey(target){return 'lion.simulation-receipt.v1.'+target.key;}
+function savedSimulation(target){
+ try{return target.key?localStorage.getItem(simulationLogKey(target)):null;}catch{return null;}
+}
+function clearSimulation(){
+ ++simulationVersion;state.simulation=null;simulationPhase='';simulationMessage='';autoPlay=false;historicalRun=false;simPlayer.reset();
+}
+function revealSimulation(){
+ state.console='simulation';
+ if(window.LionModelerLayout?.maximized)window.LionModelerLayout.setMaximized(false);
+ $('#studio').classList.remove('console-collapsed');
+ renderConsole();
+}
+async function runSimulation(args={}){
+ if(!state.project||state.busy)return false;
+ const fromOpenFile=Boolean(args.sourceFile||args.choices&&state.simulation?.source_process?.artifact_id?.startsWith('file:'));
+ const target=simulationTarget(fromOpenFile),project=state.project,scope=state.scope;
+ if(fromOpenFile&&!target.file)throw Error('Brak przypięcia otwartego pliku do tego projektu. Odczytaj plik ponownie.');
+ if(target.file?.dirty)throw Error('Otwarty szkic ma niezapisane zmiany. Zachowaj go przed symulacją przypiętego pliku.');
+ const pin=liveSource?.binding();
+ if(target.file&&(target.file.generation!==pin?.generation||target.file.mode!==pin?.mode)){
+  throw Error('Baza otwartego pliku zmieniła się. Odczytaj plik ponownie przed symulacją.');
+ }
+ const request={project,max_steps:20};
+ if(args.choices){
+  const original=state.simulation?.source_process;
+  const identity=target.file?'file:'+target.file.path:target.selected?.id;
+  if(!original||original.project_id!==project.project_id||original.artifact_id!==identity||original.sha256!==args.sha){
+   throw Error('Wybór źródła zmienił się. Uruchom nową symulację.');
+  }
+  request.scenario_choices=args.choices;request.scenario_sha256=args.sha;
+ }
+ if(target.file){const {dirty,mode,...file}=target.file;request.selected_file=file;}
+ else if(target.selected)request.selected_artifact_id=target.selected.id;
+ const subject=target.file?.path||target.selected?.name||project.name;
+ clearSimulation();
+ const version=simulationVersion;
+ simulationPhase='pending';simulationMessage='Obliczanie symulacji · '+subject;
+ localEvent(simulationMessage);revealSimulation();
+ return busy(async()=>{
+  try{
+   const result=await api('/api/simulate',request);
+   if(version!==simulationVersion||state.project!==project||state.scope!==scope)return false;
+   state.simulation=result;
+   if(result.source_process?.run_id){
+    try{localStorage.setItem(simulationLogKey(target),result.source_process.run_id);}catch{/* The local server retains the run. */}
+   }
+   const count=(result.trace?.length||0)+(result.source_process?.scenario?.steps?.length||0);
+   const process=result.source_process;
+   localEvent('Symulacja · '+subject+' · '+count+' wpisów · '+(process?.scenario?.status||process?.status||result.status),
+    process?.run_id?{run:process.run_id,artifact:process.artifact_id}:null);
+   simulationPhase='';simulationMessage='';autoPlay=true;renderConsole();return true;
+  }catch(error){
+   if(version!==simulationVersion)return false;
+   simulationPhase='error';simulationMessage='Błąd symulacji · '+subject+' · '+error.message;
+   localEvent(simulationMessage);renderConsole();return false;
+  }
+ });
+}
+async function openSavedSimulation(record={}){
+ const target=simulationTarget(),id=record.run||savedSimulation(target),project=state.project;
+ const identity=record.run?record.artifact:(target.file?'file:'+target.file.path:target.selected?.id);
+ if(!id)return;
+ const version=++simulationVersion;
+ try{
+  const process=await api('/api/evolution/run?'+new URLSearchParams({run_id:id}));
+  if(version!==simulationVersion||state.project!==project||(!record.run&&simulationTarget().key!==target.key))return;
+  if(process.project_id!==project.project_id||process.qualification!=='STATIC_SOURCE'||
+    process.artifact_id!==identity)throw Error('Zapisany przebieg dotyczy innego celu.');
+  clearSimulation();historicalRun=true;state.simulation={source_process:{...process,run_id:id}};revealSimulation();
+ }catch(error){if(version===simulationVersion)toast('Nie udało się otworzyć zapisanego przebiegu. '+error.message,true);}
+}
+function renderSimulationConsole(el){
+ if(state.simulation){
+  simPlayer.fill(el,state.simulation,state.project,{auto:autoPlay,historical:historicalRun});autoPlay=false;
+ }else{
+  simPlayer.leave();
+  const section=document.createElement('section');section.id='simulation-playback';section.dataset.state=simulationPhase||'empty';
+  const msg=document.createElement('p');msg.setAttribute('role','status');
+  msg.textContent=simulationMessage||'Wybierz artefakt i uruchom „Symuluj”, aby zobaczyć przebieg w tym modelu.';
+  section.append(msg);el.replaceChildren(section);
+ }
+ const target=simulationTarget(),saved=savedSimulation(target);
+ if(saved&&saved!==state.simulation?.source_process?.run_id&&!simulationPhase){
+  const read=document.createElement('button');read.type='button';read.dataset.action='simulation-history';
+  read.textContent='Otwórz ostatni zapisany przebieg';el.append(read);
+ }
+}
+
+function renderConsole(){const el=$('#console-content');el.dataset.lionActiveTab=state.console;if(state.console!=='simulation')simPlayer.leave();$('#studio').classList.toggle('simulation-open',state.console==='simulation');$('#studio').classList.toggle('time-analysis',state.console==='schedule');scene?.resize?.();$('#event-count').textContent=state.events.length+state.localEvents.length;$('#issue-count').textContent=state.issues.length||'0';$$('[data-console]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.console===state.console)));if(state.console==='validation'){el.innerHTML=state.issues.length?state.issues.map(i=>`<div class="issue ${i.severity}"><span class="issue-code">${esc(i.severity.toUpperCase())} · ${esc(i.code)}</span> ${esc(i.message)}<code>${esc(i.path)}</code></div>`).join(''):'<p class="muted">Uruchom „Sprawdź model”, aby zbadać identyfikatory, relacje, typy, granice i bramki.</p>';return;}if(state.console==='schedule'){el.innerHTML=scheduleConsole();return;}if(state.console==='simulation'){renderSimulationConsole(el);return;}
+const locals=[...state.localEvents].reverse().map(e=>`<div class="log-row"><span class="time">${esc(new Date(e.time).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit',second:'2-digit'}))}</span><span class="reason">${esc(e.reason)}</span>${e.simulation?`<button data-action="simulation-history" data-run="${esc(e.simulation.run)}" data-artifact="${esc(e.simulation.artifact)}">Dziennik kroków</button>`:'<span class="chip source-pill">lokalnie</span>'}</div>`);const events=[...state.events].reverse().map(e=>`<div class="log-row"><span class="time">r${esc(e.revision)}</span><span class="reason">${esc(e.reason)} <span class="muted">· ${esc(e.actor||'user')}</span></span><button data-action="restore" data-revision="${esc(e.revision)}"${e.revision===state.project.revision?' disabled':''}>Przywróć</button></div>`);el.innerHTML=[...locals,...events].join('')||'<p class="muted">Zmień model, aby rozpocząć historię pracy.</p>';}
 function modalFor(mode,...args){return modal(...args.slice(0,3),args[3]||'Zastosuj',mode);}
 function modal(title,html,onSubmit,label='Zastosuj',mode='json'){const d=$('#modal');d.dataset.lionModalKind=mode;$('#modal-title').textContent=title;$('#modal-body').innerHTML=html.replace(/\b(id|for)="f-([^"]+)"/g,'$1="m-$2"');$('#modal-error').textContent='';$('#modal-submit').textContent=label;$('#modal-submit').hidden=!onSubmit;$('#modal-cancel').textContent='Anuluj';$('#modal .modal-actions').hidden=!onSubmit;modalSubmit=onSubmit;if(!d.open)d.showModal();setTimeout(()=>$('#modal-body input, #modal-body select, #modal-body textarea')?.focus(),0);}
 function jsonModalFor(mode,...args){return jsonModal(...args,mode);}
@@ -272,7 +377,7 @@ const actions={
  'export':()=>modalFor('export','Eksport projektu',`<p class="hint">JSON zawiera bieżący model wraz z niezapisanymi edycjami. Pakiety ZIP zapisują aktualną rewizję i dołączają jej historię.</p>${select('Format','format',['json','assistant','materialize'],'json',{json:'Projekt JSON — pełny model',assistant:'Pakiet asystenta — model, historia, źródła',materialize:'Kandydaci plikowi — deskryptory i szkielety'})}`,async f=>{if(f.format==='json'){download('lion-project.json',state.project);toast('Wyeksportowano bieżący model JSON.');}else await busy(()=>downloadPackage(f.format));},'Eksportuj'),
  'simulation-export':()=>download('lion-simulation.json',state.simulation),
  'validate':()=>busy(async()=>{const r=await api('/api/validate',{project:state.project});state.issues=r.issues;state.console='validation';renderConsole();if(!r.issues.length)$('#console-content').innerHTML='<div class="console-summary good">✓ Struktura modelu jest poprawna.</div><p class="muted">Sprawdzenie struktury i kontraktów nie weryfikuje prawdziwości źródeł ani bieżącego runtime.</p>';toast(r.valid?'Walidacja struktury zakończona.':'Model wymaga korekt.',!r.valid);}),
- 'simulate':()=>busy(async()=>{state.simulation=await api('/api/simulate',{project:state.project,max_steps:20});state.console='simulation';renderConsole();toast('Symulacja zakończona: '+state.simulation.status);}),
+ 'simulate':runSimulation,'simulation-history':openSavedSimulation,
  'new-project':()=>modalFor('new-project','Nowy projekt',field('Nazwa (opcjonalnie)','name','')+select('Punkt wyjścia','template',['ai_platform','federation','studio','demo','temporal','blank'],'ai_platform',{ai_platform:'ai_platform — pełny katalog architektury i widok 3D',federation:'Federacja LION — mapa źródłowa',studio:'Studio jako artefakt — samopis aplikacji',demo:'Przepływ demo — parametry i bramki',temporal:'Czas — równoległe gałęzie i oczekiwanie',blank:'Pusty projekt'})+'<p class="hint">Każdy szablon tworzy osobny projekt. Federacja zachowuje historyczne źródła i jawne luki; demo jest modelem badawczym.</p>',async f=>{if(!discardAllowed())return;const requestEpoch=invalidateNavigation();const r=await api('/api/new',{template:f.template,...(f.name.trim()?{name:f.name.trim()}:{})});if(requestEpoch!==navigationEpoch)return false;state.projects=r.projects||state.projects;initProject(r.project,r.events);await hydrateNavigation();toast('Utworzono projekt.');},'Utwórz'),
  'import':()=>$('#import-file').click(),
  'scan':()=>modalFor('scan','Dołącz źródła z katalogu',field('Lokalna ścieżka katalogu','root','','required placeholder="C:\\Users\\…\\projekt"')+field('Maksymalna liczba plików','limit','150','type="number" min="1" max="500"')+'<p class="hint">Odczyt tworzy kandydackie deskryptory, symbole i relacje statyczne. Źródła pozostają na miejscu. Ścieżka odnosi się do komputera, na którym uruchomiono Studio.</p>',async f=>{const r=await api('/api/scan',{project:state.project,root:f.root,limit:Number(f.limit)});mutate('Dołączono źródła z katalogu',()=>state.project=r.project);state.issues=r.issues||[];state.console='validation';render();toast('Odczyt źródeł zakończony. Zapisz projekt, aby utrwalić deskryptory.');setTimeout(()=>jsonModal('Raport odczytu źródeł',r.report,null),0);},'Odczytaj źródła'),
@@ -388,7 +493,7 @@ function transformArtifact(id,patch){
 }
 const sourceSnapshotKeys=['project','events','localEvents','dirty','imported','selection','scope','sceneTrail','tab','face','console','issues','simulation','schedule','durationOverrides','undo','redo','expanded','filters','relationModeChoice','lastReason','saved'];
 function sourceSnapshot(){return copy(Object.fromEntries(sourceSnapshotKeys.map(key=>[key,state[key]])));}
-function restoreSourceSnapshot(saved){invalidateNavigation();Object.assign(state,copy(saved));$('#search').value=state.filters.query||'';liveSource?.onViewChanged();render();scene.fit();}
+function restoreSourceSnapshot(saved){clearSimulation();invalidateNavigation();Object.assign(state,copy(saved));$('#search').value=state.filters.query||'';liveSource?.onViewChanged();render();scene.fit();}
 function returnSourceView(){const previous=sourceViewHistory.back(sourceSnapshot());if(!previous)return false;restoreSourceSnapshot(previous);toast('Wrócono do poprzedniej perspektywy; szkic i historia zmian są zachowane.');return true;}
 async function openArchitectureView(project,{preserveReturn=false}={}){
  if(preserveReturn){const saved=sourceViewHistory.enter(sourceSnapshot(),project);if(saved)restoreSourceSnapshot(saved);else{initProject(copy(project),[],true);await hydrateNavigation();}}

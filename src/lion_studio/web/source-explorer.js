@@ -243,10 +243,11 @@ async function openFile(path, options = {}) {
     showPinnedMismatch(path, options.expected_sha256, result.sha256, options.functional_space); return false;
   }
   const historical=pin?.mode==='HISTORY';
-  state.file = {...result, functional_space: options.functional_space,...(pin&&result.source_root&&state.info?.source_root!==result.source_root?{readonly:true,reason:'Inny korzeń niż broker zapisu'}:{}),...(historical?{historical:true,readonly:true}:{}),
+  state.file = {...result, simulation_pin:pin?{project_id:pin.project_id,generation:pin.generation,catalog_id:pin.catalog_id,catalog_revision:pin.catalog_revision,mode:pin.mode}:null, functional_space: options.functional_space,...(pin&&result.source_root&&state.info?.source_root!==result.source_root?{readonly:true,reason:'Inny korzeń niż broker zapisu'}:{}),...(historical?{historical:true,readonly:true}:{}),
     ...(pin?{live_generation:pin.generation}:{})}; state.editing = false; state.dirty = false; state.normalization = ''; hidePlan();
   renderFile(); showDialog();
   if (options.symbol) focusSymbol(options.symbol);
+  else if(Number.isInteger(options.line)&&options.line>0)goToLine(options.line);
   status(result.kind === 'directory' ? 'Manifest katalogu. Żadnych zmian źródeł.' : 'Odczytano przypiętą wersję pliku. Analiza nie uruchamia jego kodu.');
   return state.file;
 }
@@ -283,6 +284,10 @@ function renderFile() {
   $('#se-file-body').classList.remove('se-source-changed');
   const readonly = Boolean(file.readonly); const directory = file.kind === 'directory';
   const toolbar = actions(
+    ...(file.path?.toLowerCase().endsWith('.py')&&file.simulation_pin?[button('Symuluj ten plik',()=>{
+      if(state.dirty)throw Error('Zachowaj lub odrzuć szkic przed symulacją przypiętej wersji pliku.');
+      $('#source-file-dialog').close();return window.LionStudio.executeAction('simulate',{sourceFile:true});
+    },{id:'se-simulate-file'})]:[]),
     button(file.historical ? 'Odczytaj bieżący plik' : 'Odczytaj ponownie', () => openFile(file.live_path ?? file.path, {functional_space: file.functional_space,currentDisk:Boolean(file.historical)}), {id: 'se-reread', disabled: file.historical && file.live_path === null}),
     button(directory ? 'Help katalogu' : file.historical&&!file.functional_space?.snapshot_id ? 'Help bieżącego pliku' : 'Help pliku', () => file.historical && file.functional_space?.snapshot_id ?
       window.LionSelfModel.openHelp({kind:'FUNCTIONAL_OBJECT',id:file.functional_space.artifact_id||file.artifact_id,snapshot_id:file.functional_space.snapshot_id,snapshot_digest:file.functional_space.snapshot_digest},{}) :
@@ -746,6 +751,13 @@ function mount() {
     inspectArtifact: artifact => run(() => inspectArtifact(artifact)), sourcePathFor: artifactPath,
     reviewPlanArgs: (args, context) => run(() => reviewPlanArgs(args, context)),
     analyze: (path, symbol) => run(() => analyze(path, symbol)),
+    simulationFile(explicit=false){
+      const file=state.file;
+      if((!explicit&&state.mode!=='files')||!file?.path?.toLowerCase().endsWith('.py')||!file.simulation_pin)return null;
+      const pin=livePin();
+      if(file.simulation_pin.project_id!==pin?.project_id)return null;
+      return {...file.simulation_pin,path:file.path,sha256:file.sha256,dirty:state.dirty};
+    },
     get state() { return structuredClone({mode: state.mode, path: state.path, query: state.q, busy: state.busy, dirty: state.dirty, file: state.file?.path, sha256: state.file?.sha256, plan: state.plan?.plan_id, receipt: state.receipt?.receipt_id}); }});
 }
 mount();
