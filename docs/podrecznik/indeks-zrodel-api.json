@@ -29,7 +29,7 @@
     {
       "path": "pyproject.toml",
       "bytes": 1334,
-      "sha256": "5c30f25e30a56819b198c3bb5b730cfed5d1e4df8b258e220fae1eb0dc799d34"
+      "sha256": "c5e41ef2f965eb1388c37fb32f52edff16c373fc18fba9489593ddffc2471577"
     },
     {
       "path": "r24_conversations.py",
@@ -3230,8 +3230,8 @@
     },
     {
       "path": "src/lion_studio/web/app.js",
-      "bytes": 118147,
-      "sha256": "2337bc3e51fdec8a19eb1e787e45cd02efb4b3949212d85ebd9f3f781e6e028c"
+      "bytes": 119483,
+      "sha256": "61680a1c142db124356fce17018f9d20d2b6d89b123e6fe7590f19e2be9b5b09"
     },
     {
       "path": "src/lion_studio/web/artifact-analysis.css",
@@ -3345,8 +3345,8 @@
     },
     {
       "path": "src/lion_studio/web/index.html",
-      "bytes": 11245,
-      "sha256": "1685f79b06c66551a292bf23b294473c77f8e7d95deed9ff2a2f6fb218bd56a7"
+      "bytes": 12098,
+      "sha256": "5b7019c6128409f77ce8c15f43b515149f33370f6bef0ab9dab5130809806559"
     },
     {
       "path": "src/lion_studio/web/live-source.js",
@@ -3360,13 +3360,13 @@
     },
     {
       "path": "src/lion_studio/web/modeler-layout.css",
-      "bytes": 13696,
-      "sha256": "08cf26e34e724f2cf5dbfa33a04c567c206ac5d0bf550099950add157c9901b9"
+      "bytes": 15973,
+      "sha256": "69294ffa1e7059af9f85085408935290c8ac89e8ef0587aa649371a526f4541d"
     },
     {
       "path": "src/lion_studio/web/modeler-layout.js",
-      "bytes": 12781,
-      "sha256": "6bc249a0391e3f17f4aabb7895a5122db14eb81255b7f86e11eeb745b2c16b13"
+      "bytes": 13070,
+      "sha256": "06617c27bfa56156ef8c1f78a739623c422f656d78041c6570510087cb7d713f"
     },
     {
       "path": "src/lion_studio/web/modeling-actions.css",
@@ -3505,8 +3505,8 @@
     },
     {
       "path": "src/lion_studio/web/supervision-ui.js",
-      "bytes": 21055,
-      "sha256": "1bbb81470755d5b87513e5a45ec961feeb39f505d828f5cd43ed50fafcc38731"
+      "bytes": 23636,
+      "sha256": "ebaeb70c7e2d484ea0d42249d4f299e4e1d8e05d4e2abf264c8e24d393c4a920"
     },
     {
       "path": "src/lion_studio/web/ui-inspector.css",

@@ -24,10 +24,11 @@ function isOpen(id){return (narrow()||maximized)?$('#'+id).classList.contains('o
 function sync(){
  const studio=$('#studio');studio.classList.toggle('scene-maximized',maximized);studio.classList.toggle('focus-console-open',maximized&&consoleOpen);
  for(const id of Object.keys(panelNames)){
-  const p=$('#'+id),open=isOpen(id),collapsed=!open;
+  const focused=studio.hasAttribute('data-startup-focus');
+  const p=$('#'+id),open=(focused&&id==='sidebar')||isOpen(id),collapsed=!open;
   studio.classList.toggle(id+'-collapsed',preferences[id]);
   p.classList.toggle('modeler-panel-collapsed',collapsed);
-  p.querySelector('.modeler-panel-content').inert=collapsed||studio.dataset.supervision!=='READY';
+  p.querySelector('.modeler-panel-content').inert=collapsed||focused;
   const button=p.querySelector('[data-panel-collapse]');
   button.setAttribute('aria-expanded',String(open));control(button,open?'collapse':'expand',(open?'Zwiń: ':'Rozwiń: ')+panelNames[id]);
   p.querySelector('[data-panel-restore]').setAttribute('aria-expanded',String(open));
@@ -118,6 +119,11 @@ function mount(){
   // Keep existing editor/tree nodes and every listener; this wrapper is never rebuilt.
   const body=document.createElement('div');body.className='modeler-panel-content';body.id=id+'-body';while(p.firstChild)body.append(p.firstChild);
   p.append(rail,heading,body);
+  if(id==='sidebar'){
+   const status=$('#startup-status');
+   status.classList.remove('se-structure-element'); // Status belongs to both explorer tabs.
+   p.insertBefore(status,body);
+  }
  }
  // Remove the static caption; it never represented actual model availability.
  $('.scene-top .mode-label')?.remove();
@@ -142,7 +148,7 @@ function mount(){
  });});
  window.addEventListener('resize',()=>{for(const id of Object.keys(panelNames))$('#'+id).classList.remove('open');sync();});
  window.addEventListener('keydown',event=>{
-  if(event.key!=='Escape'||event.defaultPrevented||document.querySelector('dialog[open]')||window.LionUIInspection?.state.enabled)return;
+  if(studio.hasAttribute('data-startup-focus')||event.key!=='Escape'||event.defaultPrevented||document.querySelector('dialog[open]')||window.LionUIInspection?.state.enabled)return;
   if(window.LionStudio?.scene?.pointer)return; // A transform cancels before the layout exits.
   const handled=()=>{event.preventDefault();event.stopImmediatePropagation();};
   if(!$('#modeler-command-menu').hidden){$('#modeler-command-menu').hidden=true;$('#modeler-command-toggle').setAttribute('aria-expanded','false');handled();return;}

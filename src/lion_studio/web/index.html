@@ -6,7 +6,7 @@
 <script type="module" src="/workspace-shell.js"></script>
 </head>
 <body>
-<div class="studio" id="studio" data-supervision="TESTING">
+<div class="studio" id="studio" data-supervision="TESTING" data-project-load="waiting" data-startup-focus>
  <header class="topbar" inert>
   <a class="brand" href="/" aria-label="LION Studio"><svg viewBox="0 0 36 38" aria-hidden="true"><path d="M18 2 32 10v18L18 36 4 28V10Z M4 10l14 8 14-8 M18 18v18 M11 6l14 8v18 M4 20l14 8 14-8"/></svg><span>LION<small>POLYHEDRAL STUDIO</small></span></a>
   <div class="project-picker"><label class="sr-only" for="project-select">Projekt</label><select id="project-select" aria-label="Wybierz projekt"><option>Ładowanie projektu…</option></select><button type="button" class="status-pill" id="live-status" aria-haspopup="dialog" aria-controls="live-panel">Na żywo · trwa pomiar</button><span id="save-state" class="status-pill">Łączenie</span></div>
@@ -23,8 +23,13 @@
   <section id="architecture-navigation" class="architecture-navigation" aria-label="Współrzędne modelu i źródeł" hidden></section>
   <div class="canvas-wrap" id="canvas-wrap"><canvas id="scene" tabindex="0" aria-label="Scena 3D artefaktów. Wybieraj obiekty myszą lub w panelu struktury."></canvas><div class="scene-empty" id="loading">Oczekiwanie na test startowy…</div><div class="scene-title"><span class="eyebrow">PRZESTRZEŃ ARTEFAKTÓW</span><h1 id="scope-title">Mozaika</h1><p id="scope-summary">Wybierz obiekt, aby poznać jego role i połączenia.</p></div><div class="legend"><span><i class="legend-dot"></i> Artefakt</span><span><i class="legend-line"></i> Relacja</span><span><i class="legend-dash"></i> Deklaracja / kandydat</span><span class="legend-description-key" title="Techniczne odniesienie do opisu artefaktu"><i></i> Opis</span></div></div>
  </main>
- <aside class="sidebar" inert id="sidebar" aria-label="Hierarchia artefaktów">
-  <div class="panel-heading"><h2>Struktura projektu</h2><button class="icon-btn mobile-only" data-action="toggle-tree" aria-label="Zamknij strukturę">×</button></div>
+ <aside class="sidebar" id="sidebar" aria-label="Projekt i pliki">
+  <div class="panel-heading"><h2>Projekt i pliki</h2><button class="icon-btn mobile-only" data-action="toggle-tree" aria-label="Zamknij strukturę">×</button></div>
+  <section id="startup-status" data-phase="working" aria-labelledby="startup-caption">
+   <div class="startup-heading"><span class="startup-spinner" aria-hidden="true"></span><div role="status" aria-live="polite" aria-atomic="true"><h3 id="startup-caption">Uruchamianie Studia</h3><p id="startup-detail">Łączenie z lokalnym serwerem nadzoru…</p></div></div>
+   <progress id="startup-progress" aria-label="Potwierdzone testy startowe" hidden></progress>
+   <div class="startup-actions"><button type="button" id="startup-diagnostics" aria-controls="supervision-dialog" aria-haspopup="dialog" hidden>Diagnostyka</button><button type="button" id="startup-retry" hidden>Ponów wczytywanie projektu</button><button type="button" id="startup-previous" hidden>Wróć do poprzedniego projektu</button></div>
+  </section>
   <div class="sidebar-filters"><label class="sr-only" for="search">Szukaj artefaktów</label><input id="search" type="search" placeholder="Szukaj nazwy, roli, ID…"><div class="filter-row"><select id="kind-filter" aria-label="Filtr rodzaju"><option value="">Wszystkie rodzaje</option></select><select id="evidence-filter" aria-label="Filtr dowodów"><option value="">Wszystkie statusy</option></select></div></div>
   <div class="tree" id="tree" role="tree"></div>
   <div class="sidebar-footer"><button data-action="scan" class="wide">＋ Źródła z katalogu</button><div id="project-counts" class="muted"></div><button data-action="frame" class="link-button">Metarama projektu</button></div>
@@ -33,7 +38,7 @@
   <div class="console-tabs" role="tablist"><button role="tab" aria-selected="true" data-console="activity">Dziennik <span id="event-count">0</span></button><button role="tab" aria-selected="false" data-console="validation">Walidacja <span id="issue-count">—</span></button><button role="tab" aria-selected="false" data-console="simulation">Symulacja</button><button role="tab" aria-selected="false" data-console="schedule">Czas</button><div class="console-right"><span id="revision-label">rewizja —</span><button data-action="toggle-console" class="icon-btn" aria-label="Zwiń lub rozwiń dziennik">⌃</button></div></div>
   <div class="console-content" id="console-content"><p class="muted">Historia będzie dostępna po otwarciu projektu.</p></div>
  </section>
- <footer class="statusbar"><button id="supervision-toggle" type="button" aria-haspopup="dialog" aria-controls="supervision-dialog">Test startowy · praca wstrzymana</button><span id="status-message" role="status" aria-live="polite">Inicjalizacja…</span><span>14 ścian · profil widoku v1 <span class="desktop-only">| Profil geometrii określa znaczenie osi</span></span></footer>
+ <footer class="statusbar" inert><button id="supervision-toggle" type="button" aria-haspopup="dialog" aria-controls="supervision-dialog">Test startowy · praca wstrzymana</button><span id="status-message" role="status" aria-live="polite">Inicjalizacja…</span><span>14 ścian · profil widoku v1 <span class="desktop-only">| Profil geometrii określa znaczenie osi</span></span></footer>
 </div>
 <dialog id="live-panel" aria-labelledby="live-title" class="debug-dialog">
  <header class="debug-head"><h2 id="live-title">Zgodność ze źródłami</h2><button type="button" id="live-close">Zamknij</button></header>

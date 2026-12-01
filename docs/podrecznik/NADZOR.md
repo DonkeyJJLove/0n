@@ -14,6 +14,12 @@ W **Projekt i pliki** otwórz wskaźnik komponentu. Odczytaj stan całego przebi
 
 Wskaźnik komponentu podaje wynik sondy w bieżącym przebiegu. Zdarzenie HTTP ma osobny czas, operację i ślad. Przy rozłączeniu w czasie restartu porównaj godzinę zdarzenia z początkiem aktualnej próby. Sonda Studio sprawdza jego tożsamość przez HTTP. Stan żądania do innej trasy można sprawdzić w **Śladach aplikacji**. Po wysłaniu jednorazowego testu SaaS otwórz **SaaS E2E** i poczekaj na dopasowaną odpowiedź. Praca odblokuje się po zatwierdzeniu wyniku całego przebiegu, łącznie z analizą LOCAL. Nie trzeba ponownie wysyłać wiadomości.
 
+## Co pokazuje panel podczas uruchamiania
+
+W czasie startu panel **Projekt i pliki** pozostaje czytelny. Wskaźnik postępu informuje, czy Studio czeka na wynik sondy, analizę LOCAL lub wczytanie projektu. Przy blokadzie otwórz szczegóły wskazanego komponentu. Reszta interfejsu jest wyszarzona do chwili, gdy testy zezwolą na pracę i zostanie wczytany widok projektu.
+
+Aby po uruchomieniu sprawdzić aktualność modelu plików, otwórz **Na żywo** przy wyborze projektu. Odczytaj generację, liczbę porównanych ścieżek i liczbę plików, których treści udało się potwierdzić. Otwarty projekt z zarejestrowanym katalogiem reaguje na zmiany plików. **Historia** zachowuje wybrany stan. Wyniki sond **LOCAL** i **SaaS E2E** opisują odpowiedź usług w danym przebiegu.
+
 ## Czy LOCAL analizował stan źródeł?
 
 Otwórz diagnostykę elementu i rozwiń **Analiza modelu LOCAL**. Przy kwalifikacji serwera kolektor pobiera opublikowaną obserwację **własnego projektu Studio**. Karta operatora może pokazywać inny projekt. W polu `project_observation` sprawdź generację, skrót zakresu, kompletność i liczniki zmian. Status `CHECKING` oznacza trwającą pracę, `PARTIAL` częściowe pokrycie, a `UNAVAILABLE` brak wystarczającego odczytu. Lista dodanych czy zmodyfikowanych plików może zmienić się przy całkowicie sprawnym systemie.

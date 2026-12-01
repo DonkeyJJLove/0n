@@ -2,11 +2,14 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
+import re
 from pathlib import Path
 import shutil
 from threading import Thread
 import unittest
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
+
+from lion_studio.seeds import new_project
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -16,7 +19,7 @@ except ImportError:
 
 @unittest.skipUnless(sync_playwright, "Playwright unavailable")
 class SupervisionBrowserTests(unittest.TestCase):
-    def test_gate_indicators_trace_journal_and_explicit_recovery(self):
+    def setUp(self):
         static = Path(__file__).resolve().parents[1] / 'src' / 'lion_studio' / 'web'
         class QuietHandler(SimpleHTTPRequestHandler):
             def log_message(self, *args):
@@ -27,6 +30,21 @@ class SupervisionBrowserTests(unittest.TestCase):
         self.addCleanup(thread.join)
         self.addCleanup(server.server_close)
         self.addCleanup(server.shutdown)
+        self.url = f'http://127.0.0.1:{server.server_port}'
+
+    def launch(self, driver):
+        executable = os.environ.get('CHROMIUM_EXECUTABLE') or shutil.which('chromium') or driver.chromium.executable_path
+        if not Path(executable).is_file():
+            self.skipTest('Chromium unavailable')
+        return driver.chromium.launch(executable_path=executable)
+
+    @staticmethod
+    def project_state():
+        project = new_project('blank')
+        return dict(token='fixture', project=project, projects=[dict(id=project['project_id'], name=project['name'])], events=[])
+
+    def test_gate_indicators_trace_journal_and_explicit_recovery(self):
+        project_state = self.project_state()
         run = dict(run_id='startup-1', state='BLOCKED', started_at='2026-01-01T10:00:00Z',
                    components=[dict(id=component, status='PASS', summary='HTTP', evidence={})
                                for component in ('studio','local','gateway','missions','broker','session','journal','saas_bridge')]
@@ -78,20 +96,19 @@ class SupervisionBrowserTests(unittest.TestCase):
             elif path == '/api/self-model/catalog':
                 catalog_requests.append(run['state'])
                 result = {'components': []}
-            elif path in {'/api/state', '/api/supervision/session'}:
+            elif path == '/api/state':
+                result = dict(project_state, token=token[0])
+            elif path == '/api/supervision/session':
                 result = {'token':token[0]}
             else:
                 result = {}
             route.fulfill(json=result)
 
         with sync_playwright() as driver:
-            executable = os.environ.get('CHROMIUM_EXECUTABLE') or shutil.which('chromium') or driver.chromium.executable_path
-            if not Path(executable).is_file():
-                self.skipTest('Chromium unavailable')
-            with driver.chromium.launch(executable_path=executable) as browser:
+            with self.launch(driver) as browser:
                 page = browser.new_page(viewport={'width':1600,'height':1000}, reduced_motion='reduce')
                 page.route('**/api/**', fixture)
-                page.goto(f'http://127.0.0.1:{server.server_port}')
+                page.goto(self.url)
                 studio = page.locator('#studio')
                 expect(studio).to_have_attribute('data-supervision','BLOCKED')
                 self.assertEqual(catalog_requests, [])
@@ -207,3 +224,124 @@ class SupervisionBrowserTests(unittest.TestCase):
                 expect(panel).to_contain_text('Sesja Studio zmieniła się')
                 expect(studio).to_have_attribute('data-supervision','READY')
                 self.assertEqual([v for v in writes[before:] if v[0].startswith('/api/supervision/')],[('/api/supervision/retest',{})])
+
+    def test_startup_shell_before_scripts_on_desktop_and_phone(self):
+        with sync_playwright() as driver, self.launch(driver) as browser:
+            for width in (1600, 390):
+                with self.subTest(width=width):
+                    page = browser.new_page(java_script_enabled=False, viewport={'width': width, 'height': 820})
+                    page.goto(self.url)
+                    sidebar = page.locator('#sidebar')
+                    expect(sidebar.get_by_role('heading', name='Projekt i pliki')).to_be_visible()
+                    status = sidebar.locator('#startup-status')
+                    expect(status).to_be_in_viewport()
+                    expect(status.locator('.startup-spinner')).to_be_visible()
+                    self.assertTrue(status.inner_text().strip())
+                    expect(page.locator('#loading')).to_be_hidden()
+                    self.assertTrue(page.locator('.topbar,.commandbar,.workspace,.console,.inspector,.statusbar')
+                                    .evaluate_all('(nodes) => nodes.every(node=>node.inert)'))
+                    box = status.bounding_box()
+                    self.assertGreaterEqual(box['x'], 0)
+                    self.assertLessEqual(box['x'] + box['width'], width + 1)
+                    page.close()
+
+    def test_focus_pending_project_hydration_error_recovery_and_retest(self):
+        run = dict(run_id='startup-focus', state='TESTING', components=[
+            dict(id='studio', status='PASS'), dict(id='saas_e2e', status='RUNNING')])
+        pending_state = []
+        pending_navigation = []
+        project_state = self.project_state()
+        project = project_state['project']
+        project['metadata']['catalog_view'] = dict(catalog_id='fixture', revision=1)
+        project_state['projects'].append(dict(id='unavailable-project', name='Niedostępny projekt'))
+
+        def fixture(route):
+            path = urlparse(route.request.url).path
+            if path == '/api/state':
+                pending_state.append(route)
+                return
+            if path == '/api/architecture/navigate':
+                pending_navigation.append(route)
+                return
+            if path == '/api/project':
+                requested = parse_qs(urlparse(route.request.url).query).get('id')
+                if requested == [project['project_id']]:
+                    route.fulfill(json={'project':project, 'events':[]})
+                else:
+                    route.fulfill(status=404, json={'error':'Nie odnaleziono projektu'})
+                return
+            replies = {'/api/supervision': run, '/api/supervision/session': {'token':'fixture'}}
+            route.fulfill(json=replies.get(path, {}))
+
+        with sync_playwright() as driver, self.launch(driver) as browser:
+            page = browser.new_page(viewport={'width': 1600, 'height': 950})
+            page.add_init_script("localStorage.setItem('lion.modeler.panels.v1', JSON.stringify({sidebar:true,inspector:false}))")
+            page.route('**/api/**', fixture)
+            page.goto(self.url)
+            studio = page.locator('#studio')
+            sidebar = page.locator('#sidebar')
+            card = sidebar.locator('#startup-status')
+            details = card.locator('#startup-diagnostics')
+            expect(card).to_contain_text(re.compile(r'SaaS E2E'))
+            expect(card).to_contain_text('1/2')
+            expect(card).to_be_in_viewport()
+            expect(sidebar.locator('[data-panel-collapse]')).to_be_hidden()
+            self.assertTrue(page.locator('.workspace').evaluate('(n)=>n.inert'))
+            self.assertNotEqual(page.locator('.workspace').evaluate('(n)=>getComputedStyle(n).filter'), 'none')
+            self.assertFalse(pending_state, 'Project must not load before supervision admits work')
+            details.focus()
+            page.keyboard.press('Enter')
+            expect(page.locator('#supervision-dialog')).to_be_visible()
+            page.keyboard.press('Escape')
+
+            # A passed gate must not expose the empty model while /api/state is pending.
+            run['state'] = 'READY'
+            run['components'][-1]['status'] = 'PASS'
+            with page.expect_request(lambda r: urlparse(r.url).path == '/api/state'):
+                page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            expect(studio).to_have_attribute('data-project-load','loading')
+            expect(card).to_be_visible()
+            expect(page.locator('#loading')).to_be_hidden()
+            self.assertTrue(page.locator('.commandbar').evaluate('(n)=>n.inert'))
+            pending_state.pop().fulfill(status=503, json={'error':'Projekt chwilowo niedostępny'})
+            retry = card.locator('#startup-retry')
+            expect(retry).to_be_visible()
+            expect(studio).to_have_attribute('data-project-load','error')
+            expect(card).to_contain_text(re.compile('projekt', re.I))
+            with page.expect_request(lambda r: urlparse(r.url).path == '/api/state'):
+                retry.click()
+            with page.expect_request(lambda r: urlparse(r.url).path == '/api/architecture/navigate'):
+                pending_state.pop().fulfill(json=project_state)
+            expect(card).to_be_visible()
+            self.assertTrue(page.locator('.workspace').evaluate('(n)=>n.inert'))
+            project['metadata']['navigation'] = dict(node_id=None, loaded_children=1, total_children=1)
+            pending_navigation.pop().fulfill(json={'project':project})
+            expect(card).to_be_hidden()
+            self.assertFalse(page.locator('.workspace').evaluate('(n)=>n.inert'))
+            expect(sidebar.locator('[data-panel-restore]')).to_be_visible()
+
+            selector = page.locator('#project-select')
+            selector.select_option('unavailable-project')
+            expect(studio).to_have_attribute('data-project-load','error')
+            expect(card).to_be_visible()
+            card.locator('#startup-previous').click()
+            expect(card).to_be_hidden()
+            expect(selector).to_have_value(project['project_id'])
+
+            # Rerunning the checks from a maximized drawing must reveal the project
+            # panel temporarily and preserve the operator's previous layout.
+            page.locator('#scene-maximize').click()
+            expect(studio).to_have_class(re.compile('scene-maximized'))
+            run['state'] = 'BLOCKED'
+            run['components'][-1].update(status='UNKNOWN', summary='Czeka na zgodę',
+                                          evidence={'reason':'OPERATOR_DIAGNOSTIC_SEND_REQUIRED'})
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            expect(card).to_be_in_viewport()
+            expect(card).to_contain_text('SaaS E2E')
+            expect(sidebar.get_by_role('button',name='Wyślij próbę do SaaS', exact=False)).to_be_in_viewport()
+            self.assertTrue(page.evaluate("JSON.parse(localStorage.getItem('lion.modeler.panels.v1')).sidebar"))
+            run['state'] = 'READY'
+            run['components'][-1]['status'] = 'PASS'
+            page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            expect(card).to_be_hidden()
+            expect(studio).to_have_class(re.compile('scene-maximized'))

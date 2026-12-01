@@ -35,7 +35,7 @@ const dataToObject=form=>Object.fromEntries(new FormData(form).entries());
 const short=v=>String(v??'').slice(0,12);
 function toast(msg,error=false){$('#toast').textContent=msg;$('#toast').classList.add('visible');$('#toast').style.borderColor=error?'#985d70':'';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),4500);$('#status-message').textContent=msg;}
 const api=createStudioApi({getToken:()=>state.token,setToken:token=>{state.token=token;}});
-async function busy(fn){if(state.busy)return;state.busy=true;$('#studio').inert=true;document.body.classList.add('busy');try{return await fn();}catch(e){if(e.issues){state.issues=e.issues;state.console='validation';renderConsole();}toast(e.message,true);throw e;}finally{state.busy=false;$('#studio').inert=false;document.body.classList.remove('busy');}}
+async function busy(fn){if(state.busy)return;state.busy=true;$('#studio').inert=!$('#studio').hasAttribute('data-startup-focus');document.body.classList.add('busy');try{return await fn();}catch(e){if(e.issues){state.issues=e.issues;state.console='validation';renderConsole();}toast(e.message,true);throw e;}finally{state.busy=false;$('#studio').inert=false;document.body.classList.remove('busy');}}
 function localEvent(reason){state.localEvents.push({time:new Date().toISOString(),reason});state.lastReason=reason;}
 const pinnedFunctionalView=()=>Boolean(state.project?.metadata?.functional_space?.readonly_snapshot || globalThis.window?.LionLiveSource?.historical);
 function mutate(reason,fn,{viewOnly=false}={}){if(pinnedFunctionalView()&&!viewOnly)throw new Error('To przypięta migawka funkcjonalności. Przygotuj zmianę w źródłach albo zapisz nową rewizję definicji zakresu.');if(state.busy)throw new Error('Poczekaj na zakończenie zapisu lub operacji serwera.');state.undo.push({project:copy(state.project),selection:copy(state.selection),scope:state.scope});if(state.undo.length>50)state.undo.shift();state.redo=[];fn(state.project);state.dirty=!pinnedFunctionalView();resetAnalyses();localEvent(reason);render();}
@@ -192,7 +192,42 @@ async function saveProject(reason){if(pinnedFunctionalView())throw new Error('Mi
 function download(name,value,mime='application/json'){const blob=value instanceof Blob?value:new Blob([typeof value==='string'?value:pretty(value)],{type:mime});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 async function downloadPackage(format){if(state.dirty||state.imported)await saveProject('Zapis projektu przed eksportem pakietu');const res=await fetch('/api/export?project_id='+encodeURIComponent(state.project.project_id)+'&format='+format);if(!res.ok){const data=await res.json();throw new Error(data.error||'Eksport nie powiódł się.');}download(format==='assistant'?'lion-assistant-context.zip':'lion-artifact-candidates.zip',await res.blob(),'application/zip');toast(format==='assistant'?'Pakiet asystenta zawiera projekt, źródła, historię i wpływ zmian.':'Wyeksportowano kandydatów artefaktów.');}
 function discardAllowed(){return !state.dirty||window.confirm('Masz niezapisane zmiany. Odrzucić je i przejść do innego projektu?');}
-async function loadProject(id){if(!discardAllowed()){renderHeader();return false;}const requestEpoch=invalidateNavigation();const r=await api('/api/project?id='+encodeURIComponent(id));if(requestEpoch!==navigationEpoch)return false;initProject(r.project,r.events);const hydrated=await hydrateNavigation();if(hydrated===false||state.project?.project_id!==r.project.project_id)return false;toast('Otworzono projekt: '+r.project.name);return true;}
+let projectLoadVersion=0, retryProject=null, lastOpenedProject=null;
+function projectLoadState(phase,error=''){
+ const studio=$('#studio');
+ studio.dataset.projectLoad=phase;
+ window.dispatchEvent(new CustomEvent('lion:project-load',{detail:{error,canGoBack:Boolean(lastOpenedProject&&lastOpenedProject!==retryProject)}}));
+}
+async function readProject(id){
+ const version=++projectLoadVersion, requestEpoch=invalidateNavigation();
+ retryProject=id;
+ projectLoadState('loading');
+ try{
+  const result=await api(id===null?'/api/state':'/api/project?id='+encodeURIComponent(id));
+  if(version!==projectLoadVersion)return false;
+  if(requestEpoch!==navigationEpoch)throw Error('Zmieniono widok podczas odczytu projektu.');
+  if(!result.project?.project_id||!Array.isArray(result.project.artifacts))throw Error('Serwer nie zwrócił modelu projektu.');
+  if(id===null){state.token=result.token;state.sourceRoot=result.source_root||'';state.projects=result.projects||[];}
+  initProject(result.project,result.events);
+  const hydrated=await hydrateNavigation();
+  if(version!==projectLoadVersion)return false;
+  if(state.project?.project_id!==result.project.project_id||(hydrated===false&&!navigation())){
+   throw Error('Nie udało się potwierdzić struktury otwieranego projektu.');
+  }
+  lastOpenedProject=result.project.project_id;
+  projectLoadState('ready');
+  return true;
+ }catch(error){
+  if(version!==projectLoadVersion)return false;
+  projectLoadState('error',error.message);
+  throw error;
+ }
+}
+async function loadProject(id){
+ if(!discardAllowed()){renderHeader();return false;}
+ if(!await readProject(id))return false;
+ toast('Otworzono projekt: '+state.project.name);return true;
+}
 const actions={
  'functional-open-context':()=>window.LionFunctionalSpaces?.open(state.project.metadata?.functional_space||{}),
  'functional-help':()=>window.LionSelfModel?.openHelpForSelection(state.selection),
@@ -270,9 +305,25 @@ $('#search').addEventListener('input',e=>{state.filters.query=e.target.value;ren
 $('#project-select').addEventListener('change',e=>busy(()=>loadProject(e.target.value)).catch(()=>{}));
 $('#import-file').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>8*1024*1024)throw new Error('Plik przekracza limit 8 MB.');const document=JSON.parse(await file.text());if(!discardAllowed())return;const requestEpoch=invalidateNavigation();await busy(async()=>{const r=await api('/api/import',{document});if(requestEpoch!==navigationEpoch)return false;initProject(r.project,[],true);state.issues=r.issues||[];render();toast('Import gotowy do przeglądu. Zapisz go jako nowy projekt.');});}catch(err){toast('Import: '+err.message,true);}});
 window.addEventListener('beforeunload',e=>{if(state.dirty||sourceViewHistory.hasDirtyOutside(state.project)){e.preventDefault();e.returnValue='';}});
-window.addEventListener('keydown',e=>{if($('#studio').dataset.supervision!=='READY')return;if(selfProjection&&(e.ctrlKey||e.metaKey)&&['s','z'].includes(e.key.toLowerCase())&&!$('#self-help-dialog')?.open)returnSelfProjection();if(state.busy||!(e.ctrlKey||e.metaKey)||$('#modal').open||$('#architecture-workbench')?.open||$('#functional-spaces')?.open||$('#self-help-dialog')?.open)return;const editing=['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);if(e.key.toLowerCase()==='s'){e.preventDefault();actions.save().catch(()=>{});}else if(e.key.toLowerCase()==='z'&&!editing){e.preventDefault();actions[e.shiftKey?'redo':'undo']();}});
+window.addEventListener('keydown',e=>{if($('#studio').hasAttribute('data-startup-focus'))return;if(selfProjection&&(e.ctrlKey||e.metaKey)&&['s','z'].includes(e.key.toLowerCase())&&!$('#self-help-dialog')?.open)returnSelfProjection();if(state.busy||!(e.ctrlKey||e.metaKey)||$('#modal').open||$('#architecture-workbench')?.open||$('#functional-spaces')?.open||$('#self-help-dialog')?.open)return;const editing=['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);if(e.key.toLowerCase()==='s'){e.preventDefault();actions.save().catch(()=>{});}else if(e.key.toLowerCase()==='z'&&!editing){e.preventDefault();actions[e.shiftKey?'redo':'undo']();}});
 scene=new CanvasScene($('#scene'),{onSelect:s=>selfProjection?selectSelfProjection(s):selectItem(s),onContextMenu:(selection,event)=>{if(selection){if(selfProjection)selectSelfProjection(selection);else selectItem(selection);}window.dispatchEvent(new CustomEvent('lion:contextmenu',{detail:{selection,clientX:event.clientX,clientY:event.clientY}}));},onEnter:id=>selfProjection?window.LionSelfModel?.openHelpForSelection({type:'artifact',id}):Promise.resolve(enter(id)).catch(()=>{}),onFaceSelect:(id,face)=>{if(selfProjection){selectSelfProjection({type:'face',id,face});return;}state.selection={type:'face',id,face};state.face=face;state.tab='faces';renderInspector();window.dispatchEvent(new CustomEvent('lion:statechange'));},onTransform:(id,patch)=>transformArtifact(id,patch),onMove:(id,position)=>transformArtifact(id,{position})});
-async function boot(){const requestEpoch=invalidateNavigation();try{const r=await api('/api/state');state.token=r.token;state.sourceRoot=r.source_root||'';if(requestEpoch!==navigationEpoch)return false;state.projects=r.projects;initProject(r.project,r.events);const hydrated=await hydrateNavigation();if(hydrated===false||state.project?.project_id!==r.project.project_id)return false;$('#status-message').textContent='Gotowe · lokalny model projektu · wybierz artefakt lub wejdź do jego wnętrza';return true;}catch(e){if(requestEpoch!==navigationEpoch&&state.project)return false;$('#loading').hidden=false;$('#loading').textContent='Nie udało się otworzyć projektu. Sprawdź lokalny serwer i odśwież stronę.';toast(e.message,true);}}
+async function boot(){
+ try{
+  if(!await readProject(null))return false;
+  $('#status-message').textContent='Gotowe · lokalny model projektu · wybierz artefakt lub wejdź do jego wnętrza';
+  return true;
+ }catch(error){toast(error.message,true);return false;}
+}
+$('#startup-retry').addEventListener('click',()=>{
+ if($('#studio').dataset.supervision!=='READY'||$('#studio').dataset.projectLoad!=='error')return;
+ if(retryProject===null)void boot();
+ else void loadProject(retryProject).catch(error=>toast(error.message,true));
+});
+$('#startup-previous').addEventListener('click',()=>{
+ if($('#studio').dataset.supervision==='READY'&&$('#studio').dataset.projectLoad==='error'&&lastOpenedProject){
+  void loadProject(lastOpenedProject).catch(error=>toast(error.message,true));
+ }
+});
 // Live generations are read projections. Keep the saved operator revision for CAS writes.
 async function installLiveView(view, current) {
  const previous=state.project, version=navigationEpoch;

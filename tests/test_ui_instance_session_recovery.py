@@ -43,7 +43,8 @@ class InstanceRegistrationBrowserTest(SourceFixture):
                 (r.request.frame.page, r.request.method, urlparse(r.url).path, r.status)))
             run = {"run_id": "first-run", "state": "READY", "components": [
                 {"id": "studio", "status": "PASS", "summary": "fixture", "evidence": {}}]}
-            context.route("**/api/supervision", lambda r: r.fulfill(json=run))
+            run_for_tab = {}
+            context.route("**/api/supervision", lambda r: r.fulfill(json=run_for_tab.get(r.request.frame.page, run)))
             context.route("**/api/supervision/session", lambda r: r.fulfill(json={"token": app.token}))
             drafts = ["# first draft\n", "# second draft\n"]
             pages = [context.new_page(), context.new_page()]
@@ -59,10 +60,15 @@ class InstanceRegistrationBrowserTest(SourceFixture):
                     tab.wait_for_function("() => LionSelfModel.observations?.items?.length>0")
                 sessions = [tab.evaluate("LionSelfModel.sessionId") for tab in pages]
                 self.assertEqual(len(set(sessions)), 2)
+                first, second = pages
+                # A deferred mount report may still be queued after the editor opens.
+                # Hold only tab two until it observes the replacement server's run.
+                run_for_tab[second] = dict(run, state="TESTING")
+                second.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+                second.wait_for_selector('#studio[data-supervision=TESTING]', state='attached')
             app = stack.enter_context(self.server(port))
             self.assertFalse(app.self_model._instances)
             responses.clear()
-            first, second = pages
             # This tab observes the new server through an actual pre-handler 403.
             first.evaluate("() => LionSelfModel.report()")
             self.assertEqual([(p, s) for tab, method, p, s in responses
@@ -72,11 +78,13 @@ class InstanceRegistrationBrowserTest(SourceFixture):
             # Another tab sees the confirmed new run before it makes a report.
             # Repeated notifications may not duplicate initialization or mounts.
             run["run_id"] = "second-run"
+            del run_for_tab[second]
             with second.expect_response(lambda r: r.url.endswith("/api/self-model/instances") and r.ok):
-                second.evaluate("""() => {for(let n=0;n<2;n++){
-                    dispatchEvent(new CustomEvent('lion:supervision-session',{detail:{run_id:'second-run',state:'READY'}}));
-                    dispatchEvent(new Event('lion:supervision-ready'));
-                }}""")
+                second.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+            second.evaluate("""() => {for(let n=0;n<2;n++){
+                dispatchEvent(new CustomEvent('lion:supervision-session',{detail:{run_id:'second-run',state:'READY'}}));
+                dispatchEvent(new Event('lion:supervision-ready'));
+            }}""")
             self.assertEqual(second.locator("#self-model-inventory-button").count(), 1)
             with app.self_model._lock:
                 session_mounts = {i["session_id"] for i in app.self_model._instances.values() if i["mounted"]}
@@ -86,4 +94,7 @@ class InstanceRegistrationBrowserTest(SourceFixture):
             for tab, draft in zip(pages, drafts):
                 self.assertEqual(tab.locator("#se-editor").input_value(), draft)
                 self.assertEqual(tab.locator("#self-help-dialog").count(), 1)
-            self.assertEqual({p for _, method, p, _ in responses if method == "POST"}, {"/api/self-model/instances"})
+            # A real pre-admission 403 may also flush its diagnostic receipt.
+            posts = {p for _, method, p, _ in responses if method == "POST"}
+            self.assertIn("/api/self-model/instances", posts)
+            self.assertLessEqual(posts, {"/api/self-model/instances", "/api/debug/client"})

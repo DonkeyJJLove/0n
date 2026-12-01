@@ -110,8 +110,6 @@
 .modeler-panel-collapsed>#modeler-service-status{display:none}
 #supervision-toggle{color:var(--lion-warning);border:0;background:transparent;min-height:20px;line-height:1.2;font-size:10px;font-weight:650;padding:1px 5px;text-align:left;white-space:nowrap;flex:none}
 [data-supervision=READY] #supervision-toggle{color:var(--lion-success)}
-[data-supervision]:not([data-supervision=READY])>:is(.topbar,.commandbar,.inspector,.workspace,.console){opacity:.6}
-.studio.scene-maximized:not([data-supervision=READY])>.statusbar{display:flex;position:fixed;right:8px;top:8px;height:auto;max-width:95vw;z-index:20;background:var(--lion-surface)}
 .studio.scene-maximized>.statusbar span{display:none}
 #supervision-dialog{width:min(780px,94vw);padding:clamp(14px,3vw,26px)}
 #supervision-dialog .debug-head{margin-bottom:10px}
@@ -141,3 +139,39 @@
 .supervision-prefs[hidden]{display:none}
 .supervision-prefs input{width:auto}
 .supervision-prefs span{display:block;color:var(--lion-accent);margin:4px 0}
+
+/* One presentation of the actual project panel, including before scripts mount.
+   The normal layout, drawer preferences and mounted diagnostic controls survive. */
+#studio[data-startup-focus] > :not(#sidebar){
+ filter:grayscale(1);opacity:.2;pointer-events:none
+}
+#studio[data-startup-focus] #loading,
+#studio[data-startup-focus]:not([data-project-load=ready]) #scene{visibility:hidden}
+#studio[data-startup-focus] > #sidebar{
+ display:flex;flex-direction:column;position:fixed;inset:auto;left:50%;top:50%;
+ transform:translate(-50%,-50%);width:min(490px,calc(100vw - 28px));height:auto;
+ max-height:calc(100dvh - 28px);overflow:auto;z-index:15;overscroll-behavior:contain;
+ border:1px solid var(--lion-line-strong);border-radius:12px;background:var(--lion-surface);
+ box-shadow:0 12px 50px #01070dab
+}
+#studio[data-startup-focus] > #sidebar > :not(.modeler-panel-heading,.panel-heading,#startup-status,#modeler-service-status),
+#studio[data-startup-focus] > #sidebar :is([data-panel-collapse],.panel-heading button){display:none!important}
+#studio[data-startup-focus] > #sidebar > :is(.modeler-panel-heading,.panel-heading){display:flex;flex:none}
+#studio[data-startup-focus] #sidebar > #modeler-service-status{display:grid;border-bottom:0}
+#studio[data-startup-focus] #modeler-service-status button{font-size:12px;min-height:38px}
+#studio[data-startup-focus] #modeler-service-status button small{font-size:10px}
+#startup-status{flex:none;padding:17px 16px 13px;background:var(--lion-surface);border-bottom:1px solid var(--lion-line)}
+#startup-status[hidden],#startup-status [hidden]{display:none}
+.startup-heading{display:flex;align-items:flex-start;gap:12px}
+#startup-caption{font-size:16px;line-height:1.35;color:var(--lion-text);margin:0}
+#startup-detail{margin:4px 0 0;color:var(--lion-muted);line-height:1.5;overflow-wrap:anywhere}
+.startup-spinner{
+ flex:none;margin-top:3px;width:19px;height:19px;border:2px solid var(--lion-line-strong);
+ border-top-color:var(--lion-accent);border-radius:50%;animation:supervision-turn 1s linear infinite
+}
+#startup-status[data-phase=paused] .startup-spinner{animation:none;border-color:var(--lion-warning);color:var(--lion-warning);text-align:center;line-height:15px;font-weight:700}
+#startup-status[data-phase=paused] .startup-spinner::before{content:'!'}
+#startup-progress{display:block;width:100%;height:5px;margin:12px 0 0;accent-color:var(--lion-accent)}
+.startup-actions{display:flex;flex-wrap:wrap;gap:7px}
+.startup-actions button{margin-top:11px}
+@media(prefers-reduced-motion:reduce){.startup-spinner{animation:none}}

@@ -73,6 +73,11 @@ export function mountSupervision(sidebar,onGateChange) {
  const compact=el('section'); compact.id='modeler-service-status';
  compact.setAttribute('aria-label','Wyniki testów elementów Studio');
  sidebar.insertBefore(compact,sidebar.querySelector('.modeler-panel-content'));
+ const startup=sidebar.querySelector('#startup-status'),caption=startup.querySelector('#startup-caption'),
+  detail=startup.querySelector('#startup-detail'),progress=startup.querySelector('#startup-progress'),
+  retry=startup.querySelector('#startup-retry'),diagnostics=startup.querySelector('#startup-diagnostics');
+ diagnostics.hidden=false;
+ diagnostics.addEventListener('click',()=>open());
  const modal=el('dialog',undefined,'debug-dialog'); modal.id='supervision-dialog';
  modal.dataset.lionComponent='ui:studio.supervision'; modal.setAttribute('aria-labelledby','supervision-title');
  const title=el('h2','Nadzór Studio'); title.id='supervision-title';
@@ -97,6 +102,7 @@ export function mountSupervision(sidebar,onGateChange) {
  let prefVersion=0,activityView='',detailView='';
  let snapshot=null,feed=null,selected='',timer,requestVersion=0,busy=false,retesting=false,token=null,
   sessionRead=null,lastSessionRun=null,sessionRenewed=false,consentedRun=null,connection=null,lastActivity=0,activityPending=false,historyRequest=0,eventRequest=0,notice='';
+ let projectError='',canGoBack=false,readFailed=false;
  const buttons=new Map();
  function register(id,name) {
   if(buttons.has(id))return;
@@ -177,18 +183,53 @@ export function mountSupervision(sidebar,onGateChange) {
   const scope=blockers.slice(0,2).join(', ')+(blockers.length>2?' +'+(blockers.length-2):'');
   return 'Praca wstrzymana · '+passed+'/'+rows.length+(scope?' · '+scope:'');
  }
+ function showStartup() {
+  const phase=studio.dataset.projectLoad, rows=snapshot?.components||[];
+  const passed=rows.filter(c=>c.status==='PASS').length;
+  const count=rows.length?passed+'/'+rows.length+' testów potwierdzonych':'';
+  let heading='Łączenie ze Studiem',message='Odczyt stanu testów startowych…',working=true;
+  if(snapshot?.state==='READY'){
+   working=phase!=='error';
+   heading=working?'Wczytywanie projektu':'Nie udało się otworzyć projektu';
+   message=working?'Otwieranie sceny i struktury projektu…':projectError;
+  }else if(snapshot?.state==='BLOCKED'){
+   working=false;heading='Praca wstrzymana';
+   const causes=rows.filter(row=>row.status!=='PASS').map(row=>(names[row.id]||row.id)+' · '+statusLabel(row));
+   message=[count,...causes].filter(Boolean).join(' · ')||'Sprawdź przyczynę w diagnostyce.';
+  }else if(snapshot?.state==='TESTING'){
+   heading='Testy startowe';
+   const running=rows.find(row=>row.status==='RUNNING');
+   const stage=running?'Trwa test '+(names[running.id]||running.id):
+    snapshot.analysis?.status==='RUNNING'?'Trwa analiza LOCAL':'Przygotowanie lub zapis wyników';
+   message=[count,stage].filter(Boolean).join(' · ');
+  }else if(readFailed){
+   working=false;heading='Brak odczytu nadzoru';message='Studio ponowi połączenie z lokalnym serwerem.';
+  }
+  startup.dataset.phase=working?'working':'paused';
+  update(caption,heading);update(detail,message);
+  progress.hidden=!rows.length||snapshot.state==='READY';
+  if(rows.length){progress.max=rows.length;progress.value=passed;}
+  retry.hidden=snapshot?.state!=='READY'||phase!=='error';
+  startup.querySelector('#startup-previous').hidden=retry.hidden||!canGoBack;
+ }
  function gate() {
   const next=snapshot?.state||'UNKNOWN',prev=studio.dataset.supervision;
+  const focused=next!=='READY'||studio.dataset.projectLoad!=='ready';
+  const changed=focused!==studio.hasAttribute('data-startup-focus');
   studio.dataset.supervision=next;
-  // Only inspection and supervised recovery are reachable while the work surfaces are frozen.
-  for(const n of studio.querySelectorAll(':scope > .topbar,:scope > .commandbar,:scope > .workspace,:scope > .console,:scope > .inspector'))
-   n.inert=next!=='READY';
+  studio.toggleAttribute('data-startup-focus',focused);
+  studio.inert=!focused&&document.body.classList.contains('busy');
+  for(const n of studio.querySelectorAll(':scope > .topbar,:scope > .commandbar,:scope > .workspace,:scope > .console,:scope > .inspector,:scope > .statusbar'))
+   n.inert=focused;
   sidebar.inert=false;
-  if(prev!==next) {
-   onGateChange();
-   if(next==='READY') window.dispatchEvent(new Event('lion:supervision-ready'));
-  }
+  startup.hidden=!focused;
+  if(focused)showStartup();
+  if(changed||prev!==next)onGateChange();
+  if(prev!==next&&next==='READY')window.dispatchEvent(new Event('lion:supervision-ready'));
  }
+ window.addEventListener('lion:project-load',event=>{
+  projectError=event.detail.error;canGoBack=event.detail.canGoBack;gate();
+ });
  function render() {
   gate(); const message=summary();
   update(toggle,message); toggle.title='Otwórz diagnostykę nadzoru';
@@ -301,7 +342,7 @@ export function mountSupervision(sidebar,onGateChange) {
    const value=await request('/api/supervision',undefined,true);
    if(version===requestVersion){
     const changed=snapshot?.run_id!==value?.run_id || snapshot?.state!==value?.state;
-    snapshot=valid(value)?value:null;
+    snapshot=valid(value)?value:null;readFailed=!snapshot;
     if(snapshot?.run_id&&(lastSessionRun!==snapshot.run_id||sessionRenewed)){
      lastSessionRun=snapshot.run_id;sessionRenewed=false;
      window.dispatchEvent(new CustomEvent('lion:supervision-session',{detail:{run_id:snapshot.run_id,state:snapshot.state}}));
@@ -309,7 +350,7 @@ export function mountSupervision(sidebar,onGateChange) {
     render();
     if(changed && modal.open && logs.open)void loadHistory();
    }
-  } catch{if(version===requestVersion){snapshot=null;render();}}
+  } catch{if(version===requestVersion){snapshot=null;readFailed=true;render();}}
   finally{
    busy=false;
    if(!document.hidden && !retesting){void readActivity(); schedule(snapshot?.state==='TESTING'?1200:10000);}
@@ -317,7 +358,7 @@ export function mountSupervision(sidebar,onGateChange) {
  }
  async function restart(external) {
   if(retesting||snapshot?.state==='TESTING')return;
-  retesting=true; ++requestVersion;clearTimeout(timer); notice='';snapshot=null;render();
+  retesting=true; readFailed=false; ++requestVersion;clearTimeout(timer); notice='';snapshot=null;render();
   try{
    const result=await request('/api/supervision/'+(external?'saas-retest':'retest'),{});
    snapshot=valid(result)?result:null;

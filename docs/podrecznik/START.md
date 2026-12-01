@@ -23,7 +23,7 @@ W PyCharmie wybierz interpreter projektu `.venv\Scripts\python.exe`, plik `run_s
 
 ## Wynik testu startowego
 
-Po starcie otwórz **Projekt i pliki**. Wskaźniki pokazują postęp prób. Kliknij wskaźnik, by odczytać wynik i przyczynę blokady. Operacje robocze wymagają pozytywnego wyniku testu. Przy uruchomieniu z opcją `--no-runtime` usługi profilu muszą już działać, aby ich testy mogły się powieść. Do diagnostyki blokady możesz użyć interfejsu uruchomionego Studio. [Nadzór i test startowy](NADZOR.md)
+Podczas rozruchu aktywny jest panel **Projekt i pliki**. Pokazuje etap pracy i wyniki poszczególnych prób. Po przejściu testów Studio wczytuje wybrany projekt, a następnie udostępnia scenę. Kliknij wskaźnik, by odczytać wynik i przyczynę blokady. Operacje robocze wymagają pozytywnego wyniku testu. Przy uruchomieniu z opcją `--no-runtime` usługi profilu muszą już działać, aby ich testy mogły się powieść. Do diagnostyki blokady możesz użyć interfejsu uruchomionego Studio. [Nadzór i test startowy](NADZOR.md)
 
 ## Osobny projekt demonstracyjny
 
@@ -64,7 +64,7 @@ Równoważnym polem w pliku JSON jest `repositories_root`. Pozostałe pola to `p
 
 ## Co oznaczają numery wersji
 
-W wydaniu LIVE `GET /api/health` zwraca wersję serwera `16.9.69-rc3` oraz PID oraz skróty SHA-256 modułów obserwacji i powiadomień w polu `live_build`. W `pyproject.toml` widnieje wersja dystrybucji Pythona `0.16.9.post56`. Numer poprawki stanowiska i numer ze starszej instrukcji instalacyjnej także mają własny zakres. W zgłoszeniu podaj wynik lokalnego `/api/health`, rewizję Git, polecenie startu, port i używany katalog danych.
+W wydaniu LIVE `GET /api/health` zwraca wersję serwera `16.9.69-rc3` oraz PID i skróty SHA-256 modułów obserwacji i powiadomień w polu `live_build`. W `pyproject.toml` widnieje wersja dystrybucji Pythona `0.16.9.post57`. Numer poprawki stanowiska i numer ze starszej instrukcji instalacyjnej także mają własny zakres. W zgłoszeniu podaj wynik lokalnego `/api/health`, rewizję Git, polecenie startu, port i używany katalog danych.
 
 Źródła instrukcji: [launcher](../../run_studio.py), [konfiguracja pakietu](../../pyproject.toml), [skrypt PowerShell](../../START_0N.ps1), [serwer i parser opcji](../../src/lion_studio/server.py).
 
