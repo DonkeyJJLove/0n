@@ -1212,7 +1212,7 @@ class ProblemSolving:
         run=self._load(identifier)['payload']
         from .problem_journal import project
         return {'schema':'lion.problem-log-export/v1','problem_id':run['id'],'goal':run['goal'],'state':run['state'],
-            **({'goal_input':deepcopy(run['context']['goal_input'])} if 'goal_input' in run['context'] else {}),
+            **({'goal_input':deepcopy(run['context']['goal_input'])} if 'goal_input' in (run.get('context') or {}) else {}),
             'source_effect':run.get('source_effect'),
             'source_publication_wait':deepcopy(run.get('source_publication_wait')) if run['state']=='WAITING_META_SBOM' else None,
             'journal':project(run),'calls':[{k:deepcopy(c[k]) for k in

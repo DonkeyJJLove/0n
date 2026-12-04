@@ -72,6 +72,18 @@ class MetaSbomSourceTests(unittest.TestCase):
     def fresh(self):
         return SourceWorkspace(self.workspace, self.root)
 
+    def test_publication_requires_a_durable_origin_before_consuming_approval(self):
+        plan = self.owner.plan('replace_text', 'model.py', sha(self.original),
+                               content=self.changed.decode('utf-8'),
+                               origin={'kind':'PROBLEM_PUBLICATION', 'run_id':'no-stored-mission'})
+        digest = plan['meta_sbom']['digest']
+        self.control('approve', digest)
+        with self.assertRaisesRegex(SourceConflict, 'META_SBOM_ORIGIN_UNKNOWN'):
+            self.execute(self.owner, plan)
+        self.assertEqual(self.path.read_bytes(), self.original)
+        self.assertEqual(self.request(digest)['state'], 'APPROVED')
+        self.assertEqual(self.owner.receipts()['total'], 0)
+
     def request(self, digest, owner=None):
         rows = (owner or self.owner).meta_sbom.status()['requests']
         return next(row for row in rows if row['digest'] == digest)

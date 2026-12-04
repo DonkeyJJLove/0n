@@ -7,7 +7,7 @@ from lion_studio.meta_sbom import pending_project_requests
 from lion_studio.development_history import DevelopmentHistory
 from lion_studio.problem_solving import ProblemSolving
 
-from lion_studio.source_workspace import SourceWorkspace, source_writer_lock
+from lion_studio.source_workspace import SourceMandateRequired, SourceWorkspace, source_writer_lock
 from lion_studio.store import ConflictError
 import test_problem_loop_r16_9_24 as fixture
 
@@ -160,6 +160,15 @@ class MetaSbomProblemPublicationTests(unittest.TestCase):
         self.assertEqual({r['plan_id'] for r in independent.meta_sbom.status()['requests']}, initial_plans)
         operator('approve', requests[1]['digest'])
         self.assertEqual(pending(), [])
+        ref = waiting['source_publication_wait']['plans'][0]
+        with patch('lion_studio.meta_sbom.time') as clock:
+            clock.time.return_value = waiting['deadline_unix'] + 1
+            with self.assertRaisesRegex(SourceMandateRequired, 'META_SBOM_ORIGIN_CHANGED'):
+                independent.execute(ref['plan_id'], ref['plan_digest'])
+        with self.assertRaisesRegex(SourceMandateRequired, 'META_SBOM_MISSION_NOT_FINISHING'):
+            independent.execute(ref['plan_id'], ref['plan_digest'])
+        self.assertEqual(contents(), [b'value = 1\n'] * 2)
+        self.assertEqual(independent.receipts()['total'], 0)
         applied = resume(waiting)
         self.assertEqual(applied['state'], 'RESULT_READY')
         self.assertEqual(applied['source_effect'], 'APPLIED_AND_READBACK_RECONCILED')

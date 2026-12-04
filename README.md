@@ -29,7 +29,7 @@ Domyślny adres to `http://127.0.0.1:18765/`. Na skonfigurowanym stanowisku uruc
 | Przydzielić rolę i model, uruchomić misję, odczytać odmowę lub wznowić zadanie | [Praca z agentami](docs/podrecznik/AGENTY.md) · [Parytet agentów](docs/podrecznik/PARYTET-AGENTOW.md) |
 | Sprawdzić wynik rozruchu, przyczynę blokady lub analizę LOCAL | [Nadzór i test startowy](docs/podrecznik/NADZOR.md) |
 | Rozpoznać stan usług, zbadać nieudaną operację albo wykonać kopię danych | [Utrzymanie i diagnostyka](docs/podrecznik/UTRZYMANIE.md) |
-| Sprawdzić lub zatwierdzić konkretną zmianę plików Studio | [META-SBOM](docs/podrecznik/META-SBOM.md) |
+| Sprawdzić lub zatwierdzić konkretną zmianę plików Studio | [META-SBOM](docs/podrecznik/META-SBOM.md) · [Powiązanie publikacji z aktualną misją](docs/podrecznik/META-SBOM.md#powiązanie-publikacji-z-aktualną-misją) |
 | Zrozumieć podział odpowiedzialności i zależności wykonawcze | [Architektura](docs/podrecznik/architektura.md) |
 | Prześledzić żądanie HTTP, zapis SQLite lub znaleźć kod operacji | [API i dane](docs/podrecznik/api-i-dane.md) · [Indeks źródeł i tras](docs/podrecznik/indeks-zrodel-api.json) |
 | Zmienić kod, wykonać testy lub zbudować paczkę Pythona | [Rozwój i testy](docs/podrecznik/ROZWOJ-I-TESTY.md) |
