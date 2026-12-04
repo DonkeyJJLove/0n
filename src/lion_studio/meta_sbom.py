@@ -8,6 +8,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import stat
+import time
 import uuid
 from datetime import datetime, timezone
 
@@ -37,6 +38,12 @@ def _json(value):
 
 def _hash(value):
     return hashlib.sha256(_json(value).encode('utf-8')).hexdigest()
+
+
+def source_root_bindings(source_root):
+    """Match both the resolved path and the configured spelling used by the mission registry."""
+    path = Path(source_root)
+    return _hash(str(path.resolve())), _hash(str(path))
 
 
 def _relative(value):
@@ -164,14 +171,14 @@ def pending_project_requests(workspace, source_root, project_id):
                 AND json_extract(c.document,'$.payload.source_root_binding')=json_extract(a.document,'$.payload.source_root_binding')
             WHERE r.scope=? AND r.kind='EXECUTE' AND r.state='PENDING'
               AND json_extract(r.manifest,'$.origin.kind')='PROBLEM_PUBLICATION'
-              AND json_extract(a.document,'$.payload.source_root_binding')=?
+              AND json_extract(a.document,'$.payload.source_root_binding') IN (?,?)
               AND json_extract(a.document,'$.payload.state')='WAITING_META_SBOM'
               AND json_extract(a.document,'$.payload.deadline_unix')>CAST(strftime('%s','now') AS INTEGER)
               AND json_extract(r.manifest,'$.origin.candidate_digest')=json_extract(a.document,'$.payload.source_publication_wait.candidate_digest')
               AND json_extract(r.manifest,'$.origin.candidate_digest')=json_extract(a.document,'$.payload.publication_candidate.artifact_digest')
               AND EXISTS(SELECT 1 FROM json_each(a.document,'$.payload.source_publication_wait.plans') p
                          WHERE json_extract(p.value,'$.digest')=r.digest AND json_extract(p.value,'$.plan_id')=r.plan_id)
-            ORDER BY a.id, r.path, r.digest""", (scope, _hash(str(root))))
+            ORDER BY a.id, r.path, r.digest""", (scope, *source_root_bindings(source_root)))
         for row in rows:
             projects = {row[key] for key in ("ref_project", "selected_project", "context_project", "archived_project") if row[key]}
             if projects != {project_id}:
@@ -188,6 +195,7 @@ class MetaSbom:
     def __init__(self, workspace, source_root):
         self.workspace = Path(workspace).resolve()
         self.root = Path(source_root).resolve()
+        self._root_bindings = source_root_bindings(source_root)
         self.scope = _hash([os.path.normcase(str(self.workspace)), os.path.normcase(str(self.root))])
         package = Path(__file__).resolve().parent
         self._program_root = package.parents[1] if package.parent.name == 'src' else package
@@ -311,7 +319,41 @@ class MetaSbom:
                 self._event(db, 'PENDING', 'OPERATOR_APPROVAL_REQUIRED', digest)
         return {'protected': True, 'kind': kind, 'digest': digest, 'manifest': manifest}
 
-    def preflight(self, db, item):
+    def _publication_origin(self, db, manifest, *, claiming):
+        """Resolve the producer's current mission record before a protected source write."""
+        origin = manifest['origin']
+        if manifest['kind'] != 'EXECUTE' or origin.get('kind') != 'PROBLEM_PUBLICATION':
+            return None
+        if not db.execute("SELECT 1 FROM sqlite_schema WHERE name='artifact_registry_artifacts' AND type='table'").fetchone():
+            return 'META_SBOM_ORIGIN_UNKNOWN'
+        row = db.execute("""
+            SELECT json_extract(document,'$.payload.source_root_binding') AS root,
+                   json_extract(document,'$.payload.publication_candidate.artifact_digest') AS candidate,
+                   json_extract(document,'$.payload.publication_candidate.artifact_id') AS artifact,
+                   json_extract(document,'$.payload.context_digest') AS context,
+                   json_extract(document,'$.payload.program.mission_id') AS mission,
+                   json_extract(document,'$.payload.program.epoch') AS epoch,
+                   json_extract(document,'$.payload.state') AS state,
+                   json_extract(document,'$.payload.deadline_unix') AS deadline,
+                   json_type(document,'$.payload.source_publication_plans') AS plans_type,
+                   EXISTS(SELECT 1 FROM json_each(document,'$.payload.source_publication_plans') p
+                          WHERE json_extract(p.value,'$.plan_id')=? AND json_extract(p.value,'$.plan_digest')=?) AS owns_plan
+            FROM artifact_registry_artifacts WHERE id=? AND kind='PROBLEM_SOLVING_REQUEST'""",
+            (manifest['plan_id'], manifest['plan_digest'], origin.get('run_id'))).fetchone()
+        if (row is None or any(row[k] is None for k in ('root','candidate','artifact','context','mission','epoch','state'))
+                or not isinstance(row['deadline'], (int, float)) or row['plans_type'] != 'array'):
+            return 'META_SBOM_ORIGIN_UNKNOWN'
+        if (row['root'] not in self._root_bindings or row['candidate'] != origin.get('candidate_digest')
+                or row['artifact'] != origin.get('candidate_artifact_id') or row['mission'] != origin.get('mission_id')
+                or row['context'] != origin.get('context_digest')
+                or row['epoch'] != origin.get('binding_epoch') or not row['owns_plan']
+                or row['deadline'] <= time.time()):
+            return 'META_SBOM_ORIGIN_CHANGED'
+        if claiming and row['state'] != 'FINISHING':
+            return 'META_SBOM_MISSION_NOT_FINISHING'
+        return None
+
+    def preflight(self, db, item, *, claiming=False):
         """Check this complete case against current admission state without consuming it."""
         policy = self._policy(db)
         digest = item.get('digest')
@@ -332,7 +374,9 @@ class MetaSbom:
         elif policy['paused']:
             reason = 'META_SBOM_PAUSED'
         elif row['state'] == 'APPROVED':
-            return {'allowed': True, 'reason': 'APPROVED', 'digest': digest}
+            reason = self._publication_origin(db, manifest, claiming=claiming)
+            if reason is None:
+                return {'allowed': True, 'reason': 'APPROVED', 'digest': digest}
         else:
             reason = 'META_SBOM_APPROVAL_REQUIRED' if row['state'] == 'PENDING' else 'META_SBOM_' + row['state']
         return {'allowed': False, 'reason': reason, 'digest': digest}
@@ -341,7 +385,7 @@ class MetaSbom:
         """Caller owns a write transaction and commits a refused attempt before returning."""
         if not db.in_transaction:
             raise ValueError('META_SBOM_TRANSACTION_REQUIRED')
-        result = self.preflight(db, item)
+        result = self.preflight(db, item, claiming=True)
         digest = result['digest']
         if not result['allowed']:
             self._event(db, 'DENIED', result['reason'], digest, run_id)

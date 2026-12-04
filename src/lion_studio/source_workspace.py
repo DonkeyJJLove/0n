@@ -263,7 +263,7 @@ class SourceWorkspace:
         self.workspace = Path(workspace).resolve()
         self.workspace.mkdir(parents=True, exist_ok=True)
         self.path = database_path(self.workspace)
-        self.meta_sbom = MetaSbom(self.workspace, self.root)
+        self.meta_sbom = MetaSbom(self.workspace, source_root)
         with connect_workspace(self.workspace) as db:
             db.executescript('''
                 CREATE TABLE IF NOT EXISTS source_workspace_plans (

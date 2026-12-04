@@ -72,6 +72,14 @@ Do potwierdzenia synchronizacji odczytaj rodzica i pliki zatwierdzonego commita,
 
 Dla zintegrowanego przeglądu misji narzędzie publikacji porównuje przedobrazy z Gitem i fizyczne bajty ze świadectwem zapisu. W środowisku z zainstalowanym pakietem wyświetl plan poleceniem `python -m lion_studio.publish_review --root '<checkout>' --workspace '<workspace>' --review '<git-review:…>' --branch main`. Sprawdź rodzica, gałąź, pełny zakres i wynik testów tej wersji. Do potwierdzenia lokalnego commita dodaj do tego samego polecenia `--approve <plan_digest>`, podstawiając dokładny wynik przejrzanego planu. Osobna opcja `--push` z tą zgodą oznacza publikację zdalną. Przy chronionej gałęzi postępuj zgodnie z jej procedurą PR. [Wykonawca publikacji](../../src/lion_studio/publish_review.py)
 
+## Powiązanie publikacji z aktualną misją
+
+Przy pierwszym wykonaniu zatwierdzonego planu `PROBLEM_PUBLICATION` Studio dodatkowo odczytuje trwały rekord producenta z rejestru misji. Porównuje identyfikator i epokę misji, kandydata, korzeń źródeł, dokładny plan i termin. Konsument zużywa zgodę wyłącznie w fazie `FINISHING`. Odczyt odbywa się w tej samej transakcji SQLite co zajęcie jednorazowego mandatu. Plan ręczny i osobno autoryzowane przywrócenie korzystają ze swoich dotychczasowych dowodów.
+
+`META_SBOM_ORIGIN_UNKNOWN` oznacza brak pełnego rekordu źródłowego. `META_SBOM_ORIGIN_CHANGED` wskazuje rozbieżność lub wygaśnięcie. `META_SBOM_MISSION_NOT_FINISHING` oznacza, że operator mógł już zatwierdzić plan, ale misja jeszcze nie przeszła do wykonania albo już je zakończyła. W tym przypadku sprawdź stan misji i jej zwykłą opcję wznowienia. Odmowa pozostawia pliki bez nowego zapisu i nie zużywa zgody.
+
+SQLite serializuje decyzje właściciela. System plików ma oddzielną transakcję wykonawczą, dziennik odzyskiwania i odczyt bajtów po zapisie. Gwarancja modelu księgi MIR-23 nie przenosi się automatycznie na dowolnego zewnętrznego autora zmian pliku.
+
 ## Zakres zaufania R1
 
 Kontrola obejmuje wykonania i odtworzenia obsługiwane przez `SourceWorkspace` w chronionym korzeniu. Na stronie mieści się 32 wnioski i 100 zdarzeń. Przyciski **Starsze** i **Nowsze** zmieniają stronę w wybranej liście. Odczyt kolejnej strony pobiera stan bieżący. Trasy `GET /api/meta-sbom/status` i `POST /api/meta-sbom/control` wymagają tokenu sesji Studio. Dla decyzji z przeglądarki wymagany jest również nagłówek `X-Lion-Meta-Operator` z jednorazowym kodem. Kod wydaje lokalny terminal.
