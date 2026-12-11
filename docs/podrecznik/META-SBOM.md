@@ -87,3 +87,8 @@ Kontrola obejmuje wykonania i odtworzenia obsługiwane przez `SourceWorkspace` w
 Granicą uprawnień operatora jest konto systemowe. Osoba z możliwością wykonywania dowolnego kodu pod tym kontem może wywołać CLI. Osoba z dostępem zapisu do bazy może wpłynąć na lokalny rejestr. Porównanie plików działa w tym samym procesie, a dziennik SQLite stanowi lokalny ślad. Niezależna atestacja odporna na manipulację wymaga zewnętrznego źródła dowodu. Wysyłki do GitHuba, niezależne programy Windows i WSL, ruch sieciowy oraz pozostałe operacje hosta pozostają poza zakresem tej wersji.
 
 [Implementacja kontroli](../../src/lion_studio/meta_sbom.py) · [CLI operatora](../../meta_sbom_control.py) · [Testy wykonawcy](../../tests/test_meta_sbom.py)
+
+## Badanie DO-T na danych pomiarowych
+
+W badaniu DO-T ten sam sposób dokumentowania obserwacji i skutku powiązano z fizycznymi pomiarami. Pokwitowanie wiąże wersję obserwatora, żądanie drugiego okna, zapisaną decyzję i ujawniony później klucz. Przykład można uruchomić osobno z trzech publicznych źródeł danych. [Repozytorium i instrukcja reprodukcji](https://github.com/DonkeyJJLove/do-t-semantic-cyclometer)
+
