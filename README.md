@@ -4,6 +4,14 @@
 
 ![Scena Studio z przykładowym projektem](docs/podrecznik/obrazy/scena.png)
 
+## Metastruktura i predykcyjna obserwowalność
+
+Wspólną podstawę analizy i rozwoju opisuje [metodologia predykcyjnej obserwowalności](https://github.com/DonkeyJJLove/writeups/tree/master/badania/predictive-observability). [Pełna metoda](https://github.com/DonkeyJJLove/writeups/blob/master/badania/predictive-observability/METODOLOGIA.md), [warsztat](https://github.com/DonkeyJJLove/writeups/blob/master/badania/predictive-observability/WARSZTAT.md) i [protokół kwalifikacji](https://github.com/DonkeyJJLove/writeups/blob/master/badania/predictive-observability/KWALIFIKACJA.md) określają, jak dobierać rozstrzygające obserwacje, budować reprezentację relacji oraz mierzyć koszt i skuteczność całego układu.
+
+Rolą 0!n w tej pracy jest modelowanie artefaktów, ich granic, wersji i połączeń oraz oglądanie ich projekcji na scenie. [Model referencyjny](specs/FOUNDATION.md) oddziela semantykę i topologię od geometrii widoku, a [model dokumentacji](docs/model/README.md) wiąże opisy z konkretnymi źródłami i rewizjami. Przy projektowaniu obserwatora te powiązania pomagają wskazać, jakiego faktu brakuje, gdzie powinien powstać i które rozstrzygnięcie ma wspierać.
+
+Status tego powiązania jest metodologiczny. Podłączenie strumienia obserwacji, wdrożenie cyklometru w danym procesie i kwalifikacja przewagi wymagają własnej implementacji oraz wersjonowanych wyników. Reprezentacja na scenie, deklaracja relacji i wynik symulacji zachowują odrębny status od odczytu rzeczywistego wykonania.
+
 ## Pierwsze uruchomienie
 
 Wymagany jest Python 3.11 lub nowszy. Poniższe polecenia dla PowerShella uruchamiają edytor z katalogiem danych `workspace` w sklonowanym projekcie. Ten wariant działa lokalnie i nadaje się do obejrzenia sceny przed skonfigurowaniem modeli.
