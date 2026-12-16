@@ -12,6 +12,8 @@ Rolą 0!n w tej pracy jest modelowanie artefaktów, ich granic, wersji i połąc
 
 Status tego powiązania jest metodologiczny. Podłączenie strumienia obserwacji, wdrożenie cyklometru w danym procesie i kwalifikacja przewagi wymagają własnej implementacji oraz wersjonowanych wyników. Reprezentacja na scenie, deklaracja relacji i wynik symulacji zachowują odrębny status od odczytu rzeczywistego wykonania.
 
+**Ćwiczenie z projekcji grafu.** W [MOON ŁOŚ 16.0.3 DEV](https://github.com/DonkeyJJLove/writeups/blob/6aa64144911dbd9f4137e67bf0a5edaaf8ccc875/badania/predictive-observability/MOON-LOS-16.0.3-DEV.md) jeden pomiar może zasilać dwa wskazania. Narysuj wspólny węzeł pomiaru i osobne krawędzie do reguły skoku oraz reguły współwystępowania. Przesunięcie węzłów na scenie powinno zachować ich tożsamość i połączenia. Zmiana licznika ze 120 na 119 przy tej samej historii powinna zmienić wynik tylko pierwszej reguły. To przykład do modelowania w 0!n. Nie wymaga połączenia z działającą instalacją ŁOSIA.
+
 ## Pierwsze uruchomienie
 
 Wymagany jest Python 3.11 lub nowszy. Poniższe polecenia dla PowerShella uruchamiają edytor z katalogiem danych `workspace` w sklonowanym projekcie. Ten wariant działa lokalnie i nadaje się do obejrzenia sceny przed skonfigurowaniem modeli.
