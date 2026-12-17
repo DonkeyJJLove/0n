@@ -48,3 +48,7 @@ Domyślny adres to `http://127.0.0.1:18765/`. Na skonfigurowanym stanowisku uruc
 | Sprawdzić pochodzenie komponentów, licencje i zakres migracji | [Pochodzenie i granice systemu](docs/podrecznik/POCHODZENIE-I-GRANICE.md) |
 
 Lokalny moduł rozmów R24 zachowuje wiadomości, powiązania i historię zdarzeń w SQLite. Operator może osobno sprawdzić dostarczenie odpowiedzi od modelu. META-SBOM R1 wiąże decyzję operatora z zapisem lub odtworzeniem konkretnego planu przez wykonawcę zmian źródeł. Pełna migracja wykonawców z `ai_platform` pozostaje otwartym etapem projektu.
+
+## Obserwowalność kontrolowana przez człowieka
+
+Trzy lustra mogą roboczo zestawiać model i niezmienniki, faktyczne obserwacje z nierozstrzygniętymi hipotezami oraz rzeczywisty skutek z jego potwierdzeniem. To propozycja mapowania do eksperymentów, nie dowód z pomiaru produkcyjnego ani wynik R20. Warstwę semantyczną należy oceniać równolegle pod kątem kosztu, poprawności epistemicznej i zdolności człowieka do zrozumienia niepewności oraz kontroli działania. [Wyniki R20 i koncepcja kontroli człowieka](https://github.com/DonkeyJJLove/writeups/blob/master/badania/predictive-observability/R20-wyniki-i-koncepcja-kontroli-czlowieka.md).
